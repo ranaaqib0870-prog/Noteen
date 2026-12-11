@@ -1,0 +1,346 @@
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import {
+  COLS,
+  ROWS,
+  createInitialState,
+  getCompleteTurnOptions,
+  applyCompleteTurn,
+  getWinner,
+  chooseAiMove
+} from "./little-chess/littleChess.js";
+
+const icons = {
+  back: "←",
+  rules: "?",
+  sound: "♪",
+  mute: "×",
+  undo: "↶",
+  restart: "↻"
+};
+
+function appSound(enabled, type) {
+  if (!enabled) return;
+  try {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    const ctx = new AudioContext();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.value = type === "capture" ? 180 : type === "win" ? 520 : 330;
+    gain.gain.setValueAtTime(0.08, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.16);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.16);
+  } catch {}
+}
+
+function App() {
+  const [screen, setScreen] = useState("modes");
+  const [mode, setMode] = useState("local");
+  const [difficulty, setDifficulty] = useState("medium");
+  const [state, setState] = useState(() => createInitialState());
+  const [history, setHistory] = useState([]);
+  const [selected, setSelected] = useState(null);
+  const [destinations, setDestinations] = useState([]);
+  const [sound, setSound] = useState(true);
+  const [language, setLanguage] = useState("en");
+  const [capturingPiece, setCapturingPiece] = useState(null);
+  const [thinking, setThinking] = useState(false);
+  const aiTimer = useRef(null);
+
+  const winner = getWinner(state);
+  const isAiTurn = mode === "ai" && state.turn === 2;
+
+  const restart = (nextMode = mode) => {
+    setState(createInitialState());
+    setHistory([]);
+    setSelected(null);
+    setDestinations([]);
+    setCapturingPiece(null);
+    setThinking(false);
+    setMode(nextMode);
+  };
+
+  const startGame = (nextMode) => {
+    restart(nextMode);
+    setScreen("game");
+  };
+
+  useEffect(() => () => clearTimeout(aiTimer.current), []);
+
+  useEffect(() => {
+    if (screen !== "game" || !isAiTurn || winner) return;
+    setThinking(true);
+    aiTimer.current = setTimeout(() => {
+      const move = chooseAiMove(state, difficulty);
+      if (!move) {
+        setThinking(false);
+        return;
+      }
+      setHistory((h) => [...h, state]);
+      const next = applyCompleteTurn(state, move);
+      setState(next);
+      setThinking(false);
+      appSound(sound, move.captured ? "capture" : "move");
+      if (getWinner(next)) appSound(sound, "win");
+    }, difficulty === "easy" ? 550 : difficulty === "medium" ? 700 : 900);
+  }, [state, isAiTurn, screen, difficulty, winner, sound]);
+
+  const availableMoves = useMemo(() => {
+    if (selected == null) return [];
+    return getCompleteTurnOptions(state, state.turn).filter((move) => move.from === selected);
+  }, [state, selected]);
+
+  useEffect(() => {
+    setDestinations(availableMoves.map((move) => move.to));
+  }, [availableMoves]);
+
+  const handlePoint = (point) => {
+    if (winner || thinking || isAiTurn) return;
+    const piece = state.board[point];
+
+    if (selected != null) {
+      const move = availableMoves.find((candidate) => candidate.to === point);
+      if (move) {
+        setHistory((h) => [...h, state]);
+        const next = applyCompleteTurn(state, move);
+        setState(next);
+        setSelected(null);
+        setDestinations([]);
+        appSound(sound, move.captured ? "capture" : "move");
+        if (getWinner(next)) appSound(sound, "win");
+        return;
+      }
+    }
+
+    if (piece === state.turn) {
+      setSelected(point);
+      setCapturingPiece(point);
+    } else {
+      setSelected(null);
+      setCapturingPiece(null);
+    }
+  };
+
+  const undo = () => {
+    if (!history.length) return;
+    const previous = history[history.length - 1];
+    setState(previous);
+    setHistory((h) => h.slice(0, -1));
+    setSelected(null);
+    setDestinations([]);
+  };
+
+  if (screen === "modes") {
+    return (
+      <main className="app-shell menu-screen">
+        <header className="topbar">
+          <div className="brand-mark">LC</div>
+          <div>
+            <h1>Little Chess</h1>
+            <p>لٹل شطرنج</p>
+          </div>
+          <button className="icon-button" onClick={() => setSound((v) => !v)} aria-label="Toggle sound">
+            {sound ? icons.sound : icons.mute}
+          </button>
+        </header>
+
+        <section className="mode-hero">
+          <div className="hero-board" aria-hidden="true">
+            {Array.from({ length: 12 }).map((_, i) => (
+              <span key={i} className={i < 6 ? "gold-piece" : "navy-piece"} />
+            ))}
+          </div>
+          <p className="eyebrow">CHILDHOOD CLASSIC</p>
+          <h2>Choose a game mode</h2>
+        </section>
+
+        <section className="mode-list">
+          <button onClick={() => startGame("local")}>
+            <span className="mode-icon">2P</span>
+            <span><strong>Local 2 Players</strong><small>Play on the same device</small></span>
+            <span className="chevron">›</span>
+          </button>
+          <button onClick={() => startGame("ai")}>
+            <span className="mode-icon">AI</span>
+            <span><strong>Play vs Computer</strong><small>Easy, Medium or Hard</small></span>
+            <span className="chevron">›</span>
+          </button>
+          <button onClick={() => setScreen("rules")}>
+            <span className="mode-icon">؟</span>
+            <span><strong>Rules & Help</strong><small>English & Urdu</small></span>
+            <span className="chevron">›</span>
+          </button>
+        </section>
+      </main>
+    );
+  }
+
+  if (screen === "rules") {
+    return (
+      <main className="app-shell rules-screen">
+        <header className="topbar">
+          <button className="icon-button" onClick={() => setScreen("modes")} aria-label="Back">{icons.back}</button>
+          <div><h1>Rules & Help</h1><p>قواعد اور رہنمائی</p></div>
+          <button className="language-button" onClick={() => setLanguage((v) => v === "en" ? "ur" : "en")}>
+            {language === "en" ? "اردو" : "English"}
+          </button>
+        </header>
+        {language === "en" ? (
+          <article className="rules-card">
+            <h2>How to play</h2>
+            <ol>
+              <li><strong>Move:</strong> Select a piece, then choose a highlighted adjacent point connected by a line.</li>
+              <li><strong>Capture:</strong> Jump over an adjacent opponent piece onto the empty point immediately beyond it.</li>
+              <li><strong>Multi-jump:</strong> If a capture leaves another valid jump, continue the turn. You may capture many pieces in one turn.</li>
+              <li><strong>Win:</strong> Capture every opponent piece or leave the opponent without any legal move.</li>
+            </ol>
+          </article>
+        ) : (
+          <article className="rules-card urdu">
+            <h2>کیسے کھیلیں</h2>
+            <ol>
+              <li><strong>حرکت:</strong> اپنی گولی چُنیں، پھر لکیر سے جڑی روشن اگلی جگہ پر جائیں۔</li>
+              <li><strong>کپچر:</strong> مخالف گولی کے اوپر سے اس کے فوراً بعد خالی جگہ پر جائیں۔</li>
+              <li><strong>متواتر کُود:</strong> اگر مزید کُود ممکن ہو تو اسی باری میں جاری رکھیں۔ ایک باری میں کئی گولیاں بھی لی جا سکتی ہیں۔</li>
+              <li><strong>جیت:</strong> مخالف کی تمام گولیاں ہٹا دیں یا اسے کوئی قانونی حرکت نہ دینے دیں۔</li>
+            </ol>
+          </article>
+        )}
+      </main>
+    );
+  }
+
+  return (
+    <main className="app-shell game-screen">
+      <header className="topbar game-topbar">
+        <button className="icon-button" onClick={() => setScreen("modes")} aria-label="Home">{icons.back}</button>
+        <div className="game-title"><h1>Little Chess</h1><p>لٹل شطرنج</p></div>
+        <button className="icon-button" onClick={() => setSound((v) => !v)} aria-label="Toggle sound">
+          {sound ? icons.sound : icons.mute}
+        </button>
+      </header>
+
+      {mode === "ai" && (
+        <div className="difficulty-row">
+          {["easy", "medium", "hard"].map((level) => (
+            <button key={level} className={difficulty === level ? "active" : ""} onClick={() => setDifficulty(level)}>
+              {level}
+            </button>
+          ))}
+        </div>
+      )}
+
+      <section className="players-row">
+        <div className={`player-card ${state.turn === 1 ? "active" : ""}`}>
+          <div className="mini-piece gold" />
+          <div><strong>Player 1</strong><span>{state.counts[1]} pieces</span></div>
+        </div>
+        <div className="turn-pill">{winner ? "Winner" : thinking ? "Thinking…" : `Turn ${state.turn}`}</div>
+        <div className={`player-card right ${state.turn === 2 ? "active" : ""}`}>
+          <div><strong>{mode === "ai" ? "Computer" : "Player 2"}</strong><span>{state.counts[2]} pieces</span></div>
+          <div className="mini-piece navy" />
+        </div>
+      </section>
+
+      <Board
+        state={state}
+        selected={selected}
+        destinations={destinations}
+        capturingPiece={capturingPiece}
+        onPoint={handlePoint}
+      />
+
+      <div className="game-actions">
+        <button onClick={undo} disabled={!history.length}><span>{icons.undo}</span><small>Undo</small></button>
+        <button onClick={() => restart()}><span>{icons.restart}</span><small>Restart</small></button>
+        <button onClick={() => setScreen("rules")}><span>{icons.rules}</span><small>Rules</small></button>
+      </div>
+
+      {winner && (
+        <div className="winner-overlay">
+          <div className="winner-card">
+            <div className="winner-crown">♛</div>
+            <p>{winner === 1 ? "Golden Player Wins!" : mode === "ai" ? "Computer Wins!" : "Navy Player Wins!"}</p>
+            <h2>{winner === 1 ? "Player 1" : mode === "ai" ? "Computer" : "Player 2"} won</h2>
+            <button onClick={() => restart()}>Play Again</button>
+            <button className="secondary" onClick={() => setScreen("modes")}>Game Modes</button>
+          </div>
+        </div>
+      )}
+    </main>
+  );
+}
+
+function Board({ state, selected, destinations, capturingPiece, onPoint }) {
+  const boardPadding = 8;
+  const width = 100;
+  const height = 82;
+
+  const xy = (point) => {
+    const row = Math.floor(point / COLS);
+    const col = point % COLS;
+    return {
+      x: boardPadding + col * ((width - boardPadding * 2) / (COLS - 1)),
+      y: boardPadding + row * ((height - boardPadding * 2) / (ROWS - 1))
+    };
+  };
+
+  const lines = [];
+  for (let r = 0; r < ROWS; r++) {
+    for (let c = 0; c < COLS; c++) {
+      const point = r * COLS + c;
+      const pos = xy(point);
+      if (c < COLS - 1) lines.push([pos, xy(point + 1)]);
+      if (r < ROWS - 1) lines.push([pos, xy(point + COLS)]);
+      if (r < ROWS - 1 && c < COLS - 1) lines.push([pos, xy(point + COLS + 1)]);
+      if (r < ROWS - 1 && c > 0) lines.push([pos, xy(point + COLS - 1)]);
+    }
+  }
+
+  const captures = selected != null
+    ? getCompleteTurnOptions(state, state.turn).filter((move) => move.from === selected && move.piecesCaptured)
+    : [];
+  const captureDestinations = new Set(captures.map((move) => move.to));
+  const isCaptureTurn = captures.length > 0;
+
+  return (
+    <div className="board-wrap">
+      <div className="wood-board">
+        <svg className="board-lines" viewBox="0 0 100 82" preserveAspectRatio="none" aria-hidden="true">
+          {lines.map(([a, b], i) => (
+            <line key={i} x1={a.x} y1={a.y} x2={b.x} y2={b.y} />
+          ))}
+        </svg>
+        {state.board.map((piece, point) => {
+          const pos = xy(point);
+          const canMove = destinations.includes(point);
+          const canCapture = captureDestinations.has(point);
+          return (
+            <button
+              key={point}
+              className={[
+                "board-point",
+                piece ? `has-piece player-${piece}` : "",
+                selected === point ? "selected" : "",
+                capturingPiece === point ? "capturing" : "",
+                canMove ? "valid-move" : "",
+                canCapture ? "valid-capture" : ""
+              ].join(" ")}
+              style={{ left: `${pos.x}%`, top: `${pos.y}%` }}
+              onClick={() => onPoint(point)}
+              aria-label={`Point ${point + 1}${piece ? `, player ${piece} piece` : ", empty"}${canMove ? ", valid move" : ""}`}
+            >
+              {piece && <span className="piece"><i /></span>}
+              {!piece && (canMove || (isCaptureTurn && canCapture)) && <span className="move-dot" />}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export default App;
