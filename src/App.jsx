@@ -316,11 +316,14 @@ function App() {
     if (screen !== "game" || !sound) return;
     let ctx;
     let timer;
+    let resumeOnGesture;
     try {
       const AudioContext = window.AudioContext || window.webkitAudioContext;
       if (!AudioContext) return;
       ctx = new AudioContext();
-      ctx.resume?.();
+      ctx.resume?.().catch(() => {});
+      resumeOnGesture = () => { if (ctx && ctx.state === "suspended") ctx.resume().catch(() => {}); };
+      document.addEventListener("pointerdown", resumeOnGesture, { once: true, passive: true });
       const notes = [261.63, 329.63, 392, 329.63, 293.66, 349.23, 440, 349.23];
       let index = 0;
       const playNote = () => {
@@ -342,6 +345,7 @@ function App() {
     } catch {}
     return () => {
       if (timer) window.clearInterval(timer);
+      if (resumeOnGesture) document.removeEventListener("pointerdown", resumeOnGesture);
       if (ctx && ctx.state !== "closed") ctx.close().catch(() => {});
     };
   }, [screen, sound]);
@@ -437,7 +441,7 @@ function App() {
         <header className="topbar">
           <div className="brand-mark">NT</div>
           <div><h1>NO TEEN Games</h1><p>نو ترین گیمز</p></div>
-          <button className="icon-button" onClick={() => setSound((v) => !v)} aria-label="Toggle sound">{sound ? icons.sound : icons.mute}</button>
+          <button className="icon-button" onClick={() => setSound((v) => !v)} aria-label="Toggle music and sound">{sound ? icons.sound : icons.mute}</button>
         </header>
         <section className="mode-hero">
           <div className="hero-board game-choice-art" aria-hidden="true">
