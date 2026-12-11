@@ -619,3 +619,55 @@ html, body, #root {
 .signup-user-chip { max-width: 48%; display: flex; align-items: center; gap: 7px; color: #f2dfb6; font-size: 11px; overflow: hidden; }
 .signup-user-chip img { width: 30px; height: 30px; flex: 0 0 30px; border-radius: 50%; border: 1px solid #e6c887; object-fit: cover; }
 .signup-user-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+
+.online-side-panel .online-users-panel,
+.online-side-panel .online-invites-panel {
+  margin: 10px 0;
+  padding: 12px;
+  border: 1px solid rgba(230,200,135,.28);
+  border-radius: 12px;
+  background: rgba(9,23,45,.48);
+  color: #f4ead5;
+}
+.online-side-panel .online-users-panel > strong,
+.online-side-panel .online-invites-panel > strong {
+  display: block;
+  color: #e6c887;
+  margin-bottom: 8px;
+}
+.online-side-panel .online-users-panel p {
+  margin: 4px 0 0;
+  color: #d7dfeb;
+  font-size: 13px;
+}
+.online-side-panel .online-user-row,
+.online-side-panel .online-invite-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 0;
+  border-top: 1px solid rgba(230,200,135,.16);
+  color: #fff;
+  font-size: 13px;
+}
+.online-side-panel .online-invite-row > div {
+  display: flex;
+  gap: 6px;
+}
+.online-side-panel .online-user-row button,
+.online-side-panel .online-invite-row button {
+  min-height: 36px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  border: 0;
+  background: linear-gradient(135deg,#f1d58e,#bd9250);
+  color: #1a211b;
+  font: inherit;
+  font-weight: 800;
+}
+.online-side-panel .online-user-row button:disabled,
+.online-side-panel .online-invite-row button:disabled {
+  opacity: .55;
+}
