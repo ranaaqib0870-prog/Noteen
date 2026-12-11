@@ -168,12 +168,30 @@ function App() {
             <span><strong>Play vs Computer</strong><small>Easy, Medium or Hard</small></span>
             <span className="chevron">›</span>
           </button>
+          <button onClick={() => setScreen("no-teen")}>
+            <span className="mode-icon">NT</span>
+            <span><strong>NO TEEN — نو ترین</strong><small>Classic Nine Men's Morris game</small></span>
+            <span className="chevron">›</span>
+          </button>
           <button onClick={() => setScreen("rules")}>
             <span className="mode-icon">؟</span>
             <span><strong>Rules & Help</strong><small>English & Urdu</small></span>
             <span className="chevron">›</span>
           </button>
         </section>
+      </main>
+    );
+  }
+
+  if (screen === "no-teen") {
+    return (
+      <main className="app-shell game-screen">
+        <header className="topbar game-topbar">
+          <button className="icon-button" onClick={() => setScreen("modes")} aria-label="Back">{icons.back}</button>
+          <div className="game-title"><h1>NO TEEN</h1><p>نو ترین</p></div>
+          <span />
+        </header>
+        <iframe title="NO TEEN classic game" src="/no-teen.html" style={{width:"100%",height:"calc(100dvh - 88px)",border:0,borderRadius:16,background:"#101a19"}} />
       </main>
     );
   }
