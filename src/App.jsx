@@ -138,9 +138,13 @@ function App() {
   const [onlineStatus, setOnlineStatus] = useState("");
   const [roomCodeInput, setRoomCodeInput] = useState("");
   const [onlineBusy, setOnlineBusy] = useState(false);
+  const [onlineUsers, setOnlineUsers] = useState([]);
+  const [onlineInvites, setOnlineInvites] = useState([]);
   const supabaseRef = useRef(null);
   const onlineUserRef = useRef(null);
   const roomChannelRef = useRef(null);
+  const presenceChannelRef = useRef(null);
+  const inviteChannelRef = useRef(null);
 
   const showCapturedPieces = (move, currentState) => {
     const points = move.captures || (move.captured != null ? [move.captured] : []);
