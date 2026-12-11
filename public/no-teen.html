@@ -39,8 +39,9 @@ button,select{font:inherit;border:0;border-radius:12px;padding:11px 13px;backgro
 <div class="player active" id="pW"><span class="dot white"></span> سفید <div id="wcount">9 مہرے باقی</div></div>
 <div class="player" id="pB"><span class="dot black"></span> کالا <div id="bcount">9 مہرے باقی</div></div>
 </div>
-<label for="mode">کھیل کا انداز</label>
-<select id="mode" style="width:100%;margin-top:6px"><option value="cpu">کمپیوٹر کے خلاف</option><option value="local">دو کھلاڑی (ایک موبائل)</option><option value="online">آن لائن ملٹی پلیئر</option></select>
+<label for="mode">Choose how to play</label>
+<select id="mode" style="width:100%;margin-top:6px" aria-label="Choose game mode"><option value="cpu">Play with computer</option><option value="local">Two players</option><option value="online">Play online</option></select>
+<div style="color:var(--muted);font-size:12px;line-height:1.6;margin-top:6px">Play online with players from other cities or countries.</div>
 <div id="onlinePanel" style="display:none;margin:12px 0;padding:12px;border:1px solid #8b794f;border-radius:14px;background:#0c1b33">
 <div style="font-weight:800;color:var(--gold);margin-bottom:8px">آن لائن کھیل</div>
 <button id="createRoom" style="width:100%;margin-bottom:8px">نیا روم بنائیں</button>
@@ -56,7 +57,7 @@ button,select{font:inherit;border:0;border-radius:12px;padding:11px 13px;backgro
 4۔ صرف 3 مہرے رہ جائیں تو کسی بھی خالی نقطے پر جا سکتے ہیں۔<br>
 5۔ جس کے مہرے 2 رہ جائیں یا چال نہ ہو، وہ ہار جائے گا۔
 </div>
-<div class="tiny">NO TEEN • مفت کھیل • ابھی آف لائن ورژن</div>
+<div class="tiny">NO TEEN • Play locally or online with a room code</div>
 </aside></div></div>
 <script type="module">
 (()=>{
