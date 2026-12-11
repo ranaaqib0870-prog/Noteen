@@ -328,3 +328,30 @@ button { font: inherit; }
   55% { opacity: 1; transform: translate(-50%, -50%) scale(.94); }
   100% { opacity: 0; transform: translate(-50%, -50%) scale(.58); }
 }
+
+/* Soft route guide shown while a piece slides through a multi-capture turn. */
+.move-trail {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 4;
+  overflow: visible;
+  pointer-events: none;
+}
+.move-trail polyline {
+  fill: none;
+  stroke: #c49a42;
+  stroke-width: .9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1.8 1.15;
+  opacity: .72;
+  filter: drop-shadow(0 0 1.2px rgba(255, 226, 151, .9));
+}
+.move-trail circle {
+  fill: #fff0b8;
+  stroke: #9b7330;
+  stroke-width: .35;
+  opacity: .9;
+}
