@@ -287,3 +287,44 @@ button { font: inherit; }
   .players-row { min-height: 54px; }
   .game-actions { height: 54px; }
 }
+
+
+/* Briefly show the exact opponent piece(s) removed by a capture. */
+.captured-piece {
+  position: absolute;
+  width: clamp(31px, 10.8%, 47px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  z-index: 7;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  animation: captured-piece-flash .95s ease-out forwards;
+  box-shadow: 0 0 0 4px rgba(225, 70, 57, .28), 0 0 18px rgba(225, 70, 57, .8);
+}
+.captured-piece.player-1 {
+  background: radial-gradient(circle at 34% 25%, #ffffff 0 8%, #f5ecd9 30%, #ded0b6 62%, #aa9676 100%);
+  border: 2px solid #fffaf0;
+}
+.captured-piece.player-2 {
+  background: radial-gradient(circle at 34% 25%, #987451 0 8%, #65472f 38%, #3e2b1d 72%, #24180f 100%);
+  border: 2px solid #c7a77c;
+}
+.captured-piece i {
+  width: 58%; height: 58%; border-radius: 50%;
+  border: 2px solid rgba(255,255,255,.3);
+}
+.captured-piece b {
+  position: absolute;
+  color: #ff5147;
+  font-size: 35px;
+  line-height: 1;
+  font-weight: 900;
+  text-shadow: 0 1px 4px #fff;
+}
+@keyframes captured-piece-flash {
+  0% { opacity: 1; transform: translate(-50%, -50%) scale(1.08); }
+  55% { opacity: 1; transform: translate(-50%, -50%) scale(.94); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(.58); }
+}
