@@ -4,6 +4,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <title>NO TEEN — نو ترین</title>
 <style>
+#onlinePanel,#seeOnlineBtn{display:none!important}
+
 :root{--bg:#09172d;--panel:#142746;--gold:#e6c887;--cream:#f4ead5;--muted:#aab8cc;--line:#d9c18b;--red:#c96c54;--blue:#7aa6a0}
 *,*::before,*::after{box-sizing:border-box}html,body{width:100%;max-width:100%;min-width:0;overflow-x:clip;overscroll-behavior-x:none}body{margin:0;background:radial-gradient(circle at top,#20385b,#09172d 68%);color:var(--cream);font-family:system-ui,"Noto Nastaliq Urdu",sans-serif;min-height:100vh}
 .wrap{width:100%;max-width:980px;min-width:0;margin:auto;padding:18px}.head{text-align:center;margin:4px 0 16px}.logo{font-size:clamp(30px,7vw,48px);font-weight:900;letter-spacing:2px;color:var(--gold);text-shadow:0 3px 18px #000}.sub{color:var(--muted);font-size:15px}
@@ -61,7 +63,7 @@ body.online-auth-pending #roomControls{display:none!important}
 <div class="player active" id="pW"><span class="dot white"></span> <span id="wname">سفید</span> <div id="wcount">9 مہرے باقی</div></div>
 <div class="player" id="pB"><span class="dot black"></span> <span id="bname">کالا</span> <div id="bcount">9 مہرے باقی</div></div>
 </div>
-<select id="mode" aria-hidden="true" tabindex="-1" style="display:none"><option value="cpu">Play with computer</option><option value="local">Two players</option><option value="online">Play online</option></select>
+<select id="mode" aria-hidden="true" tabindex="-1" style="display:none"><option value="cpu">Play with computer</option><option value="local">Two players</option></select>
 <button type="button" id="seeOnlineBtn" class="secondary" style="display:none;width:100%;margin:8px 0">آن لائن کھلاڑی دیکھیں</button>
 <div id="onlinePanel" style="display:none;margin:10px 14px;padding:14px;border:1px solid rgba(230,200,135,.35);border-radius:14px;background:linear-gradient(145deg,#142746,#0d1b32)">
 <div style="font-weight:800;color:var(--gold);margin-bottom:8px">آن لائن کھیل</div>
@@ -101,7 +103,7 @@ const onlinePanel=document.getElementById('onlinePanel'), roomInfo=document.getE
 const requestedMode=new URLSearchParams(location.search).get('mode');
 const guestMode=new URLSearchParams(location.search).get('guest')==='1';
 if(guestMode){document.querySelector('#mode option[value="online"]')?.remove();}
-mode.value=['cpu','local','online'].includes(requestedMode)?requestedMode:'cpu';
+mode.value=['cpu','local'].includes(requestedMode)?requestedMode:'cpu';
 if(guestMode&&mode.value==='online')mode.value='cpu';
 onlinePanel.style.display=mode.value==='online'?'block':'none';
 const seeOnlineBtn=document.getElementById('seeOnlineBtn');
