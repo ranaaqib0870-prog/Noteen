@@ -779,32 +779,14 @@ function App() {
         </div>
       )}
 
-      {mode === "online" && (
-        <section className="online-room-panel" style={{ margin: "10px 14px", padding: 14, borderRadius: 14, background: "linear-gradient(145deg,#142746,#0d1b32)", border: "1px solid rgba(230,200,135,.35)" }}>
-          {!googleUser ? (
-            <>
-              <button style={{ width: "100%", marginBottom: 8, minHeight: 44, padding: "11px 13px", border: 0, borderRadius: 12, background: "linear-gradient(135deg,#f1d58e,#bd9250)", color: "#1a211b", fontWeight: 800, fontFamily: 'system-ui, "Noto Nastaliq Urdu", sans-serif', cursor: "pointer" }} onClick={signInWithGoogle} disabled={onlineBusy}>
-                {onlineBusy ? "Google سے رابطہ ہو رہا ہے…" : "Google سے لاگ اِن کریں"}
-              </button>
-            </>
-          ) : !onlineRoom ? (
-            <>
-              <div style={{ color: "#f4ead5", fontSize: 13, margin: "8px 0" }}>Signed in: {googleUser.email || googleUser.user_metadata?.full_name || "Google account"}</div>
-              <button style={{ width: "100%", marginTop: 10 }} onClick={createOnlineRoom} disabled={onlineBusy}>{onlineBusy ? "Please wait…" : "Create Room"}</button>
-              <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
-                <input aria-label="Room code" value={roomCodeInput} onChange={(event) => setRoomCodeInput(event.target.value.toUpperCase().slice(0, 6))} placeholder="6-character room code" maxLength={6} style={{ minWidth: 0, flex: 1, borderRadius: 10, padding: "10px 12px", border: "1px solid #8b794f", background: "#09172d", color: "#fff", textTransform: "uppercase" }} />
-                <button onClick={joinOnlineRoom} disabled={onlineBusy}>Join</button>
-              </div>
-            </>
-          ) : (
-            <div style={{ marginTop: 8, color: "#f4ead5" }}>
-              <div>Room code: <strong style={{ letterSpacing: 2, color: "#e6c887" }}>{onlineRoom.room_code}</strong></div>
-              <div style={{ fontSize: 13, marginTop: 5 }}>{onlineStatus}</div>
-              {onlineRoom.status === "waiting" && <button className="secondary" style={{ marginTop: 8 }} onClick={() => navigator.clipboard?.writeText(onlineRoom.room_code)}>Copy room code</button>}
-            </div>
-          )}
-          {onlineRoom?.status === "playing" && <div style={{ marginTop: 8, fontSize: 13, color: "#b9c8dc" }}>{canPlayOnline ? "Your move" : "Waiting for opponent…"}</div>}
-          {onlineStatus && !onlineRoom && <div role="status" style={{ marginTop: 8, fontSize: 13, color: "#f4ead5" }}>{onlineStatus}</div>}
+      {mode === "online" && !googleUser && (
+        <section className="online-room-panel online-login-panel">
+          <div className="online-panel-heading">Play Online</div>
+          <p className="online-panel-note">آن لائن کھیلنے کے لیے Google سے لاگ اِن کریں۔</p>
+          <button className="online-primary-button" onClick={signInWithGoogle} disabled={onlineBusy}>
+            {onlineBusy ? "Google سے رابطہ ہو رہا ہے…" : "Google سے لاگ اِن کریں"}
+          </button>
+          {onlineStatus && <div role="status" className="online-status-message">{onlineStatus}</div>}
         </section>
       )}
       {(mode !== "online" || googleUser) && (<>
@@ -830,6 +812,29 @@ function App() {
         onPoint={handlePoint}
         onSwipe={handleSwipe}
       />
+      {mode === "online" && googleUser && (
+        <section className="online-room-panel online-lobby-panel">
+          <div className="online-panel-heading">Play Online</div>
+          <div className="online-account-line">Signed in: {googleUser.email || googleUser.user_metadata?.full_name || "Google account"}</div>
+          {!onlineRoom ? (
+            <div className="online-room-actions">
+              <button className="online-primary-button" onClick={createOnlineRoom} disabled={onlineBusy}>
+                {onlineBusy ? "Please wait…" : "Create Room"}
+              </button>
+              <input className="online-room-code-input" aria-label="Room code" value={roomCodeInput} onChange={(event) => setRoomCodeInput(event.target.value.toUpperCase().slice(0, 6))} placeholder="Enter 6-character room code" maxLength={6} />
+              <button className="online-secondary-button" onClick={joinOnlineRoom} disabled={onlineBusy}>Join Room</button>
+            </div>
+          ) : (
+            <div className="online-room-info">
+              <div>Room code: <strong>{onlineRoom.room_code}</strong></div>
+              <div>{onlineStatus}</div>
+              {onlineRoom.status === "waiting" && <button className="online-secondary-button" onClick={() => navigator.clipboard?.writeText(onlineRoom.room_code)}>Copy Room Code</button>}
+            </div>
+          )}
+          {onlineRoom?.status === "playing" && <div className="online-status-message">{canPlayOnline ? "Your move" : "Waiting for opponent…"}</div>}
+          {onlineStatus && !onlineRoom && <div role="status" className="online-status-message">{onlineStatus}</div>}
+        </section>
+      )}
       {pendingCapture?.canContinue && (
         <div className="capture-finish-row">
           <button className="secondary" onClick={finishPendingCapture}>Finish Turn</button>
