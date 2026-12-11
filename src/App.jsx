@@ -590,7 +590,7 @@ function App() {
         <section className="online-room-panel" style={{ margin: "10px 14px", padding: 14, borderRadius: 14, background: "linear-gradient(145deg,#142746,#0d1b32)", border: "1px solid rgba(230,200,135,.35)" }}>
           {!googleUser ? (
             <>
-              <button style={{ width: "100%", marginTop: 10, minHeight: 44, padding: "11px 13px", border: 0, borderRadius: 12, background: "linear-gradient(135deg,#f1d58e,#bd9250)", color: "#1a211b", fontWeight: 800, cursor: "pointer" }} onClick={signInWithGoogle} disabled={onlineBusy}>
+              <button style={{ width: "100%", marginBottom: 8, minHeight: 44, padding: "11px 13px", border: 0, borderRadius: 12, background: "linear-gradient(135deg,#f1d58e,#bd9250)", color: "#1a211b", fontWeight: 800, fontFamily: 'system-ui, "Noto Nastaliq Urdu", sans-serif', cursor: "pointer" }} onClick={signInWithGoogle} disabled={onlineBusy}>
                 {onlineBusy ? "Google سے رابطہ ہو رہا ہے…" : "Google سے لاگ اِن کریں"}
               </button>
             </>
