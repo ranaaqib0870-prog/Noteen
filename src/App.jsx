@@ -277,7 +277,7 @@ function App() {
 function Board({ state, selected, destinations, capturingPiece, onPoint }) {
   const boardPadding = 8;
   const width = 100;
-  const height = 82;
+  const height = 100;
 
   const xy = (point) => {
     const row = Math.floor(point / COLS);
@@ -309,7 +309,7 @@ function Board({ state, selected, destinations, capturingPiece, onPoint }) {
   return (
     <div className="board-wrap">
       <div className="wood-board">
-        <svg className="board-lines" viewBox="0 0 100 82" preserveAspectRatio="none" aria-hidden="true">
+        <svg className="board-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           {lines.map(([a, b], i) => (
             <line key={i} x1={a.x} y1={a.y} x2={b.x} y2={b.y} />
           ))}
