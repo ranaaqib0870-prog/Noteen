@@ -154,7 +154,15 @@ function draw(){
  coords.forEach(([x,y],i)=>{
   let c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('cx',x);c.setAttribute('cy',y);c.setAttribute('r',board[i]?22:13);c.setAttribute('class',board[i]?(board[i]==='W'?'pieceW':'pieceB'):'node');
   if(selected===i)c.setAttribute('class','node selected'); if(removeMode&&board[i]===other(turn)&&canRemove(other(turn)).includes(i))c.setAttribute('class','hint');
-  c.setAttribute('tabindex','0');c.setAttribute('role','button');c.setAttribute('aria-label',`نقطہ ${i+1}`);c.addEventListener('pointerdown',e=>{e.preventDefault();tap(i);},{passive:false});c.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tap(i)}});points.appendChild(c);
+  c.setAttribute('pointer-events','none');points.appendChild(c);
+   const hit=document.createElementNS('http://www.w3.org/2000/svg','circle');
+   hit.setAttribute('cx',x);hit.setAttribute('cy',y);hit.setAttribute('r',34);
+   hit.setAttribute('fill','transparent');hit.setAttribute('stroke','none');
+   hit.setAttribute('tabindex','0');hit.setAttribute('role','button');
+   hit.setAttribute('aria-label',`نقطہ ${i+1}`);hit.style.pointerEvents='all';
+   hit.addEventListener('click',e=>{e.preventDefault();tap(i);});
+   hit.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tap(i)}});
+   points.appendChild(hit);
  });
  document.getElementById('wcount').textContent=`${count('W')} مہرے بورڈ پر`;
  document.getElementById('bcount').textContent=`${count('B')} مہرے بورڈ پر`;
