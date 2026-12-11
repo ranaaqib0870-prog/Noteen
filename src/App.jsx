@@ -789,8 +789,31 @@ function App() {
           {onlineStatus && <div role="status" className="online-status-message">{onlineStatus}</div>}
         </section>
       )}
-      {(mode !== "online" || googleUser) && (<>
-      {mode === "online" && googleUser && (
+      {mode === "online" && googleUser ? (
+        <div className="online-game-layout">
+          <section className="online-board-column"><Board
+          state={pendingCapture ? { ...state, board: pendingCapture.board } : state}
+          selected={selected}
+          destinations={destinations}
+          capturingPiece={capturingPiece}
+          captureFlash={captureFlash}
+          lastMove={lastMove}
+          onPoint={handlePoint}
+          onSwipe={handleSwipe}
+        /></section>
+          <aside className="online-side-panel">
+            <section className="players-row">
+            <div className={`player-card ${state.turn === 1 ? "active" : ""}`}>
+              <div className="mini-piece gold" />
+              <div><strong>Player 1</strong><span>{state.counts[1]} pieces</span></div>
+            </div>
+            <div className="turn-pill">{winner ? "Winner" : thinking ? "Thinking…" : `Turn ${state.turn}`}</div>
+            <div className={`player-card right ${state.turn === 2 ? "active" : ""}`}>
+              <div><strong>{mode === "ai" ? "Computer" : "Player 2"}</strong><span>{state.counts[2]} pieces</span></div>
+              <div className="mini-piece navy" />
+            </div>
+          </section>
+                  {mode === "online" && googleUser && (
         <section className="online-room-panel online-lobby-panel">
           <div className="online-panel-heading">Play Online</div>
           <div className="online-account-line">Signed in: {googleUser.email || googleUser.user_metadata?.full_name || "Google account"}</div>
@@ -813,40 +836,55 @@ function App() {
           {onlineStatus && !onlineRoom && <div role="status" className="online-status-message">{onlineStatus}</div>}
         </section>
       )}
-      <section className="players-row">
-        <div className={`player-card ${state.turn === 1 ? "active" : ""}`}>
-          <div className="mini-piece gold" />
-          <div><strong>Player 1</strong><span>{state.counts[1]} pieces</span></div>
-        </div>
-        <div className="turn-pill">{winner ? "Winner" : thinking ? "Thinking…" : `Turn ${state.turn}`}</div>
-        <div className={`player-card right ${state.turn === 2 ? "active" : ""}`}>
-          <div><strong>{mode === "ai" ? "Computer" : "Player 2"}</strong><span>{state.counts[2]} pieces</span></div>
-          <div className="mini-piece navy" />
-        </div>
-      </section>
 
-      <Board
-        state={pendingCapture ? { ...state, board: pendingCapture.board } : state}
-        selected={selected}
-        destinations={destinations}
-        capturingPiece={capturingPiece}
-        captureFlash={captureFlash}
-        lastMove={lastMove}
-        onPoint={handlePoint}
-        onSwipe={handleSwipe}
-      />
-      {pendingCapture?.canContinue && (
-        <div className="capture-finish-row">
-          <button className="secondary" onClick={finishPendingCapture}>Finish Turn</button>
+            {pendingCapture?.canContinue && (
+            <div className="capture-finish-row">
+              <button className="secondary" onClick={finishPendingCapture}>Finish Turn</button>
+            </div>
+          )}
+          <div className="game-actions">
+            <button onClick={undo} disabled={mode === "online" || !history.length}><span>{icons.undo}</span><small>Undo</small></button>
+            <button onClick={() => restart()} disabled={mode === "online"}><span>{icons.restart}</span><small>Restart</small></button>
+            <button onClick={() => setScreen("rules")}><span>{icons.rules}</span><small>Rules</small></button>
+          </div>
+          </aside>
         </div>
-      )}
+      ) : mode !== "online" ? (
+        <>
+          <section className="players-row">
+            <div className={`player-card ${state.turn === 1 ? "active" : ""}`}>
+              <div className="mini-piece gold" />
+              <div><strong>Player 1</strong><span>{state.counts[1]} pieces</span></div>
+            </div>
+            <div className="turn-pill">{winner ? "Winner" : thinking ? "Thinking…" : `Turn ${state.turn}`}</div>
+            <div className={`player-card right ${state.turn === 2 ? "active" : ""}`}>
+              <div><strong>{mode === "ai" ? "Computer" : "Player 2"}</strong><span>{state.counts[2]} pieces</span></div>
+              <div className="mini-piece navy" />
+            </div>
+          </section>
+          <Board
+          state={pendingCapture ? { ...state, board: pendingCapture.board } : state}
+          selected={selected}
+          destinations={destinations}
+          capturingPiece={capturingPiece}
+          captureFlash={captureFlash}
+          lastMove={lastMove}
+          onPoint={handlePoint}
+          onSwipe={handleSwipe}
+        />
+          {pendingCapture?.canContinue && (
+            <div className="capture-finish-row">
+              <button className="secondary" onClick={finishPendingCapture}>Finish Turn</button>
+            </div>
+          )}
+          <div className="game-actions">
+            <button onClick={undo} disabled={mode === "online" || !history.length}><span>{icons.undo}</span><small>Undo</small></button>
+            <button onClick={() => restart()} disabled={mode === "online"}><span>{icons.restart}</span><small>Restart</small></button>
+            <button onClick={() => setScreen("rules")}><span>{icons.rules}</span><small>Rules</small></button>
+          </div>
+        </>
+      ) : null}
 
-      <div className="game-actions">
-        <button onClick={undo} disabled={mode === "online" || !history.length}><span>{icons.undo}</span><small>Undo</small></button>
-        <button onClick={() => restart()} disabled={mode === "online"}><span>{icons.restart}</span><small>Restart</small></button>
-        <button onClick={() => setScreen("rules")}><span>{icons.rules}</span><small>Rules</small></button>
-      </div>
-      </>)}
 
       {winner && (
         <div className="winner-overlay">
