@@ -100,7 +100,7 @@ const requestedMode=new URLSearchParams(location.search).get('mode');
 mode.value=['cpu','local','online'].includes(requestedMode)?requestedMode:'cpu';
 onlinePanel.style.display=mode.value==='online'?'block':'none';
 let supabase=null;
-let onlineUser=null, onlineRoom=null, roomChannel=null, presenceChannel=null, onlineUsers=[], sendingMove=false, authSubscription=null;
+let onlineUser=null, onlineRoom=null, roomChannel=null, presenceChannel=null, inviteChannel=null, onlineUsers=[], sendingMove=false, authSubscription=null;
 async function ensureSupabase(){
  if(!supabase){
   const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2.120.0');
@@ -147,11 +147,28 @@ async function startOnlinePresence(){
   onlineUsers=Object.values(state).flat().map(p=>({user_id:p.user_id,username:p.username||'کھلاڑی'}));
   renderOnlineUsers();
  });
- presenceChannel.on('broadcast',{event:'game_invite'},({payload})=>{
-  if(payload?.to_user_id===onlineUser?.id)showIncomingInvite(payload);
- }).subscribe(async state=>{
+ presenceChannel.subscribe(async state=>{
   if(state==='SUBSCRIBED')await presenceChannel.track({user_id:onlineUser.id,username:displayName(onlineUser),online_at:new Date().toISOString()});
  });
+}
+async function loadPendingInvites(){
+ if(!onlineUser)return;
+ const cutoff=new Date(Date.now()-10*60*1000).toISOString();
+ const {data,error}=await supabase.from('game_invites')
+  .select('id,sender_id,room_id,room_code,sender_name,created_at')
+  .eq('recipient_id',onlineUser.id).eq('status','pending')
+  .gte('created_at',cutoff).order('created_at',{ascending:false}).limit(5);
+ if(error){onlineMessage('دعوتیں لوڈ نہیں ہو سکیں: '+error.message);return;}
+ (data||[]).forEach(showIncomingInvite);
+}
+function startInviteListener(){
+ if(!onlineUser||inviteChannel)return;
+ inviteChannel=supabase.channel('no-teen-invites-'+onlineUser.id)
+  .on('postgres_changes',{event:'INSERT',schema:'public',table:'game_invites',filter:'recipient_id=eq.'+onlineUser.id},payload=>{
+   if(payload.new?.status==='pending')showIncomingInvite(payload.new);
+  })
+  .subscribe((state)=>{if(state==='CHANNEL_ERROR'||state==='TIMED_OUT')onlineMessage('دعوتوں کا کنکشن عارضی طور پر دستیاب نہیں۔');});
+ loadPendingInvites();
 }
 function updateOnlineAuthUI(){
  const signedIn=!!onlineUser;
@@ -169,11 +186,11 @@ async function initializeOnlineAuth(){
   history.replaceState(history.state,'',location.pathname+location.search);
  }
  onlineUser=data.session?.user?.app_metadata?.provider==='google'?data.session.user:null;
- updateOnlineAuthUI();if(onlineUser){await startOnlinePresence();await autoMatchOnlineRoom();}
+ updateOnlineAuthUI();if(onlineUser){await startOnlinePresence();startInviteListener();await autoMatchOnlineRoom();}
  if(!authSubscription){
   const {data:listener}=supabase.auth.onAuthStateChange((_event,session)=>{
    onlineUser=session?.user?.app_metadata?.provider==='google'?session.user:null;
-   updateOnlineAuthUI();if(onlineUser)startOnlinePresence().catch(()=>{});
+   updateOnlineAuthUI();if(onlineUser){startOnlinePresence().catch(()=>{});startInviteListener();}
   });
   authSubscription=listener.subscription;
  }
@@ -225,12 +242,12 @@ function showIncomingInvite(invite){
  const box=document.getElementById('invitationBox');
  if(!box)return;
  const card=document.createElement('div');card.className='invite-card';
- const message=document.createElement('div');message.textContent=(invite.from_name||'ایک کھلاڑی')+' آپ کو NO TEEN کھیلنے کی دعوت دے رہا ہے۔';card.appendChild(message);
+ const message=document.createElement('div');message.textContent=(invite.sender_name||'ایک کھلاڑی')+' آپ کو NO TEEN کھیلنے کی دعوت دے رہا ہے۔';card.appendChild(message);
  const actions=document.createElement('div');actions.className='invite-actions';
  const accept=document.createElement('button');accept.textContent='دعوت قبول کریں';
  accept.addEventListener('click',async()=>{accept.disabled=true;try{await acceptGameInvite(invite);card.remove();}catch(e){accept.disabled=false;onlineMessage('دعوت قبول نہیں ہوئی: '+(e.message||'دوبارہ کوشش کریں۔'));}});
  const decline=document.createElement('button');decline.className='secondary';decline.textContent='بعد میں';
- decline.addEventListener('click',()=>card.remove());
+ decline.addEventListener('click',async()=>{decline.disabled=true;const {error}=await supabase.from('game_invites').update({status:'declined'}).eq('id',invite.id).eq('status','pending');if(error){decline.disabled=false;onlineMessage('دعوت رد نہیں ہو سکی: '+error.message);return;}card.remove();});
  actions.append(accept,decline);card.appendChild(actions);box.replaceChildren(card);
 }
 async function acceptGameInvite(invite){
@@ -246,7 +263,9 @@ async function acceptGameInvite(invite){
  if(error)throw error;
  onlineRoom=data;setup();mode.value='online';onlineRoom=data;updateRoomPlayerNames();
  await watchRoom(data);applyRoomSnapshot(data);
- onlineMessage('آپ '+(invite.from_name||'دوست')+' کے روم میں شامل ہو گئے ہیں۔');
+ const {error:inviteUpdateError}=await supabase.from('game_invites').update({status:'accepted'}).eq('id',invite.id).eq('status','pending');
+ if(inviteUpdateError)throw inviteUpdateError;
+ onlineMessage('آپ '+(invite.sender_name||'دوست')+' کے روم میں شامل ہو گئے ہیں۔');
 }
 async function sendGameInvite(target){
  try{
@@ -257,11 +276,11 @@ async function sendGameInvite(target){
    if(error)throw error;
    onlineRoom=data;setup();mode.value='online';onlineRoom=data;updateRoomPlayerNames();await watchRoom(data);
   }
-  const result=await presenceChannel.send({type:'broadcast',event:'game_invite',payload:{
-   to_user_id:target.user_id,from_user_id:onlineUser.id,from_name:displayName(onlineUser),
-   room_id:onlineRoom.id,room_code:onlineRoom.room_code
-  }});
-  if(result!=='ok'&&result?.status!=='ok')throw new Error('دعوت بھیجی نہیں جا سکی۔');
+  const {error:inviteError}=await supabase.from('game_invites').insert({
+   sender_id:onlineUser.id,recipient_id:target.user_id,room_id:onlineRoom.id,
+   room_code:onlineRoom.room_code,sender_name:displayName(onlineUser)
+  });
+  if(inviteError)throw inviteError;
   onlineMessage(target.username+' کو کھیلنے کی دعوت بھیج دی گئی ہے۔');
  }catch(e){onlineMessage('دعوت نہیں بھیجی جا سکی: '+(e.message||'دوبارہ کوشش کریں۔'));}
 }
