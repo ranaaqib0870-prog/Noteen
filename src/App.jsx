@@ -229,12 +229,12 @@ function App() {
         </section>
         <section className="mode-list game-choice-list">
           <button className="game-choice-card" onClick={() => setScreen("no-teen")}>
-            <span className="mode-icon">NT</span>
+            <span className="game-board-icon" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /><i /><i /></span>
             <span><strong>NO TEEN — نو ترین</strong><small>Classic Nine Men's Morris</small></span>
             <span className="chevron">›</span>
           </button>
           <button className="game-choice-card" onClick={() => setScreen("modes")}>
-            <span className="mode-icon chess-choice-icon">♟</span>
+            <span className="game-board-icon" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /><i /><i /></span>
             <span><strong>Little Chess — لٹل شطرنج</strong><small>Play with a friend or computer</small></span>
             <span className="chevron">›</span>
           </button>
