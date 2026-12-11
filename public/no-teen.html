@@ -190,7 +190,7 @@ async function initializeOnlineAuth(){
  if(location.hash && /(access_token|refresh_token|provider_token|error_description)=/.test(location.hash)){
   history.replaceState(history.state,'',location.pathname+location.search);
  }
- onlineUser=data.session?.user?.app_metadata?.provider==='google'?data.session.user:null;
+ onlineUser=data.session?.user&&['google','facebook'].includes(data.session.user.app_metadata?.provider)?data.session.user:null;
  updateOnlineAuthUI();if(onlineUser){
   onlineUsers=[{user_id:onlineUser.id,username:displayName(onlineUser)}];
   renderOnlineUsers();
@@ -198,7 +198,7 @@ async function initializeOnlineAuth(){
  }
  if(!authSubscription){
   const {data:listener}=supabase.auth.onAuthStateChange((_event,session)=>{
-   onlineUser=session?.user?.app_metadata?.provider==='google'?session.user:null;
+   onlineUser=session?.user&&['google','facebook'].includes(session.user.app_metadata?.provider)?session.user:null;
    updateOnlineAuthUI();if(onlineUser){startOnlinePresence().catch(()=>{});startInviteListener();}
   });
   authSubscription=listener.subscription;
@@ -209,7 +209,7 @@ async function ensureOnlineUser(){
  const {data,error}=await supabase.auth.getSession();
  if(error)throw error;
  const user=data.session?.user;
- if(!user||user.app_metadata?.provider!=='google')throw new Error('آن لائن کھیلنے کے لیے پہلے Google سے لاگ اِن کریں۔');
+ if(!user||!['google','facebook'].includes(user.app_metadata?.provider))throw new Error('آن لائن کھیلنے کے لیے پہلے اپنے اکاؤنٹ میں لاگ اِن کریں۔');
  onlineUser=user;return onlineUser;
 }
 function onlineMessage(t){roomInfo.textContent=t;}
