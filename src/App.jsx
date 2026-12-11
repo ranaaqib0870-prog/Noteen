@@ -151,7 +151,7 @@ function App() {
   const getOnlineClient = async () => {
     if (!supabaseRef.current) {
       const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2.120.0");
-      supabaseRef.current = createClient("https://wlcdrrclioudyhjxdvce.supabase.co", "sb_publishable_Gm-RsiruDqhY8ZjHF3BESg_V9QHiASf");
+      supabaseRef.current = createClient("https://wlcdrrclioudyhjxdvce.supabase.co", "sb_publishable_Gm-RsiruDqhY8ZjHF3BESg_V9QHiASf", { auth: { storage: window.localStorage, storageKey: "sb-wlcdrrclioudyhjxdvce-auth-token", persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
     }
     const client = supabaseRef.current;
     const { data, error } = await client.auth.getSession();
@@ -184,7 +184,7 @@ function App() {
   const getOnlineClientWithoutAuth = async () => {
     if (!supabaseRef.current) {
       const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2.120.0");
-      supabaseRef.current = createClient("https://wlcdrrclioudyhjxdvce.supabase.co", "sb_publishable_Gm-RsiruDqhY8ZjHF3BESg_V9QHiASf");
+      supabaseRef.current = createClient("https://wlcdrrclioudyhjxdvce.supabase.co", "sb_publishable_Gm-RsiruDqhY8ZjHF3BESg_V9QHiASf", { auth: { storage: window.localStorage, storageKey: "sb-wlcdrrclioudyhjxdvce-auth-token", persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
     }
     return supabaseRef.current;
   };
