@@ -98,7 +98,7 @@ let onlineUser=null, onlineRoom=null, roomChannel=null, sendingMove=false, authS
 async function ensureSupabase(){
  if(!supabase){
   const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2.120.0');
-  supabase=createClient('https://wlcdrrclioudyhjxdvce.supabase.co','sb_publishable_Gm-RsiruDqhY8ZjHF3BESg_V9QHiASf');
+  supabase=createClient('https://wlcdrrclioudyhjxdvce.supabase.co','sb_publishable_Gm-RsiruDqhY8ZjHF3BESg_V9QHiASf',{auth:{storage:window.localStorage,storageKey:'sb-wlcdrrclioudyhjxdvce-auth-token',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
  }
  return supabase;
 }
