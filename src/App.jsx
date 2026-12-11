@@ -82,11 +82,11 @@ function App() {
   const [selected, setSelected] = useState(null);
   const [pendingCapture, setPendingCapture] = useState(null);
   const [destinations, setDestinations] = useState([]);
-  const [sound, setSound] = useState(true);
-  const [musicOn, setMusicOn] = useState(true);
-  const [touchOn, setTouchOn] = useState(true);
+  const [sound, setSound] = useState(savedAudioSettings?.effectsOn ?? true);
+  const [musicOn, setMusicOn] = useState(savedAudioSettings?.musicOn ?? true);
+  const [touchOn, setTouchOn] = useState(savedAudioSettings?.touchOn ?? true);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [musicStyle, setMusicStyle] = useState("piano");
+  const [musicStyle, setMusicStyle] = useState(savedAudioSettings?.musicStyle || "piano");
   const audioContextRef = useRef(null);
   const [language, setLanguage] = useState("en");
   const [capturingPiece, setCapturingPiece] = useState(null);
@@ -477,16 +477,23 @@ function App() {
     const continuation = getCapturesForPiece({ ...sourceState, board: nextBoard }, to);
     const move = { from: original?.from ?? from, to, captured: captures[0], captures, path, piecesCaptured: captures.length };
     if (continuation.length) {
-      const nextPending = { originalState: sourceState, board: nextBoard, from: move.from, current: to, path, captures };
+      const nextPending = { originalState: sourceState, board: nextBoard, from: move.from, current: to, path, captures, canContinue: true };
       setPendingCapture(nextPending);
       setSelected(to);
       setCapturingPiece(to);
-      setDestinations(continuation.map((candidate) => candidate.to));
+      // Do not reveal the number or locations of further possible captures.
+      setDestinations([]);
       appSound(sound, "capture");
       return true;
     }
     finishHumanTurn(move, sourceState);
     return true;
+  };
+
+  const finishPendingCapture = () => {
+    if (!pendingCapture) return;
+    const { originalState, from, current, path, captures } = pendingCapture;
+    finishHumanTurn({ from, to: current, captured: captures[0], captures, path, piecesCaptured: captures.length }, originalState);
   };
 
   useEffect(() => {
@@ -808,6 +815,11 @@ function App() {
         onPoint={handlePoint}
         onSwipe={handleSwipe}
       />
+      {pendingCapture?.canContinue && (
+        <div className="capture-finish-row">
+          <button className="secondary" onClick={finishPendingCapture}>Finish Turn</button>
+        </div>
+      )}
 
       <div className="game-actions">
         <button onClick={undo} disabled={mode === "online" || !history.length}><span>{icons.undo}</span><small>Undo</small></button>
@@ -833,6 +845,9 @@ function App() {
 
 function Board({ state, selected, destinations, capturingPiece, captureFlash, lastMove, onPoint, onSwipe }) {
   const dragFrom = useRef(null);
+  const boardRef = useRef(null);
+  const skipClick = useRef(false);
+  const [draggingPiece, setDraggingPiece] = useState(null);
   const boardPadding = 8;
   const width = 100;
   const height = 100;
@@ -878,6 +893,20 @@ function Board({ state, selected, destinations, capturingPiece, captureFlash, la
     return () => animationTimers.current.forEach((timer) => clearTimeout(timer));
   }, [lastMove?.animationId]);
 
+  const pointAt = (clientX, clientY) => {
+    const rect = boardRef.current?.getBoundingClientRect();
+    if (!rect) return null;
+    const x = ((clientX - rect.left) / rect.width) * 100;
+    const y = ((clientY - rect.top) / rect.height) * 100;
+    let nearest = null, best = Infinity;
+    for (let point = 0; point < ROWS * COLS; point++) {
+      const p = xy(point);
+      const distance = Math.hypot(x - p.x, y - p.y);
+      if (distance < best) { best = distance; nearest = point; }
+    }
+    return best <= 12 ? nearest : null;
+  };
+
   const pieceStyle = (player) => player === 1 ? {
     background: "radial-gradient(circle at 34% 25%, #ffffff 0 8%, #f5ecd9 30%, #ded0b6 62%, #aa9676 100%)",
     border: "1px solid #fffaf0"
@@ -888,7 +917,7 @@ function Board({ state, selected, destinations, capturingPiece, captureFlash, la
 
   return (
     <div className="board-wrap">
-      <div className="wood-board">
+      <div className="wood-board" ref={boardRef}>
         <svg className="board-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           {Array.from({ length: ROWS }, (_, row) =>
             Array.from({ length: COLS }, (_, col) => {
@@ -917,19 +946,35 @@ function Board({ state, selected, destinations, capturingPiece, captureFlash, la
                 capturingPiece === point ? "capturing" : "",
                 canMove ? "valid-move" : ""
               ].join(" ")}
-              style={{ left: `${pos.x}%`, top: `${pos.y}%` }}
-              onClick={() => { if (dragFrom.current == null) onPoint(point); }}
+              style={{ left: `${pos.x}%`, top: `${pos.y}%`, touchAction: "none" }}
+              onClick={() => { if (skipClick.current) { skipClick.current = false; return; } if (dragFrom.current == null) onPoint(point); }}
               onPointerDown={(event) => {
-                if (piece === state.turn && event.isPrimary) dragFrom.current = point;
+                if (piece === state.turn && event.isPrimary) {
+                  event.preventDefault();
+                  event.currentTarget.setPointerCapture?.(event.pointerId);
+                  dragFrom.current = point;
+                  setDraggingPiece({ from: point, player: piece, x: pos.x, y: pos.y });
+                }
               }}
-              onPointerUp={() => {
+              onPointerMove={(event) => {
+                if (dragFrom.current == null) return;
+                const rect = boardRef.current?.getBoundingClientRect();
+                if (!rect) return;
+                setDraggingPiece((current) => current ? { ...current, x: ((event.clientX - rect.left) / rect.width) * 100, y: ((event.clientY - rect.top) / rect.height) * 100 } : current);
+              }}
+              onPointerUp={(event) => {
                 const from = dragFrom.current;
+                if (from == null) return;
+                const target = pointAt(event.clientX, event.clientY);
                 dragFrom.current = null;
-                if (from != null && from !== point) onSwipe(from, point);
+                setDraggingPiece(null);
+                skipClick.current = true;
+                if (target == null || target === from) onPoint(from);
+                else onSwipe(from, target);
               }}
-              onPointerCancel={() => { dragFrom.current = null; }}
+              onPointerCancel={() => { dragFrom.current = null; setDraggingPiece(null); }}
               aria-label={`Point ${point + 1}${piece ? `, player ${piece} piece` : ", empty"}${canMove ? ", valid move" : ""}`}            >
-              {piece && !isAnimatedDestination && <span className="piece"><i /></span>}
+              {piece && !isAnimatedDestination && draggingPiece?.from !== point && <span className="piece"><i /></span>}
               {piece === 0 && canMove && <span className="move-dot" />}
             </button>
           );
@@ -946,7 +991,10 @@ function Board({ state, selected, destinations, capturingPiece, captureFlash, la
           const pos = xy(point);
           return <span key={point} className={`captured-piece player-${player}`} style={{ left: `${pos.x}%`, top: `${pos.y}%` }} aria-label={`Player ${player} piece captured`}><i /><b>×</b><em className="capture-spark">✦</em></span>;
         })}
-        {movingPiece && (
+        {draggingPiece && (
+          <span className="moving-piece dragging-piece" style={{ left: `${draggingPiece.x}%`, top: `${draggingPiece.y}%`, transition: "none", ...pieceStyle(draggingPiece.player) }} aria-hidden="true"><i /></span>
+        )}
+        {!draggingPiece && movingPiece && (
           <span
             className="moving-piece"
             style={{
