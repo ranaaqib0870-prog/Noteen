@@ -234,7 +234,7 @@ function App() {
             <span className="chevron">›</span>
           </button>
           <button className="game-choice-card" onClick={() => setScreen("modes")}>
-            <span className="game-board-icon" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /><i /><i /></span>
+            <span className="chess-choice-icon" aria-hidden="true">♟️</span>
             <span><strong>Little Chess — لٹل شطرنج</strong><small>Play with a friend or computer</small></span>
             <span className="chevron">›</span>
           </button>
