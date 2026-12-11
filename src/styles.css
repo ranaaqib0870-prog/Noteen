@@ -242,6 +242,9 @@ button { font: inherit; }
 }
 .valid-capture .move-dot { width: 34%; background: #fff; box-shadow: 0 0 14px #fff3a0; }
 
+.capture-finish-row { display: flex; justify-content: center; margin: 4px auto 0; }
+.capture-finish-row button { min-height: 38px; padding: 8px 20px; border: 1px solid rgba(244,199,105,.35); border-radius: 12px; background: linear-gradient(135deg, #f1d58e, #bd9250); color: #17213a; font-weight: 700; cursor: pointer; }
+
 .game-actions {
   height: 64px; display: grid; grid-template-columns: repeat(3, 1fr);
   gap: 8px; max-width: 380px; margin: 8px auto 0;
