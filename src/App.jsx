@@ -125,7 +125,7 @@ function App() {
     setOnlineStatus("");
     try {
       const client = await getOnlineClientWithoutAuth();
-      const redirectTo = window.location.origin + window.location.pathname + "?online=1";
+      const redirectTo = "https://little-chess-no-teen.vercel.app/?online=1";
       const { error } = await client.auth.signInWithOAuth({ provider: "google", options: { redirectTo } });
       if (error) throw error;
     } catch (error) {
@@ -177,8 +177,7 @@ function App() {
     setLastMove(null);
     if (room.status === "waiting") setOnlineStatus("Room created. Share this code with your friend and wait for them to join.");
     else if (room.status === "finished") setOnlineStatus(room.winner_id === onlineUserRef.current?.id ? "You won the game!" : "The game has finished.");
-    else setOnlineStatus(room.current_turn === onlineUserRef.current?.id ? "Your turn." : "Opponent's turn.");
-  };
+    else setOnlineStatus(room.current_turn === onlineUserRef.current?.id ? "Your turn." : "Opponent's turn.");  };
 
   const watchOnlineRoom = async (room) => {
     const client = supabaseRef.current;
@@ -357,8 +356,7 @@ function App() {
         appSound(sound, isCaptureMove(move) ? "capture" : "move");
         if (getWinner(next)) appSound(sound, "win");
         return;
-      }
-    }
+      }    }
 
     if (piece === state.turn) {
       setSelected(point);
@@ -537,8 +535,7 @@ function App() {
         <header className="topbar">
           <button className="icon-button" onClick={() => setScreen("modes")} aria-label="Back">{icons.back}</button>
           <div><h1>Rules & Help</h1><p>قواعد اور رہنمائی</p></div>
-          <button className="language-button" onClick={() => setLanguage((v) => v === "en" ? "ur" : "en")}>
-            {language === "en" ? "اردو" : "English"}
+          <button className="language-button" onClick={() => setLanguage((v) => v === "en" ? "ur" : "en")}>            {language === "en" ? "اردو" : "English"}
           </button>
         </header>
         {language === "en" ? (
@@ -757,8 +754,7 @@ function Board({ state, selected, destinations, capturingPiece, captureFlash, la
                 if (from != null && from !== point) onSwipe(from, point);
               }}
               onPointerCancel={() => { dragFrom.current = null; }}
-              aria-label={`Point ${point + 1}${piece ? `, player ${piece} piece` : ", empty"}${canMove ? ", valid move" : ""}`}
-            >
+              aria-label={`Point ${point + 1}${piece ? `, player ${piece} piece` : ", empty"}${canMove ? ", valid move" : ""}`}            >
               {piece && !isAnimatedDestination && <span className="piece"><i /></span>}
               {piece === 0 && canMove && <span className="move-dot" />}
             </button>
