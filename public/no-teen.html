@@ -235,21 +235,40 @@ function playMusicVoice(frequency,duration,type,volume,attack=.025,release=.2,de
  gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
  osc.connect(gain);gain.connect(musicFilter);osc.start(now);osc.stop(now+duration+.03);
 }
+function playPianoNote(frequency,volume=.045){
+ if(!musicContext||!musicFilter)return;
+ const now=musicContext.currentTime;
+ [[1,.72],[2,.2],[3,.07]].forEach(([harmonic,level],index)=>{
+  const osc=musicContext.createOscillator(),gain=musicContext.createGain();
+  osc.type=index===2?'triangle':'sine';
+  osc.frequency.setValueAtTime(frequency*harmonic,now);
+  gain.gain.setValueAtTime(.0001,now);
+  gain.gain.exponentialRampToValueAtTime(volume*level,now+.006);
+  gain.gain.exponentialRampToValueAtTime(.0001,now+(index===0?.95:.58));
+  osc.connect(gain);gain.connect(musicFilter);osc.start(now);osc.stop(now+1);
+ });
+}
 function playMusicStep(){
  if(!musicEnabled||!musicContext||musicContext.state==='closed')return;
  const beat=musicStep%16,style=musicStyle||'piano';
  const chords=musicProgressions[style]||musicProgressions.piano;
  const melody=musicMelodies[style]||musicMelodies.piano;
  const chord=chords[Math.floor(beat/4)];
- if(beat%4===0){
-  chord.forEach((note,i)=>playMusicVoice(note,3.75,'sine',i===0?.018:.012,.8,1.1,i%2?3:-3));
-  playMusicVoice([65.41,55,43.65,49][Math.floor(beat/4)],1.25,'triangle',.045,.035,.65);
-  playMusicVoice(48,.22,'sine',.025,.008,.19);
- }
- if(beat%2===0){
-  const note=melody[Math.floor(musicStep/2)%melody.length];
-  playMusicVoice(note,.72,'triangle',.052,.012,.48);
-  playMusicVoice(note*2,.42,'sine',.009,.008,.32);
+ if(style==='piano'){
+  if(beat%4===0)playPianoNote(chord[0]/2,.035);
+  if(beat%2===0)playPianoNote(melody[Math.floor(musicStep/2)%melody.length],.05);
+  if(beat%4===2)playPianoNote(chord[2],.027);
+ }else{
+  if(beat%4===0){
+   chord.forEach((note,i)=>playMusicVoice(note,3.75,'sine',i===0?.018:.012,.8,1.1,i%2?3:-3));
+   playMusicVoice([65.41,55,43.65,49][Math.floor(beat/4)],1.25,'triangle',.045,.035,.65);
+   playMusicVoice(48,.22,'sine',.025,.008,.19);
+  }
+  if(beat%2===0){
+   const note=melody[Math.floor(musicStep/2)%melody.length];
+   playMusicVoice(note,.72,'triangle',.052,.012,.48);
+   playMusicVoice(note*2,.42,'sine',.009,.008,.32);
+  }
  }
  musicStep=(musicStep+1)%64;
 }
