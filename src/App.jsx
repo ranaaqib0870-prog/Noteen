@@ -378,6 +378,20 @@ function Board({ state, selected, destinations, capturingPiece, onPoint }) {
   return (
     <div className="board-wrap">
       <div className="wood-board">
+        <svg className="board-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          {Array.from({ length: ROWS }, (_, row) =>
+            Array.from({ length: COLS }, (_, col) => {
+              const from = row * COLS + col;
+              const start = xy(from);
+              return [
+                col < COLS - 1 ? <line key={`h-${from}`} x1={start.x} y1={start.y} x2={xy(from + 1).x} y2={xy(from + 1).y} /> : null,
+                row < ROWS - 1 ? <line key={`v-${from}`} x1={start.x} y1={start.y} x2={xy(from + COLS).x} y2={xy(from + COLS).y} /> : null,
+                row < ROWS - 1 && col < COLS - 1 ? <line key={`d1-${from}`} x1={start.x} y1={start.y} x2={xy(from + COLS + 1).x} y2={xy(from + COLS + 1).y} /> : null,
+                row < ROWS - 1 && col > 0 ? <line key={`d2-${from}`} x1={start.x} y1={start.y} x2={xy(from + COLS - 1).x} y2={xy(from + COLS - 1).y} /> : null
+              ];
+            })
+          )}
+        </svg>
         {state.board.map((piece, point) => {
           const pos = xy(point);
           const canMove = destinations.includes(point);
