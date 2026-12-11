@@ -26,7 +26,7 @@ test("cannot move to disconnected or occupied points", () => {
   state.board[0] = 1;
   const moves = getLegalMoves(state, 1);
   assert.equal(moves.some((move) => move.to === 29), false);
-  assert.equal(moves.some((move) => move.to === 7), true);
+  assert.equal(moves.some((move) => move.to === 6), true);
 });
 
 test("capture jumps over opponent and removes it", () => {
@@ -47,12 +47,12 @@ test("multi-jump sequence can capture three pieces", () => {
   state.board[0] = 1;
   state.board[1] = 2;
   state.board[3] = 2;
-  state.board[10] = 2;
+  state.board[8] = 2;
   const options = getCompleteTurnOptions(state, 1);
   const triple = options.find((option) => option.piecesCaptured >= 3);
   assert.ok(triple);
-  assert.deepEqual(triple.captures, [1, 3, 10]);
+  assert.deepEqual(triple.captures, [1, 3, 8]);
   const next = applyCompleteTurn(state, triple);
-  assert.equal(next.board[16], 1);
+  assert.equal(next.board[12], 1);
   assert.equal(next.counts[2], 0);
 });
