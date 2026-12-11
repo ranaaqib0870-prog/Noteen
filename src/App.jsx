@@ -80,6 +80,11 @@ function App() {
   const [selected, setSelected] = useState(null);
   const [destinations, setDestinations] = useState([]);
   const [sound, setSound] = useState(true);
+  const [musicOn, setMusicOn] = useState(true);
+  const [touchOn, setTouchOn] = useState(true);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [musicStyle, setMusicStyle] = useState("piano");
+  const audioContextRef = useRef(null);
   const [language, setLanguage] = useState("en");
   const [capturingPiece, setCapturingPiece] = useState(null);
   const [thinking, setThinking] = useState(false);
@@ -311,9 +316,39 @@ function App() {
     return () => { active = false; };
   }, [screen, mode]);
 
+  useEffect(() => {
+    try {
+      localStorage.setItem("game-audio-settings", JSON.stringify({ musicOn, effectsOn: sound, touchOn, musicStyle }));
+      const frame = document.querySelector('iframe[title="NO TEEN classic game"]');
+      frame?.contentWindow?.postMessage({ type: "GAME_AUDIO_SETTINGS", musicOn, effectsOn: sound, touchOn, musicStyle }, window.location.origin);
+    } catch {}
+  }, [musicOn, sound, touchOn, musicStyle]);
+
+  useEffect(() => {
+    if (!touchOn) return;
+    const onTap = (event) => {
+      const target = event.target?.closest?.("button, input, select, textarea, [role='button']");
+      if (!target || target.disabled || target.closest(".settings-panel")) return;
+      try {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContext) return;
+        let ctx = audioContextRef.current;
+        if (!ctx || ctx.state === "closed") { ctx = new AudioContext(); audioContextRef.current = ctx; }
+        if (ctx.state === "suspended") ctx.resume().catch(() => {});
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = "square"; osc.frequency.value = 720;
+        gain.gain.setValueAtTime(0.012, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.035);
+        osc.connect(gain); gain.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + 0.04);
+      } catch {}
+    };
+    document.addEventListener("click", onTap, true);
+    return () => document.removeEventListener("click", onTap, true);
+  }, [touchOn]);
+
   // Soft looping background music; move/capture sounds remain separate effects.
   useEffect(() => {
-    if (screen !== "game" || !sound) return;
+    if (screen !== "game" || !musicOn) return;
     let ctx;
     let timer;
     let resumeOnGesture;
@@ -324,7 +359,8 @@ function App() {
       ctx.resume?.().catch(() => {});
       resumeOnGesture = () => { if (ctx && ctx.state === "suspended") ctx.resume().catch(() => {}); };
       document.addEventListener("pointerdown", resumeOnGesture, { once: true, passive: true });
-      const notes = [261.63, 329.63, 392, 329.63, 293.66, 349.23, 440, 349.23];
+      const noteSets = { piano: [261.63,329.63,392,349.23,293.66,349.23,440,392], ambient: [220,277.18,329.63,293.66,196,246.94,293.66,261.63], classic: [293.66,369.99,440,392,261.63,329.63,392,349.23] };
+      const notes = noteSets[musicStyle] || noteSets.piano;
       let index = 0;
       const playNote = () => {
         if (!ctx || ctx.state === "closed") return;
@@ -348,7 +384,7 @@ function App() {
       if (resumeOnGesture) document.removeEventListener("pointerdown", resumeOnGesture);
       if (ctx && ctx.state !== "closed") ctx.close().catch(() => {});
     };
-  }, [screen, sound]);
+  }, [screen, musicOn, musicStyle]);
 
   useEffect(() => {
     if (screen !== "game" || !isAiTurn || winner) return;
@@ -438,10 +474,19 @@ function App() {
   if (screen === "games") {
     return (
       <main className="app-shell menu-screen">
+        {settingsOpen && <div className="settings-backdrop" onClick={() => setSettingsOpen(false)}>
+          <section className="settings-panel" role="dialog" aria-modal="true" aria-label="Sound settings" onClick={(e) => e.stopPropagation()}>
+            <div className="settings-heading"><h2>⚙ Settings</h2><button className="settings-close" onClick={() => setSettingsOpen(false)}>×</button></div>
+            <label className="setting-row"><span><strong>Background Music</strong><small>Soft continuous game melody</small></span><input type="checkbox" checked={musicOn} onChange={(e) => setMusicOn(e.target.checked)} /></label>
+            <label className="setting-row"><span><strong>Sound Effects</strong><small>Moves, captures and game events</small></span><input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} /></label>
+            <label className="setting-row"><span><strong>Touch Sounds</strong><small>Button taps and typing-style clicks</small></span><input type="checkbox" checked={touchOn} onChange={(e) => setTouchOn(e.target.checked)} /></label>
+            <label className="setting-track"><span><strong>Music Style</strong><small>Choose your background melody</small></span><select value={musicStyle} onChange={(e) => setMusicStyle(e.target.value)}><option value="piano">Soft Piano</option><option value="ambient">Calm Ambient</option><option value="classic">Classic Melody</option></select></label>
+          </section>
+        </div>}
         <header className="topbar">
           <div className="brand-mark">NT</div>
           <div><h1>NO TEEN Games</h1><p>نو ترین گیمز</p></div>
-          <button className="icon-button" onClick={() => setSound((v) => !v)} aria-label="Toggle music and sound">{sound ? icons.sound : icons.mute}</button>
+          <button className="icon-button settings-gear" onClick={() => setSettingsOpen(true)} aria-label="Settings">⚙</button>
         </header>
         <section className="mode-hero">
           <div className="hero-board game-choice-art" aria-hidden="true">
