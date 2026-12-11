@@ -84,7 +84,7 @@ function App() {
   const [mode, setMode] = useState(onlineReturn ? "online" : isLittleChessMode ? requestedMode : "local");
   const [googleUser, setGoogleUser] = useState(null);
   const [guestMode, setGuestMode] = useState(() => { try { return window.sessionStorage.getItem("no-teen-guest-mode") === "1"; } catch { return false; } });
-  const [onlineListOpen, setOnlineListOpen] = useState(false);
+  const [onlineListOpen, setOnlineListOpen] = useState(true);
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState("");
   const [noTeenMode, setNoTeenMode] = useState(noTeenOnlineReturn ? "online" : isNoTeenMode ? requestedMode : "cpu");
@@ -490,6 +490,7 @@ function App() {
   }, []);
 
   useEffect(() => {
+    if (screen === "game" && mode === "online" && googleUser) setOnlineListOpen(true);
     if (screen !== "game" || mode !== "online" || !googleUser) { setOnlineUsers([]); setOnlineInvites([]); return; }
     let active = true;
     let presenceChannel = null;
@@ -1145,11 +1146,11 @@ function App() {
             <section className="players-row">
             <div className={`player-card ${state.turn === 1 ? "active" : ""}`}>
               <div className="mini-piece gold" />
-              <div><strong>{mode === "online" && onlineRoom ? (onlineRoom.host_id === onlineUserRef.current?.id ? getOnlineDisplayName(googleUser) : onlineUsers.find((player) => player.user_id === onlineRoom.host_id)?.username || "Opponent") : "Player 1"}</strong><span>{state.counts[1]} pieces</span></div>
+              <div><strong>{mode === "online" && onlineRoom ? (onlineRoom.host_id === onlineUserRef.current?.id ? getOnlineDisplayName(googleUser) : onlineUsers.find((player) => player.user_id === onlineRoom.host_id)?.username || "Opponent") : (mode === "online" ? "You" : "Player 1")}</strong><span>{state.counts[1]} pieces</span></div>
             </div>
             <div className="turn-pill">{winner ? "Winner" : thinking ? "Thinking…" : `Turn ${state.turn}`}</div>
             <div className={`player-card right ${state.turn === 2 ? "active" : ""}`}>
-              <div><strong>{mode === "ai" ? "Computer" : mode === "online" && onlineRoom ? (onlineRoom.guest_id === onlineUserRef.current?.id ? getOnlineDisplayName(googleUser) : onlineUsers.find((player) => player.user_id === onlineRoom.guest_id)?.username || (onlineRoom.guest_id ? "Opponent" : "Waiting for player…")) : "Player 2"}</strong><span>{state.counts[2]} pieces</span></div>
+              <div><strong>{mode === "ai" ? "Computer" : mode === "online" && onlineRoom ? (onlineRoom.guest_id === onlineUserRef.current?.id ? getOnlineDisplayName(googleUser) : onlineUsers.find((player) => player.user_id === onlineRoom.guest_id)?.username || (onlineRoom.guest_id ? "Opponent" : "Waiting for player…")) : (mode === "online" ? "Opponent" : "Player 2")}</strong><span>{state.counts[2]} pieces</span></div>
               <div className="mini-piece navy" />
             </div>
           </section>
@@ -1157,8 +1158,8 @@ function App() {
         <section className="online-room-panel online-lobby-panel">
           <div className="online-panel-heading">Play Online</div>
           <div className="online-account-line">Signed in: {googleUser.email || googleUser.user_metadata?.full_name || "Google account"}</div>
-          <button className="online-secondary-button see-online-button" onClick={() => setOnlineListOpen((open) => !open)}>{onlineListOpen ? "Hide Online Players" : "See Online Players"}</button>
-          {onlineListOpen && <div className="online-users-panel">
+          <div className="online-panel-heading">Online players — invite a player</div>
+          {<div className="online-users-panel">
             <strong>Online players</strong>
             {onlineUsers.filter((player) => player.user_id !== googleUser.id).length === 0 ? <p>No other Little Chess players are online right now.</p> : onlineUsers.filter((player) => player.user_id !== googleUser.id).map((player) => <div className="online-user-row" key={player.user_id}><span>● {player.username}</span><button className="online-secondary-button" onClick={() => sendLittleChessInvite(player)} disabled={onlineBusy || onlineRoom?.status === "playing"}>Invite</button></div>)}
           </div>}

@@ -166,11 +166,10 @@ async function startOnlinePresence(){
 }
 async function loadPendingInvites(){
  if(!onlineUser)return;
- const cutoff=new Date(Date.now()-10*60*1000).toISOString();
  const {data,error}=await supabase.from('game_invites')
   .select('id,sender_id,room_id,room_code,sender_name,created_at')
   .eq('recipient_id',onlineUser.id).eq('status','pending')
-  .gte('created_at',cutoff).order('created_at',{ascending:false}).limit(5);
+  .order('created_at',{ascending:false}).limit(20);
  if(error){onlineMessage('دعوتیں لوڈ نہیں ہو سکیں: '+error.message);return;}
  (data||[]).forEach(showIncomingInvite);
 }
@@ -207,7 +206,7 @@ async function initializeOnlineAuth(){
  if(!authSubscription){
   const {data:listener}=supabase.auth.onAuthStateChange((_event,session)=>{
    onlineUser=session?.user&&['google','facebook'].includes(session.user.app_metadata?.provider)?session.user:null;
-   updateOnlineAuthUI();if(onlineUser){startOnlinePresence().catch(()=>{});startInviteListener();}
+   updateOnlineAuthUI();if(onlineUser){startOnlinePresence().catch(()=>{});startInviteListener();prepareOnlineRoom().catch(e=>onlineMessage('روم تیار نہیں ہو سکا: '+(e.message||'دوبارہ کوشش کریں۔')));}
   });
   authSubscription=listener.subscription;
  }
@@ -258,14 +257,15 @@ async function watchRoom(r){
 function showIncomingInvite(invite){
  const box=document.getElementById('invitationBox');
  if(!box)return;
- const card=document.createElement('div');card.className='invite-card';
+ if(box.querySelector('[data-invite-id="'+invite.id+'"]'))return;
+ const card=document.createElement('div');card.className='invite-card';card.dataset.inviteId=invite.id;
  const message=document.createElement('div');message.textContent=(invite.sender_name||'ایک کھلاڑی')+' آپ کو NO TEEN کھیلنے کی دعوت دے رہا ہے۔';card.appendChild(message);
  const actions=document.createElement('div');actions.className='invite-actions';
  const accept=document.createElement('button');accept.textContent='دعوت قبول کریں';
  accept.addEventListener('click',async()=>{accept.disabled=true;try{await acceptGameInvite(invite);card.remove();}catch(e){accept.disabled=false;onlineMessage('دعوت قبول نہیں ہوئی: '+(e.message||'دوبارہ کوشش کریں۔'));}});
  const decline=document.createElement('button');decline.className='secondary';decline.textContent='بعد میں';
  decline.addEventListener('click',async()=>{decline.disabled=true;const {error}=await supabase.from('game_invites').update({status:'declined'}).eq('id',invite.id).eq('status','pending');if(error){decline.disabled=false;onlineMessage('دعوت رد نہیں ہو سکی: '+error.message);return;}card.remove();});
- actions.append(accept,decline);card.appendChild(actions);box.replaceChildren(card);
+ actions.append(accept,decline);card.appendChild(actions);box.appendChild(card);
 }
 async function acceptGameInvite(invite){
  await ensureOnlineUser();
