@@ -67,3 +67,31 @@ test("ordinary moves remain available even when a capture is possible", () => {
   assert.ok(options.some((move) => move.captured != null || (move.captures && move.captures.length)));
   assert.ok(options.some((move) => move.from === 6 && move.to === 7 && move.captured == null));
 });
+
+test("one turn captures with only one chosen piece, even when another piece can also capture", () => {
+  const state = { board: Array(POINT_COUNT).fill(0), turn: 1, counts: { 1: 2, 2: 4 } };
+  // Piece at 0 can make a three-capture chain: 1, then 3, then 8.
+  state.board[0] = 1;
+  state.board[1] = 2;
+  state.board[3] = 2;
+  state.board[8] = 2;
+  // A separate friendly piece at 20 can independently capture piece 21.
+  state.board[20] = 1;
+  state.board[21] = 2;
+
+  const options = getCompleteTurnOptions(state, 1);
+  const chainFromFirstPiece = options.find((option) => option.from === 0 && option.piecesCaptured === 3);
+  const captureFromSecondPiece = options.find((option) => option.from === 20 && option.piecesCaptured === 1);
+
+  assert.ok(chainFromFirstPiece);
+  assert.ok(captureFromSecondPiece);
+  assert.deepEqual(chainFromFirstPiece.captures, [1, 3, 8]);
+  assert.deepEqual(captureFromSecondPiece.captures, [21]);
+
+  const afterFirstPieceTurn = applyCompleteTurn(state, chainFromFirstPiece);
+  assert.equal(afterFirstPieceTurn.board[20], 1, "the other friendly piece must not move during this turn");
+  assert.equal(afterFirstPieceTurn.board[21], 2, "the other piece's possible capture must wait for a later turn");
+  assert.equal(afterFirstPieceTurn.counts[2], 1);
+  assert.equal(afterFirstPieceTurn.turn, 2);
+});
+
