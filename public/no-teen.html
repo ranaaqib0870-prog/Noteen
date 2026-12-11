@@ -214,26 +214,59 @@ async function syncOnlineMove(moveLabel){
 let board,turn,placed,selected,removeMode,over,history=[];
 let moveEffect=null, captureEffects=[], effectTimers=[];
 let musicEnabled=true, effectsEnabled=true, touchEnabled=true, musicStyle="piano", musicContext=null, musicTimer=null, musicNoteIndex=0;
-const musicScales={piano:[261.63,329.63,392,349.23,293.66,349.23,440,392],ambient:[220,277.18,329.63,293.66,196,246.94,293.66,261.63],classic:[293.66,369.99,440,392,261.63,329.63,392,349.23]};
-const musicNotes=musicScales.piano;
+const musicProgressions={
+ piano:[[130.81,164.81,196,246.94],[110,130.81,164.81,196],[87.31,110,130.81,164.81],[98,123.47,146.83,196]],
+ ambient:[[110,138.59,164.81,207.65],[98,123.47,146.83,185],[82.41,110,130.81,164.81],[92.5,116.54,138.59,185]],
+ classic:[[146.83,185,220,261.63],[123.47,146.83,185,220],[98,123.47,146.83,185],[110,138.59,164.81,220]]
+};
+const musicMelodies={
+ piano:[523.25,392,440,329.63,392,493.88,440,392,349.23,440,523.25,587.33,523.25,440,392,349.23],
+ ambient:[440,392,329.63,392,493.88,440,392,329.63,349.23,392,440,523.25,493.88,440,392,349.23],
+ classic:[587.33,523.25,440,493.88,659.25,587.33,493.88,440,523.25,493.88,392,440,587.33,523.25,440,392]
+};
+let musicStep=0, musicMaster=null, musicFilter=null;
+function playMusicVoice(frequency,duration,type,volume,attack=.025,release=.2,detune=0){
+ if(!musicContext||!musicFilter)return;
+ const now=musicContext.currentTime,osc=musicContext.createOscillator(),gain=musicContext.createGain();
+ osc.type=type;osc.frequency.setValueAtTime(frequency,now);osc.detune.value=detune;
+ gain.gain.setValueAtTime(.0001,now);
+ gain.gain.exponentialRampToValueAtTime(volume,now+attack);
+ gain.gain.setValueAtTime(volume,Math.max(now+attack,now+duration-release));
+ gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
+ osc.connect(gain);gain.connect(musicFilter);osc.start(now);osc.stop(now+duration+.03);
+}
+function playMusicStep(){
+ if(!musicEnabled||!musicContext||musicContext.state==='closed')return;
+ const beat=musicStep%16,style=musicStyle||'piano';
+ const chords=musicProgressions[style]||musicProgressions.piano;
+ const melody=musicMelodies[style]||musicMelodies.piano;
+ const chord=chords[Math.floor(beat/4)];
+ if(beat%4===0){
+  chord.forEach((note,i)=>playMusicVoice(note,3.75,'sine',i===0?.018:.012,.8,1.1,i%2?3:-3));
+  playMusicVoice([65.41,55,43.65,49][Math.floor(beat/4)],1.25,'triangle',.045,.035,.65);
+  playMusicVoice(48,.22,'sine',.025,.008,.19);
+ }
+ if(beat%2===0){
+  const note=melody[Math.floor(musicStep/2)%melody.length];
+  playMusicVoice(note,.72,'triangle',.052,.012,.48);
+  playMusicVoice(note*2,.42,'sine',.009,.008,.32);
+ }
+ musicStep=(musicStep+1)%64;
+}
 function startBackgroundMusic(){
  if(!musicEnabled||musicTimer)return;
  try{
   const AudioContext=window.AudioContext||window.webkitAudioContext;
   if(!AudioContext)return;
-  if(!musicContext||musicContext.state==='closed')musicContext=new AudioContext();
+  if(!musicContext||musicContext.state==='closed'){
+   musicContext=new AudioContext();
+   musicMaster=musicContext.createGain();musicFilter=musicContext.createBiquadFilter();
+   musicFilter.type='lowpass';musicFilter.frequency.value=5200;musicMaster.gain.value=.32;
+   musicFilter.connect(musicMaster);musicMaster.connect(musicContext.destination);
+  }
   musicContext.resume?.();
-  const playNote=()=>{
-   if(!musicEnabled||!musicContext||musicContext.state==='closed')return;
-   const osc=musicContext.createOscillator(),gain=musicContext.createGain();
-   osc.type='sine';const notes=musicScales[musicStyle]||musicScales.piano;osc.frequency.value=notes[musicNoteIndex++%notes.length];
-   gain.gain.setValueAtTime(.0001,musicContext.currentTime);
-   gain.gain.exponentialRampToValueAtTime(.009,musicContext.currentTime+.16);
-   gain.gain.exponentialRampToValueAtTime(.0001,musicContext.currentTime+1.2);
-   osc.connect(gain);gain.connect(musicContext.destination);
-   osc.start();osc.stop(musicContext.currentTime+1.22);
-  };
-  playNote();musicTimer=window.setInterval(playNote,1450);
+  playMusicStep();
+  musicTimer=window.setInterval(playMusicStep,250);
  }catch(e){}
 }
 function stopBackgroundMusic(){
