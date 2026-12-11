@@ -710,7 +710,7 @@ function App() {
 
   if (screen === "no-teen-game") {
     return (
-      <main className="app-shell game-screen">
+      <main className={`app-shell game-screen ${mode === "online" && googleUser ? "online-expanded" : ""}`}>
         <header className="topbar game-topbar">
           <button className="icon-button" onClick={() => setScreen("no-teen-modes")} aria-label="Back">{icons.back}</button>
           <div className="game-title"><h1>NO TEEN</h1><p>نو ترین</p></div>
