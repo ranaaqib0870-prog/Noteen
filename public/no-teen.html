@@ -148,7 +148,12 @@ async function startOnlinePresence(){
   renderOnlineUsers();
  });
  presenceChannel.subscribe(async state=>{
-  if(state==='SUBSCRIBED')await presenceChannel.track({user_id:onlineUser.id,username:displayName(onlineUser),online_at:new Date().toISOString()});
+  if(state==='SUBSCRIBED'){
+   await presenceChannel.track({user_id:onlineUser.id,username:displayName(onlineUser),online_at:new Date().toISOString()});
+   onlineMessage('آپ آن لائن ہیں۔ دوسرے کھلاڑی آتے ہی یہاں نظر آئیں گے۔');
+  }else if(state==='CHANNEL_ERROR'||state==='TIMED_OUT'){
+   onlineMessage('آن لائن فہرست سے کنکشن نہیں ہو سکا۔ انٹرنیٹ چیک کرکے دوبارہ کھولیں۔');
+  }
  });
 }
 async function loadPendingInvites(){
@@ -186,7 +191,11 @@ async function initializeOnlineAuth(){
   history.replaceState(history.state,'',location.pathname+location.search);
  }
  onlineUser=data.session?.user?.app_metadata?.provider==='google'?data.session.user:null;
- updateOnlineAuthUI();if(onlineUser){await startOnlinePresence();startInviteListener();await prepareOnlineRoom();}
+ updateOnlineAuthUI();if(onlineUser){
+  onlineUsers=[{user_id:onlineUser.id,username:displayName(onlineUser)}];
+  renderOnlineUsers();
+  await startOnlinePresence();startInviteListener();await prepareOnlineRoom();
+ }
  if(!authSubscription){
   const {data:listener}=supabase.auth.onAuthStateChange((_event,session)=>{
    onlineUser=session?.user?.app_metadata?.provider==='google'?session.user:null;
