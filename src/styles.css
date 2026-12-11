@@ -59,6 +59,27 @@ button { font: inherit; }
 }
 .language-button { width: auto; min-width: 66px; border-radius: 22px; font-size: 13px; }
 
+.update-button {
+  min-height: 36px;
+  flex: 0 0 auto;
+  padding: 0 12px;
+  border: 1px solid rgba(244, 199, 105, .48);
+  border-radius: 20px;
+  background: linear-gradient(135deg, #f4d995, #bd9250);
+  color: #14213a;
+  font-size: 12px;
+  font-weight: 850;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 3px 10px rgba(0,0,0,.18);
+}
+.update-button:disabled { opacity: .72; cursor: progress; }
+@media (max-width: 380px) {
+  .topbar { gap: 7px; }
+  .update-button { min-height: 34px; padding: 0 9px; font-size: 11px; }
+  .icon-button { width: 36px; height: 36px; }
+}
+
 .mode-hero { text-align: center; padding: 22px 0 12px; }
 .eyebrow { color: #c7b58d; letter-spacing: .22em; font-size: 10px; margin: 12px 0 4px; }
 .mode-hero h2 { font-family: Georgia, serif; margin: 4px 0 12px; font-size: 27px; }
