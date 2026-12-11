@@ -18,7 +18,7 @@ test("initial board has 15 pieces for each player", () => {
   assert.equal(state.counts[1], 15);
   assert.equal(state.counts[2], 15);
   assert.equal(state.board.filter((piece) => piece === 1).length, 15);
-  assert.equal(state.board.filter((piece) => piece === 2).length, 12);
+  assert.equal(state.board.filter((piece) => piece === 2).length, 15);
 });
 
 test("cannot move to disconnected or occupied points", () => {
@@ -55,4 +55,15 @@ test("multi-jump sequence can capture three pieces", () => {
   const next = applyCompleteTurn(state, triple);
   assert.equal(next.board[12], 1);
   assert.equal(next.counts[2], 0);
+});
+
+
+test("ordinary moves remain available even when a capture is possible", () => {
+  const state = { board: Array(POINT_COUNT).fill(0), turn: 1, counts: { 1: 2, 2: 1 } };
+  state.board[0] = 1;
+  state.board[1] = 2;
+  state.board[6] = 1;
+  const options = getCompleteTurnOptions(state, 1);
+  assert.ok(options.some((move) => move.captured != null || (move.captures && move.captures.length)));
+  assert.ok(options.some((move) => move.from === 6 && move.to === 7 && move.captured == null));
 });
