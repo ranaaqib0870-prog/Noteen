@@ -347,38 +347,70 @@ function App() {
     return () => document.removeEventListener("click", onTap, true);
   }, [touchOn]);
 
-  // Soft looping background music; move/capture sounds remain separate effects.
+  // Original layered strategy-game soundtrack: warm pads, a melodic arpeggio, bass and a soft pulse.
   useEffect(() => {
     if (screen === "no-teen-game" || !musicOn) return;
-    let ctx;
-    let timer;
-    let resumeOnGesture;
+    let ctx, timer, resumeOnGesture;
     try {
       const AudioContext = window.AudioContext || window.webkitAudioContext;
       if (!AudioContext) return;
       ctx = new AudioContext();
+      const master = ctx.createGain();
+      const lowpass = ctx.createBiquadFilter();
+      lowpass.type = "lowpass";
+      lowpass.frequency.value = 5200;
+      master.gain.value = 0.32;
+      lowpass.connect(master);
+      master.connect(ctx.destination);
+      const progressions = {
+        piano: [[130.81,164.81,196,246.94],[110,130.81,164.81,196],[87.31,110,130.81,164.81],[98,123.47,146.83,196]],
+        ambient: [[110,138.59,164.81,207.65],[98,123.47,146.83,185],[82.41,110,130.81,164.81],[92.5,116.54,138.59,185]],
+        classic: [[146.83,185,220,261.63],[123.47,146.83,185,220],[98,123.47,146.83,185],[110,138.59,164.81,220]]
+      };
+      const melody = musicStyle === "ambient"
+        ? [440,392,329.63,392,493.88,440,392,329.63,349.23,392,440,523.25,493.88,440,392,349.23]
+        : musicStyle === "classic"
+        ? [587.33,523.25,440,493.88,659.25,587.33,493.88,440,523.25,493.88,392,440,587.33,523.25,440,392]
+        : [523.25,392,440,329.63,392,493.88,440,392,349.23,440,523.25,587.33,523.25,440,392,349.23];
+      const progression = progressions[musicStyle] || progressions.piano;
+      const playVoice = (frequency, duration, type, volume, attack = 0.025, release = 0.2, detune = 0) => {
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator(), gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(frequency, now);
+        osc.detune.value = detune;
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(volume, now + attack);
+        gain.gain.setValueAtTime(volume, Math.max(now + attack, now + duration - release));
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(gain); gain.connect(lowpass);
+        osc.start(now); osc.stop(now + duration + 0.03);
+      };
+      let step = 0;
+      const tick = () => {
+        if (!ctx || ctx.state === "closed") return;
+        const beat = step % 16;
+        const chord = progression[Math.floor(beat / 4)];
+        if (beat % 4 === 0) {
+          chord.forEach((note, i) => {
+            playVoice(note, 3.75, "sine", i === 0 ? 0.018 : 0.012, 0.8, 1.1, i % 2 ? 3 : -3);
+          });
+          playVoice([65.41,55,43.65,49][Math.floor(beat / 4)], 1.25, "triangle", 0.045, 0.035, 0.65);
+          // A quiet rounded pulse gives the loop a gentle sense of movement.
+          playVoice(48, 0.22, "sine", 0.025, 0.008, 0.19);
+        }
+        if (beat % 2 === 0) {
+          const note = melody[(step / 2) % melody.length];
+          playVoice(note, 0.72, "triangle", 0.052, 0.012, 0.48);
+          playVoice(note * 2, 0.42, "sine", 0.009, 0.008, 0.32);
+        }
+        step = (step + 1) % 64;
+      };
       ctx.resume?.().catch(() => {});
       resumeOnGesture = () => { if (ctx && ctx.state === "suspended") ctx.resume().catch(() => {}); };
       document.addEventListener("pointerdown", resumeOnGesture, { once: true, passive: true });
-      const noteSets = { piano: [261.63,329.63,392,349.23,293.66,349.23,440,392], ambient: [220,277.18,329.63,293.66,196,246.94,293.66,261.63], classic: [293.66,369.99,440,392,261.63,329.63,392,349.23] };
-      const notes = noteSets[musicStyle] || noteSets.piano;
-      let index = 0;
-      const playNote = () => {
-        if (!ctx || ctx.state === "closed") return;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.value = notes[index++ % notes.length];
-        gain.gain.setValueAtTime(0.0001, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.012, ctx.currentTime + 0.12);
-        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 1.05);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 1.08);
-      };
-      playNote();
-      timer = window.setInterval(playNote, 1250);
+      tick();
+      timer = window.setInterval(tick, 250);
     } catch {}
     return () => {
       if (timer) window.clearInterval(timer);
