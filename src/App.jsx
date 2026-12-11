@@ -450,7 +450,50 @@ function App() {
     clearTimeout(aiTimer.current);
     clearTimeout(captureTimer.current);
     if (roomChannelRef.current && supabaseRef.current) supabaseRef.current.removeChannel(roomChannelRef.current);
+    if (presenceChannelRef.current && supabaseRef.current) supabaseRef.current.removeChannel(presenceChannelRef.current);
+    if (inviteChannelRef.current && supabaseRef.current) supabaseRef.current.removeChannel(inviteChannelRef.current);
   }, []);
+
+  useEffect(() => {
+    if (screen !== "game" || mode !== "online" || !googleUser) { setOnlineUsers([]); setOnlineInvites([]); return; }
+    let active = true;
+    let presenceChannel = null;
+    let inviteChannel = null;
+    (async () => {
+      try {
+        const client = await getOnlineClient();
+        const user = onlineUserRef.current;
+        if (!user || !active) return;
+        presenceChannel = client.channel("little-chess-online-users", { config: { presence: { key: user.id } } });
+        presenceChannelRef.current = presenceChannel;
+        presenceChannel.on("presence", { event: "sync" }, () => {
+          if (!active) return;
+          const players = Object.values(presenceChannel.presenceState()).flat().map((entry) => ({ user_id: entry.user_id, username: entry.username || "Player" }));
+          setOnlineUsers([...new Map(players.map((player) => [player.user_id, player])).values()]);
+        });
+        presenceChannel.subscribe(async (status) => {
+          if (status === "SUBSCRIBED") await presenceChannel.track({ user_id: user.id, username: getOnlineDisplayName(user), online_at: new Date().toISOString() });
+          else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") setOnlineStatus("Online players connection failed. Check your internet and retry.");
+        });
+        const { data, error } = await client.from("game_invites").select("id,sender_id,room_id,room_code,sender_name,created_at").eq("recipient_id", user.id).eq("status", "pending").order("created_at", { ascending: false }).limit(10);
+        if (error) throw error;
+        if (active) setOnlineInvites(data || []);
+        inviteChannel = client.channel("little-chess-invites-" + user.id)
+          .on("postgres_changes", { event: "INSERT", schema: "public", table: "game_invites", filter: "recipient_id=eq." + user.id }, (payload) => {
+            if (active && payload.new?.status === "pending") setOnlineInvites((items) => items.some((item) => item.id === payload.new.id) ? items : [payload.new, ...items]);
+          })
+          .subscribe((status) => { if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") setOnlineStatus("Invitation notifications are temporarily unavailable."); });
+        inviteChannelRef.current = inviteChannel;
+      } catch (error) { if (active) setOnlineStatus(error.message || "Could not load online players and invitations."); }
+    })();
+    return () => {
+      active = false;
+      if (presenceChannel && supabaseRef.current) supabaseRef.current.removeChannel(presenceChannel);
+      if (inviteChannel && supabaseRef.current) supabaseRef.current.removeChannel(inviteChannel);
+      if (presenceChannelRef.current === presenceChannel) presenceChannelRef.current = null;
+      if (inviteChannelRef.current === inviteChannel) inviteChannelRef.current = null;
+    };
+  }, [screen, mode, googleUser]);
 
   useEffect(() => {
     if (screen !== "game" || mode !== "online") return;
