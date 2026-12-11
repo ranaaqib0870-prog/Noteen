@@ -73,9 +73,11 @@ function App() {
   const isNoTeenMode = requestedGame === "no-teen" && ["local", "cpu", "online"].includes(requestedMode);
   const onlineReturn = initialParams.get("online") === "1" || (requestedGame === "little-chess" && requestedMode === "online") || pendingGameReturn === "little-chess-online";
   const noTeenOnlineReturn = (requestedGame === "no-teen" && requestedMode === "online") || pendingGameReturn === "no-teen-online";
-  const initialScreen = pendingNoTeenSignupReturn === "1" ? "games"
-    : noTeenOnlineReturn || (isNoTeenMode && requestedMode !== "online") ? "no-teen-game"
-    : onlineReturn || (isLittleChessMode && requestedMode !== "online") ? "game"
+  const initialScreen = noTeenOnlineReturn ? "no-teen-game"
+    : onlineReturn ? "game"
+    : pendingNoTeenSignupReturn === "1" ? "games"
+    : isNoTeenMode ? "no-teen-game"
+    : isLittleChessMode ? "game"
     : requestedGame === "no-teen" ? "no-teen-modes"
     : requestedGame === "little-chess" ? "modes" : "welcome";
   const [screen, setScreen] = useState(initialScreen);
@@ -123,7 +125,7 @@ function App() {
   const [musicOn, setMusicOn] = useState(savedAudioSettings?.musicOn ?? true);
   const [touchOn, setTouchOn] = useState(savedAudioSettings?.touchOn ?? true);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [musicStyle, setMusicStyle] = useState("piano");
+  const [musicStyle, setMusicStyle] = useState(savedAudioSettings?.musicStyle || "piano");
   const audioContextRef = useRef(null);
   const [language, setLanguage] = useState("en");
   const [capturingPiece, setCapturingPiece] = useState(null);
@@ -264,6 +266,7 @@ function App() {
     setOnlineStatus("");
     try {
       const client = await getOnlineClientWithoutAuth();
+      window.sessionStorage.setItem("no-teen-pending-online", "no-teen");
       const { data, error } = await client.auth.signInWithOAuth({
         provider: "google",
         options: {
@@ -273,7 +276,7 @@ function App() {
       });
       if (error) throw error;
       if (!data?.url) throw new Error("Google sign-in URL was not returned.");
-      window.sessionStorage.setItem("no-teen-signup-return", "1");
+      window.sessionStorage.removeItem("no-teen-signup-return");
       window.location.assign(data.url);
     } catch (error) {
       setOnlineStatus(error.message || "Google sign-up could not start. Please try again.");
