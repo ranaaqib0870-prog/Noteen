@@ -148,7 +148,7 @@ button { font: inherit; }
 
 .board-wrap { width: 100%; display: grid; place-items: center; }
 .wood-board {
-  width: min(94vw, 520px); aspect-ratio: 100 / 82;
+  width: min(88vw, 430px); aspect-ratio: 72 / 100;
   position: relative;
   border: clamp(8px, 2.5vw, 15px) solid #8b633d;
   border-radius: 17px;
