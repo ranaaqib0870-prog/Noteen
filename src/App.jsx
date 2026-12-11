@@ -22,6 +22,19 @@ function isCaptureMove(move) {
   return Boolean(move && ((Array.isArray(move.captures) && move.captures.length > 0) || move.captured != null || (move.piecesCaptured || 0) > 0));
 }
 
+function speakOut(enabled) {
+  if (!enabled || typeof window === "undefined" || !("speechSynthesis" in window)) return;
+  try {
+    window.speechSynthesis.cancel();
+    const utterance = new SpeechSynthesisUtterance("Out! Out!");
+    utterance.lang = "en-US";
+    utterance.rate = 0.92;
+    utterance.pitch = 1.05;
+    utterance.volume = 1;
+    window.speechSynthesis.speak(utterance);
+  } catch {}
+}
+
 function appSound(enabled, type) {
   if (!enabled) return;
   try {
@@ -87,6 +100,7 @@ function App() {
     if (!points.length) return;
     const opponent = currentState.turn === 1 ? 2 : 1;
     setCaptureFlash(points.map((point) => ({ point, player: opponent })));
+    speakOut(sound);
     clearTimeout(captureTimer.current);
     captureTimer.current = setTimeout(() => setCaptureFlash([]), Math.max(950, (move.path?.length || 1) * 260 + 500));
   };
@@ -180,10 +194,17 @@ function App() {
 
   const applyOnlineRoom = (room) => {
     if (!room || room.board_state?.game !== "little-chess") return;
-    setOnlineRoom(room);
     const boardState = room.board_state;
+    const incomingBoard = Array.isArray(boardState.board) ? boardState.board : null;
+    const previousCount = state.board.filter(Boolean).length;
+    const incomingCount = incomingBoard ? incomingBoard.filter(Boolean).length : previousCount;
+    if (incomingBoard && incomingCount < previousCount) {
+      const captured = state.board.map((piece, point) => piece && !incomingBoard[point] ? point : -1).filter((point) => point >= 0);
+      if (captured.length) showCapturedPieces({ captures: captured }, state);
+    }
+    setOnlineRoom(room);
     setState({
-      board: Array.isArray(boardState.board) ? boardState.board : createInitialState().board,
+      board: incomingBoard || createInitialState().board,
       turn: room.current_turn === room.host_id ? 1 : 2,
       counts: { 1: Number(boardState.counts?.[1] ?? 15), 2: Number(boardState.counts?.[2] ?? 15) }
     });
@@ -786,7 +807,7 @@ function Board({ state, selected, destinations, capturingPiece, captureFlash, la
         )}
         {captureFlash.map(({ point, player }) => {
           const pos = xy(point);
-          return <span key={point} className={`captured-piece player-${player}`} style={{ left: `${pos.x}%`, top: `${pos.y}%` }} aria-label={`Player ${player} piece captured`}><i /><b>×</b></span>;
+          return <span key={point} className={`captured-piece player-${player}`} style={{ left: `${pos.x}%`, top: `${pos.y}%` }} aria-label={`Player ${player} piece captured`}><i /><b>×</b><em className="capture-spark">✦</em></span>;
         })}
         {movingPiece && (
           <span
