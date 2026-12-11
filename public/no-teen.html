@@ -258,7 +258,11 @@ function draw(){
   moving.setAttribute('class',moveEffect.player==='W'?'pieceW move-effect':'pieceB move-effect');
   points.appendChild(moving);
   const dx=tx-fx,dy=ty-fy;
-  moving.animate([{transform:'translate(0px,0px)'},{transform:'translate('+dx+'px,'+dy+'px)'}],{duration:260,easing:'cubic-bezier(.2,.75,.25,1)',fill:'forwards'});
+  const animX=document.createElementNS('http://www.w3.org/2000/svg','animate');
+  animX.setAttribute('attributeName','cx');animX.setAttribute('from',fx);animX.setAttribute('to',tx);animX.setAttribute('dur','.26s');animX.setAttribute('fill','freeze');
+  const animY=document.createElementNS('http://www.w3.org/2000/svg','animate');
+  animY.setAttribute('attributeName','cy');animY.setAttribute('from',fy);animY.setAttribute('to',ty);animY.setAttribute('dur','.26s');animY.setAttribute('fill','freeze');
+  moving.appendChild(animX);moving.appendChild(animY);
  }
  captureEffects.forEach(effect=>{
   const [x,y]=coords[effect.index];
