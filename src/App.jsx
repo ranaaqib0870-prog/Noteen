@@ -42,8 +42,17 @@ function appSound(enabled, type) {
 
 function App() {
   const initialParams = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : new URLSearchParams();
-  const onlineReturn = initialParams.get("online") === "1";
-  const noTeenOnlineReturn = initialParams.get("game") === "no-teen" && initialParams.get("mode") === "online";
+  const pendingGameReturn = (() => {
+    try {
+      const value = window.sessionStorage.getItem("no-teen-game-auth-return");
+      if (value) window.sessionStorage.removeItem("no-teen-game-auth-return");
+      return value;
+    } catch {
+      return null;
+    }
+  })();
+  const onlineReturn = initialParams.get("online") === "1" || pendingGameReturn === "little-chess-online";
+  const noTeenOnlineReturn = (initialParams.get("game") === "no-teen" && initialParams.get("mode") === "online") || pendingGameReturn === "no-teen-online";
   const [screen, setScreen] = useState(noTeenOnlineReturn ? "no-teen-game" : onlineReturn ? "game" : "games");
   const [mode, setMode] = useState(onlineReturn ? "online" : "local");
   const [googleUser, setGoogleUser] = useState(null);
@@ -125,9 +134,13 @@ function App() {
     setOnlineStatus("");
     try {
       const client = await getOnlineClientWithoutAuth();
+      window.sessionStorage.setItem("no-teen-game-auth-return", "little-chess-online");
       const redirectTo = "https://little-chess-no-teen.vercel.app/?online=1";
       const { error } = await client.auth.signInWithOAuth({ provider: "google", options: { redirectTo } });
-      if (error) throw error;
+      if (error) {
+        window.sessionStorage.removeItem("no-teen-game-auth-return");
+        throw error;
+      }
     } catch (error) {
       setOnlineStatus(error.message || "Google sign-in could not start. Please try again.");
       setOnlineBusy(false);
