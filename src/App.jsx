@@ -807,7 +807,7 @@ function App() {
           </div>
         </header>
         {sharedAuthReady ? (
-          <iframe key={noTeenMode} title="NO TEEN classic game" src={`/no-teen.html?mode=${noTeenMode}`} style={{width:"100%",height:"calc(100dvh - 88px)",border:0,borderRadius:16,background:"#101a19"}} />
+          <iframe key={`${noTeenMode}-20261211b`} title="NO TEEN classic game" src={`/no-teen.html?mode=${noTeenMode}&build=20261211b`} style={{width:"100%",height:"calc(100dvh - 88px)",border:0,borderRadius:16,background:"#101a19"}} />
         ) : (
           <div style={{padding:20,color:"#f4ead5",textAlign:"center"}}>Checking shared sign-in…</div>
         )}
