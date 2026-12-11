@@ -84,6 +84,23 @@ function App() {
   const [noTeenMode, setNoTeenMode] = useState(noTeenOnlineReturn ? "online" : isNoTeenMode ? requestedMode : "cpu");
   const savedAudioSettings = (() => { try { return JSON.parse(localStorage.getItem("game-audio-settings") || "null"); } catch { return null; } })();
   const [sharedAuthReady, setSharedAuthReady] = useState(false);
+  const [appUpdating, setAppUpdating] = useState(false);
+  const handleAppUpdate = async () => {
+    if (appUpdating) return;
+    setAppUpdating(true);
+    try {
+      const checkUrl = new URL(window.location.href);
+      checkUrl.searchParams.set("__update_check", String(Date.now()));
+      const response = await fetch(checkUrl.pathname + checkUrl.search, { cache: "no-store", headers: { "Cache-Control": "no-cache" } });
+      if (!response.ok) throw new Error("Update check failed");
+      const latestUrl = new URL(window.location.href);
+      latestUrl.searchParams.set("__app_update", String(Date.now()));
+      window.location.replace(latestUrl.toString());
+    } catch {
+      setAppUpdating(false);
+      window.alert("Update check failed. Please check your internet connection and try again.");
+    }
+  };
   useEffect(() => {
     if (!pendingGameReturn) return;
     try { window.sessionStorage.removeItem("no-teen-game-auth-return"); } catch {}
@@ -642,6 +659,7 @@ function App() {
           <div className="brand-mark">NT</div>
           <div><h1>NO TEEN Games</h1><p>نو ترین گیمز</p></div>
           <button className="icon-button settings-gear" onClick={() => setSettingsOpen(true)} aria-label="Settings">⚙</button>
+        <button className="update-button" onClick={handleAppUpdate} disabled={appUpdating} aria-label="Check for app updates">{appUpdating ? "Updating…" : "↻ Update"}</button>
         </header>
         <section className="mode-hero">
           <div className="hero-board game-choice-art" aria-hidden="true">
@@ -679,6 +697,7 @@ function App() {
           <button className="icon-button" onClick={() => setSound((v) => !v)} aria-label="Toggle sound">
             {sound ? icons.sound : icons.mute}
           </button>
+        <button className="update-button" onClick={handleAppUpdate} disabled={appUpdating} aria-label="Check for app updates">{appUpdating ? "Updating…" : "↻ Update"}</button>
         </header>
 
         <section className="mode-hero">
@@ -721,7 +740,8 @@ function App() {
     if (!sharedAuthReady) {
       return (
         <main className="app-shell menu-screen signup-screen">
-          <header className="topbar"><div className="brand-mark">NT</div><div><h1>NO TEEN</h1><p>نو ترین</p></div></header>
+          <header className="topbar"><div className="brand-mark">NT</div><div><h1>NO TEEN</h1><p>نو ترین</p></div><button className="update-button" onClick={handleAppUpdate} disabled={appUpdating} aria-label="Check for app updates">{appUpdating ? "Updating…" : "↻ Update"}</button>
+        </header>
           <section className="signup-card"><div className="signup-emblem">NT</div><h2>Welcome to NO TEEN</h2><p>اپنے Google اکاؤنٹ سے رجسٹر ہوں اور کھیل شروع کریں۔</p><div className="signup-loading">اکاؤنٹ چیک ہو رہا ہے…</div></section>
         </main>
       );
@@ -733,7 +753,8 @@ function App() {
             <button className="icon-button" onClick={() => setScreen("games")} aria-label="Back">{icons.back}</button>
             <div><h1>NO TEEN</h1><p>نو ترین</p></div>
             <span className="brand-mark">NT</span>
-          </header>
+          <button className="update-button" onClick={handleAppUpdate} disabled={appUpdating} aria-label="Check for app updates">{appUpdating ? "Updating…" : "↻ Update"}</button>
+        </header>
           <section className="signup-card">
             <div className="signup-emblem">NT</div>
             <p className="eyebrow">WELCOME TO THE GAME</p>
@@ -757,6 +778,7 @@ function App() {
             {googleUser.user_metadata?.avatar_url && <img src={googleUser.user_metadata.avatar_url} alt="" />}
             <span>{googleUser.user_metadata?.full_name || googleUser.user_metadata?.name || googleUser.email?.split("@")[0] || "Player"}</span>
           </div>
+        <button className="update-button" onClick={handleAppUpdate} disabled={appUpdating} aria-label="Check for app updates">{appUpdating ? "Updating…" : "↻ Update"}</button>
         </header>
         <section className="mode-hero">
           <div className="hero-board game-choice-art" aria-hidden="true">
@@ -805,6 +827,7 @@ function App() {
             <button className="icon-button settings-gear" onClick={() => setSettingsOpen(true)} aria-label="Settings">⚙</button>
             <button className="icon-button" onClick={() => setScreen("games")} aria-label="Home">⌂</button>
           </div>
+        <button className="update-button" onClick={handleAppUpdate} disabled={appUpdating} aria-label="Check for app updates">{appUpdating ? "Updating…" : "↻ Update"}</button>
         </header>
         {sharedAuthReady ? (
           <iframe key={`${noTeenMode}-20261211b`} title="NO TEEN classic game" src={`/no-teen.html?mode=${noTeenMode}&build=20261211b`} style={{width:"100%",height:"calc(100dvh - 88px)",border:0,borderRadius:16,background:"#101a19"}} />
@@ -823,6 +846,7 @@ function App() {
           <div><h1>Rules & Help</h1><p>قواعد اور رہنمائی</p></div>
           <button className="language-button" onClick={() => setLanguage((v) => v === "en" ? "ur" : "en")}>            {language === "en" ? "اردو" : "English"}
           </button>
+        <button className="update-button" onClick={handleAppUpdate} disabled={appUpdating} aria-label="Check for app updates">{appUpdating ? "Updating…" : "↻ Update"}</button>
         </header>
         {language === "en" ? (
           <article className="rules-card">
@@ -857,7 +881,8 @@ function App() {
         <button className="icon-button" onClick={() => setSound((v) => !v)} aria-label="Toggle sound">
           {sound ? icons.sound : icons.mute}
         </button>
-      </header>
+      <button className="update-button" onClick={handleAppUpdate} disabled={appUpdating} aria-label="Check for app updates">{appUpdating ? "Updating…" : "↻ Update"}</button>
+        </header>
 
       {mode === "ai" && (
         <div className="difficulty-row">
