@@ -9,7 +9,7 @@
 .wrap{max-width:980px;margin:auto;padding:18px}.head{text-align:center;margin:4px 0 16px}.logo{font-size:clamp(30px,7vw,48px);font-weight:900;letter-spacing:2px;color:var(--gold);text-shadow:0 3px 18px #000}.sub{color:var(--muted);font-size:15px}
 .layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(240px,.8fr);gap:16px;align-items:start}
 .boardbox,.side{background:linear-gradient(145deg,#22332e,#172420);border:1px solid #6f684d;border-radius:20px;padding:14px;box-shadow:0 14px 35px #0005}
-svg{display:block;width:100%;max-width:620px;margin:auto;touch-action:manipulation}
+svg{display:block;width:100%;max-width:620px;margin:auto;touch-action:pan-y}.node,.pieceW,.pieceB,.hint{pointer-events:all;touch-action:none}
 .boardline{fill:none;stroke:var(--line);stroke-width:5;stroke-linecap:round;opacity:.9}
 .node{fill:#20312b;stroke:var(--gold);stroke-width:3;cursor:pointer}
 .node:focus{outline:none;stroke:#fff;stroke-width:5}.node.selected{fill:var(--gold);stroke:#fff;stroke-width:4}
@@ -26,7 +26,7 @@ button,select{font:inherit;border:0;border-radius:12px;padding:11px 13px;backgro
 <header class="head"><div class="logo">NO TEEN</div><div class="sub">نو ترین — روایتی نو مہروں کا کھیل</div></header>
 <div class="layout">
 <section class="boardbox">
-<svg id="board" viewBox="0 0 600 600" role="img" aria-label="نو ترین کھیل کا بورڈ">
+<svg id="board" viewBox="0 0 600 600" role="group" aria-label="نو ترین کھیل کا بورڈ">
 <g class="boardline">
 <rect x="55" y="55" width="490" height="490"/><rect x="135" y="135" width="330" height="330"/><rect x="215" y="215" width="170" height="170"/>
 <path d="M300 55V215 M300 385V545 M55 300H215 M385 300H545"/>
@@ -154,7 +154,7 @@ function draw(){
  coords.forEach(([x,y],i)=>{
   let c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('cx',x);c.setAttribute('cy',y);c.setAttribute('r',board[i]?22:13);c.setAttribute('class',board[i]?(board[i]==='W'?'pieceW':'pieceB'):'node');
   if(selected===i)c.setAttribute('class','node selected'); if(removeMode&&board[i]===other(turn)&&canRemove(other(turn)).includes(i))c.setAttribute('class','hint');
-  c.setAttribute('tabindex','0');c.setAttribute('role','button');c.setAttribute('aria-label',`نقطہ ${i+1}`);c.addEventListener('click',()=>tap(i));c.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tap(i)}});points.appendChild(c);
+  c.setAttribute('tabindex','0');c.setAttribute('role','button');c.setAttribute('aria-label',`نقطہ ${i+1}`);c.addEventListener('pointerdown',e=>{e.preventDefault();tap(i);},{passive:false});c.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tap(i)}});points.appendChild(c);
  });
  document.getElementById('wcount').textContent=`${count('W')} مہرے بورڈ پر`;
  document.getElementById('bcount').textContent=`${count('B')} مہرے بورڈ پر`;
