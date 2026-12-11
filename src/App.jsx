@@ -588,10 +588,8 @@ function App() {
 
       {mode === "online" && (
         <section className="online-room-panel" style={{ margin: "10px 14px", padding: 14, borderRadius: 14, background: "linear-gradient(145deg,#142746,#0d1b32)", border: "1px solid rgba(230,200,135,.35)" }}>
-          <strong style={{ color: "#e6c887" }}>Online Match</strong>
           {!googleUser ? (
             <>
-              <p style={{ color: "#f4ead5", fontSize: 13, margin: "8px 0 12px" }}>Sign in with Google to play online. Your other game modes do not need sign-in.</p>
               <button style={{ width: "100%", marginTop: 10, background: "#fff", color: "#26344b", fontWeight: 700 }} onClick={signInWithGoogle} disabled={onlineBusy}>
                 <span style={{ marginRight: 9, fontWeight: 800, color: "#4285F4" }}>G</span>{onlineBusy ? "Connecting to Google…" : "Continue with Google"}
               </button>
@@ -616,6 +614,7 @@ function App() {
           {onlineStatus && !onlineRoom && <div role="status" style={{ marginTop: 8, fontSize: 13, color: "#f4ead5" }}>{onlineStatus}</div>}
         </section>
       )}
+      {(mode !== "online" || googleUser) && (<>
       <section className="players-row">
         <div className={`player-card ${state.turn === 1 ? "active" : ""}`}>
           <div className="mini-piece gold" />
@@ -644,6 +643,7 @@ function App() {
         <button onClick={() => restart()} disabled={mode === "online"}><span>{icons.restart}</span><small>Restart</small></button>
         <button onClick={() => setScreen("rules")}><span>{icons.rules}</span><small>Rules</small></button>
       </div>
+      </>)}
 
       {winner && (
         <div className="winner-overlay">
