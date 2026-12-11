@@ -63,13 +63,18 @@ function App() {
       return null;
     }
   })();
+  const pendingNoTeenSignupReturn = (() => {
+    try { return window.sessionStorage.getItem("no-teen-signup-return"); }
+    catch { return null; }
+  })();
   const requestedGame = initialParams.get("game");
   const requestedMode = initialParams.get("mode");
   const isLittleChessMode = requestedGame === "little-chess" && ["local", "ai", "online"].includes(requestedMode);
   const isNoTeenMode = requestedGame === "no-teen" && ["local", "cpu", "online"].includes(requestedMode);
   const onlineReturn = initialParams.get("online") === "1" || (requestedGame === "little-chess" && requestedMode === "online") || pendingGameReturn === "little-chess-online";
   const noTeenOnlineReturn = (requestedGame === "no-teen" && requestedMode === "online") || pendingGameReturn === "no-teen-online";
-  const initialScreen = noTeenOnlineReturn || (isNoTeenMode && requestedMode !== "online") ? "no-teen-game"
+  const initialScreen = pendingNoTeenSignupReturn === "1" ? "no-teen-modes"
+    : noTeenOnlineReturn || (isNoTeenMode && requestedMode !== "online") ? "no-teen-game"
     : onlineReturn || (isLittleChessMode && requestedMode !== "online") ? "game"
     : requestedGame === "no-teen" ? "no-teen-modes"
     : requestedGame === "little-chess" ? "modes" : "games";
@@ -83,6 +88,11 @@ function App() {
     if (!pendingGameReturn) return;
     try { window.sessionStorage.removeItem("no-teen-game-auth-return"); } catch {}
   }, [pendingGameReturn]);
+
+  useEffect(() => {
+    if (pendingNoTeenSignupReturn !== "1") return;
+    try { window.sessionStorage.removeItem("no-teen-signup-return"); } catch {}
+  }, [pendingNoTeenSignupReturn]);
 
   const [difficulty, setDifficulty] = useState("medium");
   const [state, setState] = useState(() => createInitialState());
@@ -197,12 +207,13 @@ function App() {
       const { data, error } = await client.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: "https://little-chess-no-teen.vercel.app/?game=no-teen",
+          redirectTo: "https://little-chess-no-teen.vercel.app/?game=no-teen&mode=online",
           skipBrowserRedirect: true
         }
       });
       if (error) throw error;
       if (!data?.url) throw new Error("Google sign-in URL was not returned.");
+      window.sessionStorage.setItem("no-teen-signup-return", "1");
       window.location.assign(data.url);
     } catch (error) {
       setOnlineStatus(error.message || "Google sign-up could not start. Please try again.");
