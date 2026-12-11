@@ -159,6 +159,20 @@ function App() {
     }
   };
 
+  const handleSwipe = (from, to) => {
+    if (winner || thinking || isAiTurn || from === to) return;
+    const move = getCompleteTurnOptions(state, state.turn).find((candidate) => candidate.from === from && candidate.to === to);
+    if (!move) return;
+    setHistory((h) => [...h, state]);
+    const next = applyCompleteTurn(state, move);
+    setState(next);
+    setSelected(null);
+    setDestinations([]);
+    setCapturingPiece(null);
+    appSound(sound, move.captured != null || move.piecesCaptured ? "capture" : "move");
+    if (getWinner(next)) appSound(sound, "win");
+  };
+
   const undo = () => {
     if (!history.length) return;
     const previous = history[history.length - 1];
@@ -304,6 +318,7 @@ function App() {
         destinations={destinations}
         capturingPiece={capturingPiece}
         onPoint={handlePoint}
+        onSwipe={handleSwipe}
       />
 
       <div className="game-actions">
@@ -327,7 +342,8 @@ function App() {
   );
 }
 
-function Board({ state, selected, destinations, capturingPiece, onPoint }) {
+function Board({ state, selected, destinations, capturingPiece, onPoint, onSwipe }) {
+  const dragFrom = useRef(null);
   const boardPadding = 8;
   const width = 100;
   const height = 100;
@@ -407,7 +423,16 @@ function Board({ state, selected, destinations, capturingPiece, onPoint }) {
                 canMove ? "valid-move" : ""
               ].join(" ")}
               style={{ left: `${pos.x}%`, top: `${pos.y}%` }}
-              onClick={() => onPoint(point)}
+              onClick={() => { if (dragFrom.current == null) onPoint(point); }}
+              onPointerDown={(event) => {
+                if (piece === state.turn && event.isPrimary) dragFrom.current = point;
+              }}
+              onPointerUp={() => {
+                const from = dragFrom.current;
+                dragFrom.current = null;
+                if (from != null && from !== point) onSwipe(from, point);
+              }}
+              onPointerCancel={() => { dragFrom.current = null; }}
               aria-label={`Point ${point + 1}${piece ? `, player ${piece} piece` : ", empty"}${canMove ? ", valid move" : ""}`}
             >
               {piece && !isAnimatedDestination && <span className="piece"><i /></span>}
