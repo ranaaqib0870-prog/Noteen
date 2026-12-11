@@ -32,11 +32,12 @@ body.online-auth-pending #googleLoginArea{display:block!important}
 body.online-auth-pending #roomControls{display:none!important}
 body.online-auth-pending #onlinePanel>div:first-child,body.online-auth-pending #googleLoginArea p{display:none!important}.rules b{color:var(--gold)}.tiny{text-align:center;color:#aab8cc;font-size:12px;margin-top:12px}
 @media(max-width:700px){.layout{grid-template-columns:minmax(0,1fr)}.side{order:2}.boardbox{padding:8px}.wrap{padding:10px}}
+.head{position:relative}.music-toggle{margin:8px auto 0;min-height:34px;padding:6px 13px;border-radius:18px;font-size:12px;background:linear-gradient(135deg,#f1d58e,#bd9250);color:#1a211b}.music-toggle[aria-pressed="false"]{background:#20395d;color:var(--cream);border:1px solid rgba(230,200,135,.35)}
 </style>
 </head>
 <body>
 <div class="wrap">
-<header class="head"><div class="sub">نو ترین — روایتی نو مہروں کا کھیل</div></header>
+<header class="head"><div class="sub">نو ترین — روایتی نو مہروں کا کھیل</div><button id="musicToggle" class="music-toggle" type="button" aria-pressed="true">♫ Music ON</button></header>
 <div class="layout">
 <section class="boardbox">
 <svg id="board" viewBox="0 0 600 600" role="group" aria-label="نو ترین کھیل کا بورڈ">
@@ -212,6 +213,42 @@ async function syncOnlineMove(moveLabel){
 }
 let board,turn,placed,selected,removeMode,over,history=[];
 let moveEffect=null, captureEffects=[], effectTimers=[];
+let musicEnabled=true, musicContext=null, musicTimer=null, musicNoteIndex=0;
+const musicNotes=[261.63,329.63,392.00,349.23,293.66,349.23,440.00,392.00];
+function startBackgroundMusic(){
+ if(!musicEnabled||musicTimer)return;
+ try{
+  const AudioContext=window.AudioContext||window.webkitAudioContext;
+  if(!AudioContext)return;
+  if(!musicContext||musicContext.state==='closed')musicContext=new AudioContext();
+  musicContext.resume?.();
+  const playNote=()=>{
+   if(!musicEnabled||!musicContext||musicContext.state==='closed')return;
+   const osc=musicContext.createOscillator(),gain=musicContext.createGain();
+   osc.type='sine';osc.frequency.value=musicNotes[musicNoteIndex++%musicNotes.length];
+   gain.gain.setValueAtTime(.0001,musicContext.currentTime);
+   gain.gain.exponentialRampToValueAtTime(.009,musicContext.currentTime+.16);
+   gain.gain.exponentialRampToValueAtTime(.0001,musicContext.currentTime+1.2);
+   osc.connect(gain);gain.connect(musicContext.destination);
+   osc.start();osc.stop(musicContext.currentTime+1.22);
+  };
+  playNote();musicTimer=window.setInterval(playNote,1450);
+ }catch(e){}
+}
+function stopBackgroundMusic(){
+ if(musicTimer){clearInterval(musicTimer);musicTimer=null;}
+ if(musicContext&&musicContext.state!=='closed')musicContext.suspend?.().catch(()=>{});
+}
+const musicToggle=document.getElementById('musicToggle');
+musicToggle.addEventListener('click',()=>{
+ musicEnabled=!musicEnabled;
+ musicToggle.textContent=musicEnabled?'♫ Music ON':'♫ Music OFF';
+ musicToggle.setAttribute('aria-pressed',String(musicEnabled));
+ if(musicEnabled)startBackgroundMusic();else stopBackgroundMusic();
+});
+document.addEventListener('pointerdown',()=>{if(musicEnabled)startBackgroundMusic();},{once:true,passive:true});
+window.addEventListener('pagehide',stopBackgroundMusic);
+
 function speakOut(){
  if(!('speechSynthesis' in window))return;
  try{window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance('Out! Out!');u.lang='en-US';u.rate=.92;u.pitch=1.05;window.speechSynthesis.speak(u);}catch(e){}
