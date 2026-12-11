@@ -86,10 +86,11 @@ function stopRoomChannel(){if(roomChannel){supabase.removeChannel(roomChannel);r
 function applyRoomSnapshot(r){
  if(!r||!onlineRoom)return;
  onlineRoom=r;
+ turn=r.current_turn===r.host_id?'W':'B';
  if(r.board_state&&Array.isArray(r.board_state.board)){
   board=r.board_state.board; placed=r.board_state.placed||{W:0,B:0};
   removeMode=!!r.board_state.remove; over=!!r.board_state.over;
-  selected=null; turn=r.current_turn===r.host_id?'W':'B';
+  selected=null;
  }
  draw();
  if(r.status==='finished'){over=true;say(r.winner_id===onlineUser?.id?'آپ جیت گئے!':'مخالف کھلاڑی جیت گیا۔');}
@@ -147,7 +148,7 @@ function inMill(i,c){return mills.some(m=>m.includes(i)&&m.every(n=>board[n]===c
 function allInMills(c){return board.map((v,i)=>v===c?i:-1).filter(i=>i>=0).every(i=>inMill(i,c))}
 function canRemove(c){let a=board.map((v,i)=>v===c&&!inMill(i,c)?i:-1).filter(i=>i>=0);return a.length?a:board.map((v,i)=>v===c?i:-1).filter(i=>i>=0)}
 function save(){history.push({board:[...board],turn,placed:{...placed},selected,removeMode,over});document.getElementById('undo').disabled=false}
-function restore(){let s=history.pop();if(!s)return;({board,turn,placed,selected,removeMode,over}=s);draw();say('پچھلی چال واپس کر دی گئی۔');document.getElementById('undo').disabled=!history.length}
+function restore(){if(mode.value==='online')return;let s=history.pop();if(!s)return;({board,turn,placed,selected,removeMode,over}=s);draw();say('پچھلی چال واپس کر دی گئی۔');document.getElementById('undo').disabled=!history.length}
 function draw(){
  points.innerHTML='';
  coords.forEach(([x,y],i)=>{
