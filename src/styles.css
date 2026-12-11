@@ -731,3 +731,18 @@ html, body, #root {
   .signup-portal h2 { font-size: 22px; }
   .signup-benefits { font-size: 10px; gap: 7px 10px; }
 }
+
+
+/* Keep primary controls visible on narrow mobile headers. */
+.app-header-tools { display:flex; align-items:center; justify-content:flex-end; gap:6px; flex-wrap:wrap; flex:0 0 auto; }
+.app-header-tools .update-button { min-height:36px; padding:0 9px; font-size:11px; white-space:nowrap; }
+.logout-button { min-height:36px; padding:0 10px; border:1px solid rgba(230,200,135,.42); border-radius:10px; background:#20395d; color:#f4ead5; font:inherit; font-size:11px; font-weight:800; white-space:nowrap; }
+.see-online-button { width:100%; min-height:42px; margin:8px 0; }
+.topbar { flex-wrap:wrap; min-height:58px; height:auto; padding-top:7px; padding-bottom:7px; }
+@media(max-width:480px) {
+  .topbar { gap:5px; }
+  .topbar h1 { font-size:16px; }
+  .app-header-tools { gap:4px; }
+  .app-header-tools .update-button,.logout-button { min-height:32px; padding:0 7px; font-size:10px; }
+  .app-header-tools .settings-gear { width:34px; height:34px; min-width:34px; }
+}
