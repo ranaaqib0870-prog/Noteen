@@ -129,7 +129,7 @@ function App() {
   }, [state, selected]);
 
   useEffect(() => {
-    setDestinations(availableMoves.map((move) => move.to));
+    setDestinations(availableMoves.filter((move) => move.captured == null && !move.piecesCaptured).map((move) => move.to));
   }, [availableMoves]);
 
   const handlePoint = (point) => {
@@ -331,6 +331,10 @@ function Board({ state, selected, destinations, capturingPiece, onPoint }) {
   const boardPadding = 8;
   const width = 100;
   const height = 100;
+  const previousBoard = useRef(state.board);
+  const [movingPiece, setMovingPiece] = useState(null);
+  const animationFrame = useRef(null);
+  const animationTimer = useRef(null);
 
   const xy = (point) => {
     const row = Math.floor(point / COLS);
@@ -341,36 +345,43 @@ function Board({ state, selected, destinations, capturingPiece, onPoint }) {
     };
   };
 
-  const lines = [];
-  for (let r = 0; r < ROWS; r++) {
-    for (let c = 0; c < COLS; c++) {
-      const point = r * COLS + c;
-      const pos = xy(point);
-      if (c < COLS - 1) lines.push([pos, xy(point + 1)]);
-      if (r < ROWS - 1) lines.push([pos, xy(point + COLS)]);
-      if (r < ROWS - 1 && c < COLS - 1) lines.push([pos, xy(point + COLS + 1)]);
-      if (r < ROWS - 1 && c > 0) lines.push([pos, xy(point + COLS - 1)]);
+  useEffect(() => {
+    const before = previousBoard.current;
+    const after = state.board;
+    let moved = null;
+    for (let player = 1; player <= 2 && !moved; player++) {
+      const from = before.findIndex((piece, index) => piece === player && after[index] === 0);
+      const to = after.findIndex((piece, index) => piece === player && before[index] === 0);
+      if (from >= 0 && to >= 0) moved = { player, from, to, x: xy(from).x, y: xy(from).y };
     }
-  }
+    previousBoard.current = after;
+    if (!moved) return;
+    setMovingPiece(moved);
+    animationFrame.current = window.requestAnimationFrame(() => {
+      setMovingPiece((current) => current ? { ...current, x: xy(current.to).x, y: xy(current.to).y } : null);
+    });
+    animationTimer.current = window.setTimeout(() => setMovingPiece(null), 310);
+    return () => {
+      if (animationFrame.current) window.cancelAnimationFrame(animationFrame.current);
+      if (animationTimer.current) window.clearTimeout(animationTimer.current);
+    };
+  }, [state.board]);
 
-  const captures = selected != null
-    ? getCompleteTurnOptions(state, state.turn).filter((move) => move.from === selected && move.piecesCaptured)
-    : [];
-  const captureDestinations = new Set(captures.map((move) => move.to));
-  const isCaptureTurn = captures.length > 0;
+  const pieceStyle = (player) => player === 1 ? {
+    background: "radial-gradient(circle at 34% 25%, #ffffff 0 8%, #f5ecd9 30%, #ded0b6 62%, #aa9676 100%)",
+    border: "1px solid #fffaf0"
+  } : {
+    background: "radial-gradient(circle at 34% 25%, #987451 0 8%, #65472f 38%, #3e2b1d 72%, #24180f 100%)",
+    border: "1px solid #c7a77c"
+  };
 
   return (
     <div className="board-wrap">
       <div className="wood-board">
-        <svg className="board-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          {lines.map(([a, b], i) => (
-            <line key={i} x1={a.x} y1={a.y} x2={b.x} y2={b.y} />
-          ))}
-        </svg>
         {state.board.map((piece, point) => {
           const pos = xy(point);
           const canMove = destinations.includes(point);
-          const canCapture = captureDestinations.has(point);
+          const isAnimatedDestination = movingPiece?.to === point;
           return (
             <button
               key={point}
@@ -379,18 +390,28 @@ function Board({ state, selected, destinations, capturingPiece, onPoint }) {
                 piece ? `has-piece player-${piece}` : "",
                 selected === point ? "selected" : "",
                 capturingPiece === point ? "capturing" : "",
-                canMove ? "valid-move" : "",
-                canCapture ? "valid-capture" : ""
+                canMove ? "valid-move" : ""
               ].join(" ")}
               style={{ left: `${pos.x}%`, top: `${pos.y}%` }}
               onClick={() => onPoint(point)}
               aria-label={`Point ${point + 1}${piece ? `, player ${piece} piece` : ", empty"}${canMove ? ", valid move" : ""}`}
             >
-              {piece && <span className="piece"><i /></span>}
-              {!piece && (canMove || (isCaptureTurn && canCapture)) && <span className="move-dot" />}
+              {piece && !isAnimatedDestination && <span className="piece"><i /></span>}
+              {piece === 0 && canMove && <span className="move-dot" />}
             </button>
           );
         })}
+        {movingPiece && (
+          <span
+            className="moving-piece"
+            style={{
+              left: `${movingPiece.x}%`,
+              top: `${movingPiece.y}%`,
+              ...pieceStyle(movingPiece.player)
+            }}
+            aria-hidden="true"
+          ><i /></span>
+        )}
       </div>
     </div>
   );
