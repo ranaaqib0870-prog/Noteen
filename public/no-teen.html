@@ -42,8 +42,14 @@ button,select{font:inherit;border:0;border-radius:12px;padding:11px 13px;backgro
 <select id="mode" aria-hidden="true" tabindex="-1" style="display:none"><option value="cpu">Play with computer</option><option value="local">Two players</option><option value="online">Play online</option></select>
 <div id="onlinePanel" style="display:none;margin:12px 0;padding:12px;border:1px solid #8b794f;border-radius:14px;background:#0c1b33">
 <div style="font-weight:800;color:var(--gold);margin-bottom:8px">آن لائن کھیل</div>
+<div id="googleLoginArea">
+<p style="margin:8px 0;color:var(--cream);font-size:13px">آن لائن کھیلنے کے لیے Google سے لاگ اِن کریں۔ ایک بار لاگ اِن کرنے کے بعد دونوں گیمز میں دوبارہ لاگ اِن کی ضرورت نہیں ہوگی۔</p>
+<button id="googleLogin" style="width:100%;margin-bottom:8px">Google سے لاگ اِن کریں</button>
+</div>
+<div id="roomControls" style="display:none">
 <button id="createRoom" style="width:100%;margin-bottom:8px">نیا روم بنائیں</button>
 <div style="display:flex;gap:6px"><input id="roomCode" maxlength="6" placeholder="روم کوڈ" inputmode="text" autocapitalize="characters" style="min-width:0;flex:1;border:1px solid #8b794f;border-radius:10px;padding:10px;background:#09172d;color:#fff;font:inherit;text-transform:uppercase"><button id="joinRoom">روم جوائن</button></div>
+</div>
 <div id="roomInfo" style="margin-top:9px;color:var(--cream);font-size:13px;line-height:1.7"></div>
 </div>
 <div class="actions"><button id="new">نیا کھیل</button><button class="secondary" id="undo" disabled>واپس</button></div>
@@ -72,15 +78,57 @@ const requestedMode=new URLSearchParams(location.search).get('mode');
 mode.value=['cpu','local','online'].includes(requestedMode)?requestedMode:'cpu';
 onlinePanel.style.display=mode.value==='online'?'block':'none';
 let supabase=null;
-let onlineUser=null, onlineRoom=null, roomChannel=null, sendingMove=false;
-async function ensureOnlineUser(){
- if(!supabase){const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2.120.0');supabase=createClient('https://wlcdrrclioudyhjxdvce.supabase.co','sb_publishable_Gm-RsiruDqhY8ZjHF3BESg_V9QHiASf');}
+let onlineUser=null, onlineRoom=null, roomChannel=null, sendingMove=false, authSubscription=null;
+async function ensureSupabase(){
+ if(!supabase){
+  const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2.120.0');
+  supabase=createClient('https://wlcdrrclioudyhjxdvce.supabase.co','sb_publishable_Gm-RsiruDqhY8ZjHF3BESg_V9QHiASf');
+ }
+ return supabase;
+}
+function updateOnlineAuthUI(){
+ const signedIn=!!onlineUser;
+ document.getElementById('googleLoginArea').style.display=signedIn?'none':'block';
+ document.getElementById('roomControls').style.display=signedIn?'block':'none';
+ if(signedIn)onlineMessage('Google اکاؤنٹ منسلک ہے۔ اب روم بنائیں یا کوڈ سے جوائن کریں۔');
+}
+async function initializeOnlineAuth(){
+ await ensureSupabase();
  const {data,error}=await supabase.auth.getSession();
  if(error)throw error;
- if(data.session?.user){onlineUser=data.session.user;return onlineUser;}
- const {data:sign,error:signError}=await supabase.auth.signInAnonymously();
- if(signError)throw signError;
- onlineUser=sign.user;return onlineUser;
+ onlineUser=data.session?.user?.app_metadata?.provider==='google'?data.session.user:null;
+ updateOnlineAuthUI();
+ if(!authSubscription){
+  const {data:listener}=supabase.auth.onAuthStateChange((_event,session)=>{
+   onlineUser=session?.user?.app_metadata?.provider==='google'?session.user:null;
+   updateOnlineAuthUI();
+  });
+  authSubscription=listener.subscription;
+ }
+}
+async function signInWithGoogle(){
+ try{
+  await ensureSupabase();
+  onlineMessage('Google لاگ اِن کھولا جا رہا ہے…');
+  const {data,error}=await supabase.auth.signInWithOAuth({
+   provider:'google',
+   options:{
+    redirectTo:location.origin+'/?game=no-teen&mode=online',
+    skipBrowserRedirect:true
+   }
+  });
+  if(error)throw error;
+  if(!data?.url)throw new Error('Google sign-in URL was not returned.');
+  window.top.location.assign(data.url);
+ }catch(e){onlineMessage('Google لاگ اِن شروع نہیں ہو سکا: '+(e.message||'دوبارہ کوشش کریں۔'));}
+}
+async function ensureOnlineUser(){
+ await ensureSupabase();
+ const {data,error}=await supabase.auth.getSession();
+ if(error)throw error;
+ const user=data.session?.user;
+ if(!user||user.app_metadata?.provider!=='google')throw new Error('آن لائن کھیلنے کے لیے پہلے Google سے لاگ اِن کریں۔');
+ onlineUser=user;return onlineUser;
 }
 function onlineMessage(t){roomInfo.textContent=t;}
 function onlinePlayer(){return onlineRoom?.host_id===onlineUser?.id?'W':'B';}
@@ -203,11 +251,15 @@ function cpu(){
 }
 document.getElementById('new').addEventListener('click',setup);
 document.getElementById('undo').addEventListener('click',restore);
-mode.addEventListener('change',()=>{setup();onlinePanel.style.display=mode.value==='online'?'block':'none';if(mode.value==='online')say('آن لائن کھیل کے لیے نیا روم بنائیں یا کوڈ سے جوائن کریں۔');else{onlineRoom=null;stopRoomChannel();}});
+mode.addEventListener('change',()=>{setup();onlinePanel.style.display=mode.value==='online'?'block':'none';if(mode.value==='online'){say('آن لائن کھیل کے لیے Google سے لاگ اِن کریں۔');initializeOnlineAuth().catch(e=>onlineMessage(e.message||'لاگ اِن چیک نہیں ہو سکا۔'));}else{onlineRoom=null;stopRoomChannel();}});
+document.getElementById('googleLogin').addEventListener('click',signInWithGoogle);
 document.getElementById('createRoom').addEventListener('click',createOnlineRoom);
 document.getElementById('joinRoom').addEventListener('click',joinOnlineRoom);
 setup();
-if(mode.value==='online')say('آن لائن کھیل کے لیے روم بنائیں یا کوڈ سے جوائن کریں۔');
+if(mode.value==='online'){
+ say('آن لائن کھیل کے لیے Google سے لاگ اِن کریں۔');
+ initializeOnlineAuth().catch(e=>onlineMessage(e.message||'لاگ اِن چیک نہیں ہو سکا۔'));
+}
 })();
 </script>
 </body></html>
