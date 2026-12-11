@@ -37,7 +37,7 @@ body.online-auth-pending #onlinePanel>div:first-child,body.online-auth-pending #
 </head>
 <body>
 <div class="wrap">
-<header class="head"><div class="sub">نو ترین — روایتی نو مہروں کا کھیل</div><button id="musicToggle" class="music-toggle" type="button" aria-pressed="true">♫ Music ON</button></header>
+<header class="head"><div class="sub">نو ترین — روایتی نو مہروں کا کھیل</div></header>
 <div class="layout">
 <section class="boardbox">
 <svg id="board" viewBox="0 0 600 600" role="group" aria-label="نو ترین کھیل کا بورڈ">
@@ -213,8 +213,9 @@ async function syncOnlineMove(moveLabel){
 }
 let board,turn,placed,selected,removeMode,over,history=[];
 let moveEffect=null, captureEffects=[], effectTimers=[];
-let musicEnabled=true, musicContext=null, musicTimer=null, musicNoteIndex=0;
-const musicNotes=[261.63,329.63,392.00,349.23,293.66,349.23,440.00,392.00];
+let musicEnabled=true, effectsEnabled=true, touchEnabled=true, musicStyle="piano", musicContext=null, musicTimer=null, musicNoteIndex=0;
+const musicScales={piano:[261.63,329.63,392,349.23,293.66,349.23,440,392],ambient:[220,277.18,329.63,293.66,196,246.94,293.66,261.63],classic:[293.66,369.99,440,392,261.63,329.63,392,349.23]};
+const musicNotes=musicScales.piano;
 function startBackgroundMusic(){
  if(!musicEnabled||musicTimer)return;
  try{
@@ -225,7 +226,7 @@ function startBackgroundMusic(){
   const playNote=()=>{
    if(!musicEnabled||!musicContext||musicContext.state==='closed')return;
    const osc=musicContext.createOscillator(),gain=musicContext.createGain();
-   osc.type='sine';osc.frequency.value=musicNotes[musicNoteIndex++%musicNotes.length];
+   osc.type='sine';const notes=musicScales[musicStyle]||musicScales.piano;osc.frequency.value=notes[musicNoteIndex++%notes.length];
    gain.gain.setValueAtTime(.0001,musicContext.currentTime);
    gain.gain.exponentialRampToValueAtTime(.009,musicContext.currentTime+.16);
    gain.gain.exponentialRampToValueAtTime(.0001,musicContext.currentTime+1.2);
@@ -239,13 +240,32 @@ function stopBackgroundMusic(){
  if(musicTimer){clearInterval(musicTimer);musicTimer=null;}
  if(musicContext&&musicContext.state!=='closed')musicContext.suspend?.().catch(()=>{});
 }
-const musicToggle=document.getElementById('musicToggle');
-musicToggle.addEventListener('click',()=>{
- musicEnabled=!musicEnabled;
- musicToggle.textContent=musicEnabled?'♫ Music ON':'♫ Music OFF';
- musicToggle.setAttribute('aria-pressed',String(musicEnabled));
+function applyAudioSettings(settings){
+ if(!settings)return;
+ musicEnabled=!!settings.musicOn;
+ effectsEnabled=!!settings.effectsOn;
+ touchEnabled=!!settings.touchOn;
+ musicStyle=settings.musicStyle||'piano';
  if(musicEnabled)startBackgroundMusic();else stopBackgroundMusic();
+}
+try{const saved=JSON.parse(localStorage.getItem('game-audio-settings')||'null');if(saved)applyAudioSettings(saved);}catch(e){}
+window.addEventListener('message',event=>{
+ if(event.origin!==location.origin||event.data?.type!=='GAME_AUDIO_SETTINGS')return;
+ applyAudioSettings(event.data);
 });
+document.addEventListener('click',event=>{
+ if(!touchEnabled)return;
+ const el=event.target?.closest?.('button,input,select');
+ if(!el||el.disabled)return;
+ try{
+  const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+  const ctx=musicContext||new C();musicContext=ctx;
+  if(ctx.state==='suspended')ctx.resume();
+  const o=ctx.createOscillator(),g=ctx.createGain();o.type='square';o.frequency.value=720;
+  g.gain.setValueAtTime(.012,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+.035);
+  o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.04);
+ }catch(e){}
+},true);
 document.addEventListener('pointerdown',()=>{if(musicEnabled)startBackgroundMusic();},{once:true,passive:true});
 window.addEventListener('pagehide',stopBackgroundMusic);
 
