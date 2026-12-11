@@ -4,26 +4,26 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>NO TEEN — نو ترین</title>
 <style>
-:root{--bg:#101a19;--panel:#1b2a27;--gold:#e6bd70;--cream:#f5e7c8;--muted:#b7c1b7;--line:#d9c18b;--red:#c96c54;--blue:#7aa6a0}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#263a32,#101a19 65%);color:var(--cream);font-family:system-ui,"Noto Nastaliq Urdu",sans-serif;min-height:100vh}
+:root{--bg:#09172d;--panel:#142746;--gold:#e6c887;--cream:#f4ead5;--muted:#aab8cc;--line:#d9c18b;--red:#c96c54;--blue:#7aa6a0}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#20385b,#09172d 68%);color:var(--cream);font-family:system-ui,"Noto Nastaliq Urdu",sans-serif;min-height:100vh}
 .wrap{max-width:980px;margin:auto;padding:18px}.head{text-align:center;margin:4px 0 16px}.logo{font-size:clamp(30px,7vw,48px);font-weight:900;letter-spacing:2px;color:var(--gold);text-shadow:0 3px 18px #000}.sub{color:var(--muted);font-size:15px}
 .layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(240px,.8fr);gap:16px;align-items:start}
-.boardbox,.side{background:linear-gradient(145deg,#22332e,#172420);border:1px solid #6f684d;border-radius:20px;padding:14px;box-shadow:0 14px 35px #0005}
+.boardbox,.side{background:linear-gradient(145deg,#1c3457,#10213d);border:1px solid rgba(230,200,135,.38);border-radius:20px;padding:14px;box-shadow:0 14px 35px #0005}
 svg{display:block;width:100%;max-width:620px;margin:auto;touch-action:pan-y}.node,.pieceW,.pieceB,.hint{pointer-events:all;touch-action:none}
 .boardline{fill:none;stroke:var(--line);stroke-width:5;stroke-linecap:round;opacity:.9}
-.node{fill:#20312b;stroke:var(--gold);stroke-width:3;cursor:pointer}
+.node{fill:#102746;stroke:var(--gold);stroke-width:3;cursor:pointer}
 .node:focus{outline:none;stroke:#fff;stroke-width:5}.node.selected{fill:var(--gold);stroke:#fff;stroke-width:4}
 .pieceW{fill:#f3e6c9;stroke:#a98d5b;stroke-width:3}.pieceB{fill:#26302d;stroke:#d4c18f;stroke-width:3}
 .hint{fill:#7aa6a0;stroke:#e8f1df;stroke-width:3;stroke-dasharray:3 3}
-.status{padding:13px;border-radius:13px;background:#0d1714;color:#f8e8c5;line-height:1.7;margin-bottom:12px;min-height:76px}
-.players{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.player{padding:10px;border-radius:12px;background:#293b34;border:1px solid #50624f;text-align:center}.player.active{border:2px solid var(--gold);background:#35483b}.dot{display:inline-block;width:13px;height:13px;border-radius:50%;margin-left:6px;vertical-align:middle}.white{background:#f3e6c9}.black{background:#26302d;border:1px solid #d4c18f}
-button,select{font:inherit;border:0;border-radius:12px;padding:11px 13px;background:var(--gold);color:#1a211b;font-weight:800;cursor:pointer;min-height:44px}button.secondary{background:#34483f;color:var(--cream);border:1px solid #697b69}button:disabled{opacity:.45;cursor:not-allowed}.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.rules{color:var(--muted);font-size:14px;line-height:1.8;border-top:1px solid #526050;padding-top:12px}.rules b{color:var(--gold)}.tiny{text-align:center;color:#aab5a8;font-size:12px;margin-top:12px}
+.status{padding:13px;border-radius:13px;background:#09172d;color:#f8e8c5;line-height:1.7;margin-bottom:12px;min-height:76px}
+.players{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.player{padding:10px;border-radius:12px;background:#1c3457;border:1px solid rgba(230,200,135,.25);text-align:center}.player.active{border:2px solid var(--gold);background:#29466d}.dot{display:inline-block;width:13px;height:13px;border-radius:50%;margin-left:6px;vertical-align:middle}.white{background:#f3e6c9}.black{background:#26302d;border:1px solid #d4c18f}
+button,select{font:inherit;border:0;border-radius:12px;padding:11px 13px;background:linear-gradient(135deg,#f1d58e,#bd9250);color:#1a211b;font-weight:800;cursor:pointer;min-height:44px}button.secondary{background:#20395d;color:var(--cream);border:1px solid rgba(230,200,135,.35)}button:disabled{opacity:.45;cursor:not-allowed}.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.rules{color:var(--muted);font-size:14px;line-height:1.8;border-top:1px solid rgba(230,200,135,.28);padding-top:12px}.rules b{color:var(--gold)}.tiny{text-align:center;color:#aab8cc;font-size:12px;margin-top:12px}
 @media(max-width:700px){.layout{grid-template-columns:1fr}.side{order:2}.boardbox{padding:8px}.wrap{padding:10px}}
 </style>
 </head>
 <body>
 <div class="wrap">
-<header class="head"><div class="logo">NO TEEN</div><div class="sub">نو ترین — روایتی نو مہروں کا کھیل</div></header>
+<header class="head"><div class="sub">نو ترین — روایتی نو مہروں کا کھیل</div></header>
 <div class="layout">
 <section class="boardbox">
 <svg id="board" viewBox="0 0 600 600" role="group" aria-label="نو ترین کھیل کا بورڈ">
@@ -41,10 +41,10 @@ button,select{font:inherit;border:0;border-radius:12px;padding:11px 13px;backgro
 </div>
 <label for="mode">کھیل کا انداز</label>
 <select id="mode" style="width:100%;margin-top:6px"><option value="cpu">کمپیوٹر کے خلاف</option><option value="local">دو کھلاڑی (ایک موبائل)</option><option value="online">آن لائن ملٹی پلیئر</option></select>
-<div id="onlinePanel" style="display:none;margin:12px 0;padding:12px;border:1px solid #8b794f;border-radius:14px;background:#101b18">
+<div id="onlinePanel" style="display:none;margin:12px 0;padding:12px;border:1px solid #8b794f;border-radius:14px;background:#0c1b33">
 <div style="font-weight:800;color:var(--gold);margin-bottom:8px">آن لائن کھیل</div>
 <button id="createRoom" style="width:100%;margin-bottom:8px">نیا روم بنائیں</button>
-<div style="display:flex;gap:6px"><input id="roomCode" maxlength="6" placeholder="روم کوڈ" inputmode="text" autocapitalize="characters" style="min-width:0;flex:1;border:1px solid #8b794f;border-radius:10px;padding:10px;background:#0d1714;color:#fff;font:inherit;text-transform:uppercase"><button id="joinRoom">روم جوائن</button></div>
+<div style="display:flex;gap:6px"><input id="roomCode" maxlength="6" placeholder="روم کوڈ" inputmode="text" autocapitalize="characters" style="min-width:0;flex:1;border:1px solid #8b794f;border-radius:10px;padding:10px;background:#09172d;color:#fff;font:inherit;text-transform:uppercase"><button id="joinRoom">روم جوائن</button></div>
 <div id="roomInfo" style="margin-top:9px;color:var(--cream);font-size:13px;line-height:1.7"></div>
 </div>
 <div class="actions"><button id="new">نیا کھیل</button><button class="secondary" id="undo" disabled>واپس</button></div>
