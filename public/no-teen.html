@@ -62,6 +62,7 @@ body.online-auth-pending #roomControls{display:none!important}
 <div class="player" id="pB"><span class="dot black"></span> <span id="bname">کالا</span> <div id="bcount">9 مہرے باقی</div></div>
 </div>
 <select id="mode" aria-hidden="true" tabindex="-1" style="display:none"><option value="cpu">Play with computer</option><option value="local">Two players</option><option value="online">Play online</option></select>
+<button type="button" id="seeOnlineBtn" class="secondary" style="display:none;width:100%;margin:8px 0">آن لائن کھلاڑی دیکھیں</button>
 <div id="onlinePanel" style="display:none;margin:10px 14px;padding:14px;border:1px solid rgba(230,200,135,.35);border-radius:14px;background:linear-gradient(145deg,#142746,#0d1b32)">
 <div style="font-weight:800;color:var(--gold);margin-bottom:8px">آن لائن کھیل</div>
 <div id="authRequired" style="display:none;margin:8px 0;color:var(--cream);font-size:13px;line-height:1.7">پہلے NO TEEN کے مرکزی صفحے پر Google سے رجسٹریشن مکمل کریں۔</div>
@@ -98,8 +99,14 @@ const adj=[[1,7],[0,2,9],[1,3],[2,4,11],[3,5],[4,6,13],[5,7],[6,0,15],[9,15],[8,
 const points=document.getElementById('points'), boardSvg=document.getElementById('board'), status=document.getElementById('status'), mode=document.getElementById('mode');
 const onlinePanel=document.getElementById('onlinePanel'), roomInfo=document.getElementById('roomInfo');
 const requestedMode=new URLSearchParams(location.search).get('mode');
+const guestMode=new URLSearchParams(location.search).get('guest')==='1';
+if(guestMode){document.querySelector('#mode option[value="online"]')?.remove();}
 mode.value=['cpu','local','online'].includes(requestedMode)?requestedMode:'cpu';
+if(guestMode&&mode.value==='online')mode.value='cpu';
 onlinePanel.style.display=mode.value==='online'?'block':'none';
+const seeOnlineBtn=document.getElementById('seeOnlineBtn');
+seeOnlineBtn.style.display=mode.value==='online'?'block':'none';
+seeOnlineBtn.addEventListener('click',()=>{const box=document.getElementById('onlineUsersBox');const visible=box.style.display!=='none';box.style.display=visible?'none':'block';seeOnlineBtn.textContent=visible?'آن لائن کھلاڑی دیکھیں':'آن لائن کھلاڑی چھپائیں';});
 let supabase=null;
 let onlineUser=null, onlineRoom=null, roomChannel=null, presenceChannel=null, inviteChannel=null, onlineUsers=[], sendingMove=false, authSubscription=null;
 async function ensureSupabase(){
@@ -611,7 +618,7 @@ function cpu(){
 }
 document.getElementById('new').addEventListener('click',setup);
 document.getElementById('undo').addEventListener('click',restore);
-mode.addEventListener('change',()=>{setup();onlinePanel.style.display=mode.value==='online'?'block':'none';document.body.classList.toggle('online-auth-pending',mode.value==='online'&&!onlineUser);if(mode.value==='online'){say('آن لائن کھیل کے لیے Google سے لاگ اِن کریں۔');initializeOnlineAuth().catch(e=>onlineMessage(e.message||'لاگ اِن چیک نہیں ہو سکا۔'));}else{onlineRoom=null;stopRoomChannel();}});
+mode.addEventListener('change',()=>{setup();onlinePanel.style.display=mode.value==='online'?'block':'none';seeOnlineBtn.style.display=mode.value==='online'?'block':'none';document.body.classList.toggle('online-auth-pending',mode.value==='online'&&!onlineUser);if(mode.value==='online'){say('آن لائن کھیل کے لیے Google سے لاگ اِن کریں۔');initializeOnlineAuth().catch(e=>onlineMessage(e.message||'لاگ اِن چیک نہیں ہو سکا۔'));}else{onlineRoom=null;stopRoomChannel();}});
 const ntSettings=document.getElementById('ntSettings');
 const ntAudioDefaults={musicOn:true,effectsOn:true,touchOn:true,musicStyle:'piano'};
 function readNtAudioSettings(){try{return {...ntAudioDefaults,...JSON.parse(localStorage.getItem('game-audio-settings')||'{}')};}catch{return {...ntAudioDefaults};}}

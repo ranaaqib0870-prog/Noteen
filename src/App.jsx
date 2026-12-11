@@ -83,6 +83,8 @@ function App() {
   const [screen, setScreen] = useState(initialScreen);
   const [mode, setMode] = useState(onlineReturn ? "online" : isLittleChessMode ? requestedMode : "local");
   const [googleUser, setGoogleUser] = useState(null);
+  const [guestMode, setGuestMode] = useState(() => { try { return window.sessionStorage.getItem("no-teen-guest-mode") === "1"; } catch { return false; } });
+  const [onlineListOpen, setOnlineListOpen] = useState(false);
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState("");
   const [noTeenMode, setNoTeenMode] = useState(noTeenOnlineReturn ? "online" : isNoTeenMode ? requestedMode : "cpu");
@@ -197,6 +199,7 @@ function App() {
   }, [sharedAuthReady, googleUser, screen, mode, noTeenMode]);
 
   const startGame = (nextMode) => {
+    if (nextMode === "online" && guestMode) return;
     if (nextMode === "online" && !googleUser) {
       try { window.sessionStorage.setItem("no-teen-pending-online", "little-chess"); } catch {}
       setScreen("auth");
@@ -250,6 +253,25 @@ function App() {
     return supabaseRef.current;
   };
 
+  const signOutSharedAccount = async () => {
+    try {
+      const client = await getOnlineClientWithoutAuth();
+      const { error } = await client.auth.signOut();
+      if (error) throw error;
+      onlineUserRef.current = null;
+      setGoogleUser(null);
+      setGuestMode(false);
+      setOnlineUsers([]);
+      setOnlineInvites([]);
+      setOnlineRoom(null);
+      setOnlineStatus("");
+      try { ["no-teen-pending-online", "no-teen-game-auth-return", "no-teen-guest-mode"].forEach((key) => window.sessionStorage.removeItem(key)); } catch {}
+      setScreen("welcome");
+    } catch (error) {
+      window.alert(error.message || "Logout failed. Please try again.");
+    }
+  };
+
   const beginSharedSignIn = async (provider) => {
     setAuthBusy(true); setAuthError("");
     try {
@@ -300,7 +322,7 @@ function App() {
         const user = data.session?.user;
         if (user && ["google", "facebook"].includes(user.app_metadata?.provider)) {
           onlineUserRef.current = user;
-          if (active) setGoogleUser(user);
+          if (active) { setGoogleUser(user); setGuestMode(false); try { window.sessionStorage.removeItem("no-teen-guest-mode"); } catch {} }
         } else if (active) {
           setGoogleUser(null);
         }
@@ -312,6 +334,19 @@ function App() {
     })();
     return () => { active = false; };
   }, []);
+
+  // A guest session must never remain on an online route, including a direct URL.
+  useEffect(() => {
+    if (!sharedAuthReady || !guestMode || googleUser) return;
+    if (screen === "game" && mode === "online") {
+      setMode("local");
+      setScreen("modes");
+    }
+    if (screen === "no-teen-game" && noTeenMode === "online") {
+      setNoTeenMode("cpu");
+      setScreen("no-teen-modes");
+    }
+  }, [sharedAuthReady, guestMode, googleUser, screen, mode, noTeenMode]);
 
   const applyOnlineRoom = (room) => {
     if (!room || room.board_state?.game !== "little-chess") return;
@@ -801,7 +836,7 @@ function App() {
           </div>
           {authError && <div role="alert" className="signup-status">{authError}</div>}
           <div className="signup-divider"><span>OR</span></div>
-          <button className="signup-guest-button" onClick={() => setScreen("games")}>Play as Guest <span>→</span></button>
+          <button className="signup-guest-button" onClick={() => { setGuestMode(true); try { window.sessionStorage.setItem("no-teen-guest-mode", "1"); } catch {} setScreen("games"); }}>Play as Guest <span>→</span></button>
           <div className="signup-benefits">
             <span>✓ Local play without login</span>
             <span>✓ One login for both games</span>
@@ -844,8 +879,11 @@ function App() {
         <header className="topbar">
           <div className="brand-mark">NT</div>
           <div><h1>NO TEEN Games</h1><p>نو ترین گیمز</p></div>
-          <button className="icon-button settings-gear" onClick={() => setSettingsOpen(true)} aria-label="Settings">⚙</button>
-        <button className="update-button" onClick={handleAppUpdate} disabled={appUpdating} aria-label="Check for app updates">{appUpdating ? "Updating…" : "↻ Update"}</button>
+          <div className="app-header-tools">
+            <button className="icon-button settings-gear" onClick={() => setSettingsOpen(true)} aria-label="Settings">⚙</button>
+            {googleUser && <button className="logout-button" onClick={signOutSharedAccount}>Logout</button>}
+            <button className="update-button" onClick={handleAppUpdate} disabled={appUpdating} aria-label="Check for app updates">{appUpdating ? "Updating…" : "↻ Update"}</button>
+          </div>
         </header>
         <section className="mode-hero">
           <div className="hero-board game-choice-art" aria-hidden="true">
@@ -883,7 +921,11 @@ function App() {
           <button className="icon-button" onClick={() => setSound((v) => !v)} aria-label="Toggle sound">
             {sound ? icons.sound : icons.mute}
           </button>
-        <button className="update-button" onClick={handleAppUpdate} disabled={appUpdating} aria-label="Check for app updates">{appUpdating ? "Updating…" : "↻ Update"}</button>
+          <div className="app-header-tools">
+            <button className="icon-button settings-gear" onClick={() => setSettingsOpen(true)} aria-label="Settings">⚙</button>
+            {googleUser && <button className="logout-button" onClick={signOutSharedAccount}>Logout</button>}
+            <button className="update-button" onClick={handleAppUpdate} disabled={appUpdating}>{appUpdating ? "Updating…" : "↻ Update"}</button>
+          </div>
         </header>
 
         <section className="mode-hero">
@@ -907,11 +949,11 @@ function App() {
             <span><strong>Play vs Computer</strong><small>Easy, Medium or Hard</small></span>
             <span className="chevron">›</span>
           </button>
-          <button onClick={() => startGame("online")}>
+          {!guestMode && <button onClick={() => startGame("online")}>
             <span className="mode-icon">↗</span>
             <span><strong>Play Online</strong><small>Play with a friend using a room code</small></span>
             <span className="chevron">›</span>
-          </button>
+          </button>}
           <button onClick={() => setScreen("rules")}>
             <span className="mode-icon">؟</span>
             <span><strong>Rules & Help</strong><small>English & Urdu</small></span>
@@ -934,14 +976,27 @@ function App() {
     }
     return (
       <main className="app-shell menu-screen">
+        {settingsOpen && <div className="settings-backdrop" onClick={() => setSettingsOpen(false)}>
+          <section className="settings-panel" role="dialog" aria-modal="true" aria-label="Sound settings" onClick={(e) => e.stopPropagation()}>
+            <div className="settings-heading"><h2>⚙ Settings</h2><button className="settings-close" onClick={() => setSettingsOpen(false)}>×</button></div>
+            <label className="setting-row"><span><strong>Background Music</strong><small>Soft continuous game melody</small></span><input type="checkbox" checked={musicOn} onChange={(e) => setMusicOn(e.target.checked)} /></label>
+            <label className="setting-row"><span><strong>Sound Effects</strong><small>Moves, captures and game events</small></span><input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} /></label>
+            <label className="setting-row"><span><strong>Touch Sounds</strong><small>Button taps and typing-style clicks</small></span><input type="checkbox" checked={touchOn} onChange={(e) => setTouchOn(e.target.checked)} /></label>
+            <label className="setting-track"><span><strong>Music Style</strong><small>Choose your background melody</small></span><select value={musicStyle} onChange={(e) => setMusicStyle(e.target.value)}><option value="piano">Soft Piano</option><option value="ambient">Calm Ambient</option><option value="classic">Classic Melody</option></select></label>
+          </section>
+        </div>}
         <header className="topbar">
           <button className="icon-button" onClick={() => setScreen("games")} aria-label="Back">{icons.back}</button>
           <div><h1>NO TEEN</h1><p>نو ترین</p></div>
           <div className="signup-user-chip">
-            {googleUser.user_metadata?.avatar_url && <img src={googleUser.user_metadata.avatar_url} alt="" />}
-            <span>{googleUser.user_metadata?.full_name || googleUser.user_metadata?.name || googleUser.email?.split("@")[0] || "Player"}</span>
+            {googleUser?.user_metadata?.avatar_url && <img src={googleUser.user_metadata.avatar_url} alt="" />}
+            <span>{googleUser?.user_metadata?.full_name || googleUser?.user_metadata?.name || googleUser?.email?.split("@")[0] || "Guest"}</span>
           </div>
-        <button className="update-button" onClick={handleAppUpdate} disabled={appUpdating} aria-label="Check for app updates">{appUpdating ? "Updating…" : "↻ Update"}</button>
+          <div className="app-header-tools">
+            <button className="icon-button settings-gear" onClick={() => setSettingsOpen(true)} aria-label="Settings">⚙</button>
+            {googleUser && <button className="logout-button" onClick={signOutSharedAccount}>Logout</button>}
+            <button className="update-button" onClick={handleAppUpdate} disabled={appUpdating}>{appUpdating ? "Updating…" : "↻ Update"}</button>
+          </div>
         </header>
         <section className="mode-hero">
           <div className="hero-board game-choice-art" aria-hidden="true">
@@ -961,11 +1016,11 @@ function App() {
             <span><strong>Two Players</strong><small>Play on the same device</small></span>
             <span className="chevron">›</span>
           </button>
-          <button onClick={() => { if (!googleUser) { try { window.sessionStorage.setItem("no-teen-pending-online", "no-teen"); } catch {} setScreen("auth"); return; } setNoTeenMode("online"); setScreen("no-teen-game"); }}>
+          {!guestMode && <button onClick={() => { if (!googleUser) { try { window.sessionStorage.setItem("no-teen-pending-online", "no-teen"); } catch {} setScreen("auth"); return; } setNoTeenMode("online"); setScreen("no-teen-game"); }}>
             <span className="mode-icon">↗</span>
             <span><strong>Play Online</strong><small>Find online players and invite friends</small></span>
             <span className="chevron">›</span>
-          </button>
+          </button>}
         </section>
       </main>
     );
@@ -987,13 +1042,16 @@ function App() {
           <button className="icon-button" onClick={() => setScreen("no-teen-modes")} aria-label="Back">{icons.back}</button>
           <div className="game-title"><h1>NO TEEN</h1><p>نو ترین</p></div>
           <div style={{display:"flex",alignItems:"center",gap:8}}>
-            <button className="icon-button settings-gear" onClick={() => setSettingsOpen(true)} aria-label="Settings">⚙</button>
             <button className="icon-button" onClick={() => setScreen("games")} aria-label="Home">⌂</button>
           </div>
-        <button className="update-button" onClick={handleAppUpdate} disabled={appUpdating} aria-label="Check for app updates">{appUpdating ? "Updating…" : "↻ Update"}</button>
+          <div className="app-header-tools">
+            <button className="icon-button settings-gear" onClick={() => setSettingsOpen(true)} aria-label="Settings">⚙</button>
+            {googleUser && <button className="logout-button" onClick={signOutSharedAccount}>Logout</button>}
+            <button className="update-button" onClick={handleAppUpdate} disabled={appUpdating}>{appUpdating ? "Updating…" : "↻ Update"}</button>
+          </div>
         </header>
         {sharedAuthReady ? (
-          <iframe key={`${noTeenMode}-20261211b`} title="NO TEEN classic game" src={`/no-teen.html?mode=${noTeenMode}&build=20261211b`} style={{width:"100%",height:"calc(100dvh - 88px)",border:0,borderRadius:16,background:"#101a19"}} />
+          <iframe key={`${noTeenMode}-20261211b`} title="NO TEEN classic game" src={`/no-teen.html?mode=${noTeenMode}&build=20261211b${guestMode ? "&guest=1" : ""}`} style={{width:"100%",height:"calc(100dvh - 88px)",border:0,borderRadius:16,background:"#101a19"}} />
         ) : (
           <div style={{padding:20,color:"#f4ead5",textAlign:"center"}}>Checking shared sign-in…</div>
         )}
@@ -1050,13 +1108,14 @@ function App() {
       <header className="topbar game-topbar">
         <button className="icon-button" onClick={() => setScreen("games")} aria-label="Home">{icons.back}</button>
         <div className="game-title"><h1>Little Chess</h1><p>لٹل شطرنج</p></div>
-        <div style={{display:"flex",alignItems:"center",gap:8}}>
+        <div className="app-header-tools">
           <button className="icon-button settings-gear" onClick={() => setSettingsOpen(true)} aria-label="Settings">⚙</button>
+          {googleUser && <button className="logout-button" onClick={signOutSharedAccount}>Logout</button>}
           <button className="icon-button" onClick={() => setSound((v) => !v)} aria-label="Toggle sound">
             {sound ? icons.sound : icons.mute}
           </button>
+          <button className="update-button" onClick={handleAppUpdate} disabled={appUpdating} aria-label="Check for app updates">{appUpdating ? "Updating…" : "↻ Update"}</button>
         </div>
-      <button className="update-button" onClick={handleAppUpdate} disabled={appUpdating} aria-label="Check for app updates">{appUpdating ? "Updating…" : "↻ Update"}</button>
         </header>
 
       {mode === "ai" && (
@@ -1098,10 +1157,11 @@ function App() {
         <section className="online-room-panel online-lobby-panel">
           <div className="online-panel-heading">Play Online</div>
           <div className="online-account-line">Signed in: {googleUser.email || googleUser.user_metadata?.full_name || "Google account"}</div>
-          <div className="online-users-panel">
+          <button className="online-secondary-button see-online-button" onClick={() => setOnlineListOpen((open) => !open)}>{onlineListOpen ? "Hide Online Players" : "See Online Players"}</button>
+          {onlineListOpen && <div className="online-users-panel">
             <strong>Online players</strong>
             {onlineUsers.filter((player) => player.user_id !== googleUser.id).length === 0 ? <p>No other Little Chess players are online right now.</p> : onlineUsers.filter((player) => player.user_id !== googleUser.id).map((player) => <div className="online-user-row" key={player.user_id}><span>● {player.username}</span><button className="online-secondary-button" onClick={() => sendLittleChessInvite(player)} disabled={onlineBusy || onlineRoom?.status === "playing"}>Invite</button></div>)}
-          </div>
+          </div>}
           {onlineInvites.length > 0 && <div className="online-invites-panel"><strong>Game invitations</strong>{onlineInvites.map((invite) => <div className="online-invite-row" key={invite.id}><span>{invite.sender_name || "A player"} invited you</span><div><button className="online-primary-button" onClick={() => respondToLittleChessInvite(invite, true)} disabled={onlineBusy}>Accept</button><button className="online-secondary-button" onClick={() => respondToLittleChessInvite(invite, false)} disabled={onlineBusy}>Decline</button></div></div>)}</div>}
           {!onlineRoom ? (
             <div className="online-room-actions">
@@ -1119,7 +1179,7 @@ function App() {
             </div>
           )}
           {onlineRoom?.status === "playing" && <div className="online-status-message">{canPlayOnline ? "Your move" : "Waiting for opponent…"}</div>}
-          {onlineStatus && !onlineRoom && <div role="status" className="online-status-message">{onlineStatus}</div>}
+          {onlineStatus && <div role="status" className="online-status-message">{onlineStatus}</div>}
         </section>
       )}
 
