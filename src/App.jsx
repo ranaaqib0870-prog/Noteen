@@ -41,8 +41,10 @@ function appSound(enabled, type) {
 }
 
 function App() {
-  const [screen, setScreen] = useState("games");
-  const [mode, setMode] = useState("local");
+  const onlineReturn = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("online") === "1";
+  const [screen, setScreen] = useState(onlineReturn ? "game" : "games");
+  const [mode, setMode] = useState(onlineReturn ? "online" : "local");
+  const [googleUser, setGoogleUser] = useState(null);
   const [noTeenMode, setNoTeenMode] = useState("cpu");
   const [difficulty, setDifficulty] = useState("medium");
   const [state, setState] = useState(() => createInitialState());
@@ -93,6 +95,7 @@ function App() {
 
   const startGame = (nextMode) => {
     restart(nextMode);
+    setGoogleUser(null);
     setOnlineRoom(null);
     setOnlineStatus(nextMode === "online" ? "Create a room or join with a room code." : "");
     setRoomCodeInput("");
@@ -107,13 +110,33 @@ function App() {
     const client = supabaseRef.current;
     const { data, error } = await client.auth.getSession();
     if (error) throw error;
-    if (data.session?.user) onlineUserRef.current = data.session.user;
-    else {
-      const { data: signed, error: signError } = await client.auth.signInAnonymously();
-      if (signError) throw signError;
-      onlineUserRef.current = signed.user;
+    if (!data.session?.user || data.session.user.app_metadata?.provider !== "google") {
+      throw new Error("Please sign in with Google before playing online.");
     }
+    onlineUserRef.current = data.session.user;
     return client;
+  };
+
+  const signInWithGoogle = async () => {
+    setOnlineBusy(true);
+    setOnlineStatus("");
+    try {
+      const client = await getOnlineClientWithoutAuth();
+      const redirectTo = window.location.origin + window.location.pathname + "?online=1";
+      const { error } = await client.auth.signInWithOAuth({ provider: "google", options: { redirectTo } });
+      if (error) throw error;
+    } catch (error) {
+      setOnlineStatus(error.message || "Google sign-in could not start. Please try again.");
+      setOnlineBusy(false);
+    }
+  };
+
+  const getOnlineClientWithoutAuth = async () => {
+    if (!supabaseRef.current) {
+      const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2.120.0");
+      supabaseRef.current = createClient("https://wlcdrrclioudyhjxdvce.supabase.co", "sb_publishable_Gm-RsiruDqhY8ZjHF3BESg_V9QHiASf");
+    }
+    return supabaseRef.current;
   };
 
   const applyOnlineRoom = (room) => {
@@ -204,7 +227,30 @@ function App() {
   useEffect(() => () => {
     clearTimeout(aiTimer.current);
     clearTimeout(captureTimer.current);
+    if (roomChannelRef.current && supabaseRef.current) supabaseRef.current.removeChannel(roomChannelRef.current);
   }, []);
+
+  useEffect(() => {
+    if (screen !== "game" || mode !== "online") return;
+    let active = true;
+    (async () => {
+      try {
+        const client = await getOnlineClientWithoutAuth();
+        const { data, error } = await client.auth.getSession();
+        if (error) throw error;
+        const user = data.session?.user;
+        if (user?.app_metadata?.provider === "google") {
+          onlineUserRef.current = user;
+          if (active) setGoogleUser(user);
+        } else if (active) {
+          setGoogleUser(null);
+        }
+      } catch (error) {
+        if (active) setOnlineStatus(error.message || "Could not check Google sign-in.");
+      }
+    })();
+    return () => { active = false; };
+  }, [screen, mode]);
 
   // Soft looping background music; move/capture sounds remain separate effects.
   useEffect(() => {
@@ -516,8 +562,16 @@ function App() {
       {mode === "online" && (
         <section className="online-room-panel" style={{ margin: "10px 14px", padding: 14, borderRadius: 14, background: "linear-gradient(145deg,#142746,#0d1b32)", border: "1px solid rgba(230,200,135,.35)" }}>
           <strong style={{ color: "#e6c887" }}>Online Match</strong>
-          {!onlineRoom ? (
+          {!googleUser ? (
             <>
+              <p style={{ color: "#f4ead5", fontSize: 13, margin: "8px 0 12px" }}>Sign in with Google to play online. Your other game modes do not need sign-in.</p>
+              <button style={{ width: "100%", marginTop: 10, background: "#fff", color: "#26344b", fontWeight: 700 }} onClick={signInWithGoogle} disabled={onlineBusy}>
+                <span style={{ marginRight: 9, fontWeight: 800, color: "#4285F4" }}>G</span>{onlineBusy ? "Connecting to Google…" : "Continue with Google"}
+              </button>
+            </>
+          ) : !onlineRoom ? (
+            <>
+              <div style={{ color: "#f4ead5", fontSize: 13, margin: "8px 0" }}>Signed in: {googleUser.email || googleUser.user_metadata?.full_name || "Google account"}</div>
               <button style={{ width: "100%", marginTop: 10 }} onClick={createOnlineRoom} disabled={onlineBusy}>{onlineBusy ? "Please wait…" : "Create Room"}</button>
               <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
                 <input aria-label="Room code" value={roomCodeInput} onChange={(event) => setRoomCodeInput(event.target.value.toUpperCase().slice(0, 6))} placeholder="6-character room code" maxLength={6} style={{ minWidth: 0, flex: 1, borderRadius: 10, padding: "10px 12px", border: "1px solid #8b794f", background: "#09172d", color: "#fff", textTransform: "uppercase" }} />
