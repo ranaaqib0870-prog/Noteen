@@ -389,23 +389,39 @@ function App() {
         osc.connect(gain); gain.connect(lowpass);
         osc.start(now); osc.stop(now + duration + 0.03);
       };
+      const playPianoNote = (frequency, volume = 0.045) => {
+        const now = ctx.currentTime;
+        [[1, 0.72], [2, 0.2], [3, 0.07]].forEach(([harmonic, level], index) => {
+          const osc = ctx.createOscillator(), gain = ctx.createGain();
+          osc.type = index === 2 ? "triangle" : "sine";
+          osc.frequency.setValueAtTime(frequency * harmonic, now);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(volume * level, now + 0.006);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + (index === 0 ? 0.95 : 0.58));
+          osc.connect(gain); gain.connect(lowpass);
+          osc.start(now); osc.stop(now + 1);
+        });
+      };
       let step = 0;
       const tick = () => {
         if (!ctx || ctx.state === "closed") return;
         const beat = step % 16;
         const chord = progression[Math.floor(beat / 4)];
-        if (beat % 4 === 0) {
-          chord.forEach((note, i) => {
-            playVoice(note, 3.75, "sine", i === 0 ? 0.018 : 0.012, 0.8, 1.1, i % 2 ? 3 : -3);
-          });
-          playVoice([65.41,55,43.65,49][Math.floor(beat / 4)], 1.25, "triangle", 0.045, 0.035, 0.65);
-          // A quiet rounded pulse gives the loop a gentle sense of movement.
-          playVoice(48, 0.22, "sine", 0.025, 0.008, 0.19);
-        }
-        if (beat % 2 === 0) {
-          const note = melody[(step / 2) % melody.length];
-          playVoice(note, 0.72, "triangle", 0.052, 0.012, 0.48);
-          playVoice(note * 2, 0.42, "sine", 0.009, 0.008, 0.32);
+        if (musicStyle === "piano") {
+          if (beat % 4 === 0) playPianoNote(chord[0] / 2, 0.035);
+          if (beat % 2 === 0) playPianoNote(melody[(step / 2) % melody.length], 0.05);
+          if (beat % 4 === 2) playPianoNote(chord[2], 0.027);
+        } else {
+          if (beat % 4 === 0) {
+            chord.forEach((note, i) => playVoice(note, 3.75, "sine", i === 0 ? 0.018 : 0.012, 0.8, 1.1, i % 2 ? 3 : -3));
+            playVoice([65.41,55,43.65,49][Math.floor(beat / 4)], 1.25, "triangle", 0.045, 0.035, 0.65);
+            playVoice(48, 0.22, "sine", 0.025, 0.008, 0.19);
+          }
+          if (beat % 2 === 0) {
+            const note = melody[(step / 2) % melody.length];
+            playVoice(note, 0.72, "triangle", 0.052, 0.012, 0.48);
+            playVoice(note * 2, 0.42, "sine", 0.009, 0.008, 0.32);
+          }
         }
         step = (step + 1) % 64;
       };
