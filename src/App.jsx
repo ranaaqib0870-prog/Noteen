@@ -18,6 +18,10 @@ const icons = {
   restart: "↻"
 };
 
+function isCaptureMove(move) {
+  return Boolean(move && ((Array.isArray(move.captures) && move.captures.length > 0) || move.captured != null || (move.piecesCaptured || 0) > 0));
+}
+
 function appSound(enabled, type) {
   if (!enabled) return;
   try {
@@ -81,7 +85,10 @@ function App() {
     setScreen("game");
   };
 
-  useEffect(() => () => clearTimeout(aiTimer.current), []);
+  useEffect(() => () => {
+    clearTimeout(aiTimer.current);
+    clearTimeout(captureTimer.current);
+  }, []);
 
   // Soft looping background music; move/capture sounds remain separate effects.
   useEffect(() => {
@@ -132,7 +139,7 @@ function App() {
       const next = applyCompleteTurn(state, move);
       setState(next);
       setThinking(false);
-      appSound(sound, move.captured ? "capture" : "move");
+      appSound(sound, isCaptureMove(move) ? "capture" : "move");
       if (getWinner(next)) appSound(sound, "win");
     }, difficulty === "easy" ? 1700 + Math.random() * 700 : difficulty === "medium" ? 2200 + Math.random() * 900 : 2700 + Math.random() * 1100);
   }, [state, isAiTurn, screen, difficulty, winner, sound]);
@@ -159,7 +166,7 @@ function App() {
         setState(next);
         setSelected(null);
         setDestinations([]);
-        appSound(sound, move.captured ? "capture" : "move");
+        appSound(sound, isCaptureMove(move) ? "capture" : "move");
         if (getWinner(next)) appSound(sound, "win");
         return;
       }
@@ -185,7 +192,7 @@ function App() {
     setSelected(null);
     setDestinations([]);
     setCapturingPiece(null);
-    appSound(sound, move.captured != null || move.piecesCaptured ? "capture" : "move");
+    appSound(sound, isCaptureMove(move) ? "capture" : "move");
     if (getWinner(next)) appSound(sound, "win");
   };
 
