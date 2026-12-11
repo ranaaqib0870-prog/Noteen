@@ -162,6 +162,13 @@ button { font: inherit; }
     inset 0 0 20px rgba(92,61,32,.18);
 }
 
+.board-lines { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+.board-lines line {
+  stroke: #806747;
+  stroke-width: .48;
+  stroke-linecap: round;
+  opacity: .42;
+}
 .board-point {
   position: absolute; width: clamp(38px, 13.2%, 58px); aspect-ratio: 1;
   transform: translate(-50%, -50%);
