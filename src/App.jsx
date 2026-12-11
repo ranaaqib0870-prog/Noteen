@@ -740,7 +740,7 @@ function App() {
             <ol>
               <li><strong>Move:</strong> Select a piece, then choose a highlighted adjacent point connected by a line.</li>
               <li><strong>Capture:</strong> Jump over an adjacent opponent piece onto the empty point immediately beyond it.</li>
-              <li><strong>Multi-jump:</strong> If a capture leaves another valid jump, continue the turn. You may capture many pieces in one turn.</li>
+              <li><strong>Multi-jump:</strong> If another jump is possible, you may choose to continue or press Finish Turn after any capture.</li>
               <li><strong>Win:</strong> Capture every opponent piece or leave the opponent without any legal move.</li>
             </ol>
           </article>
@@ -750,7 +750,7 @@ function App() {
             <ol>
               <li><strong>حرکت:</strong> اپنی گولی چُنیں، پھر لکیر سے جڑی روشن اگلی جگہ پر جائیں۔</li>
               <li><strong>کپچر:</strong> مخالف گولی کے اوپر سے اس کے فوراً بعد خالی جگہ پر جائیں۔</li>
-              <li><strong>متواتر کُود:</strong> اگر مزید کُود ممکن ہو تو اسی باری میں جاری رکھیں۔ ایک باری میں کئی گولیاں بھی لی جا سکتی ہیں۔</li>
+              <li><strong>متواتر کُود:</strong> اگر مزید کُود ممکن ہو تو آپ چاہیں تو جاری رکھیں، یا کسی بھی کٹائی کے بعد باری ختم کریں۔</li>
               <li><strong>جیت:</strong> مخالف کی تمام گولیاں ہٹا دیں یا اسے کوئی قانونی حرکت نہ دینے دیں۔</li>
             </ol>
           </article>
