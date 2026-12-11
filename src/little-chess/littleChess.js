@@ -55,7 +55,7 @@ export function getLegalMoves(state, player = state.turn) {
     if (state.board[from] !== player) continue;
     allCaptures.push(...getCapturesForPiece(state, from));
   }
-  if (allCaptures.length) return allCaptures;
+  moves.push(...allCaptures);
 
   for (let from = 0; from < POINT_COUNT; from++) {
     if (state.board[from] !== player) continue;
@@ -141,8 +141,9 @@ export function getCompleteTurnOptions(state, player = state.turn) {
       continue;
     }
   }
-  if (options.length) return options;
-  return getLegalMoves(state, player);
+  // Captures are optional: retain capture sequences and ordinary adjacent moves.
+  const ordinaryMoves = getLegalMoves(state, player).filter((move) => move.captured == null);
+  return [...options, ...ordinaryMoves];
 }
 
 export function applyCompleteTurn(state, option) {
