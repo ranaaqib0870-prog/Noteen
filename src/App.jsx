@@ -234,7 +234,7 @@ function App() {
             <span className="chevron">›</span>
           </button>
           <button className="game-choice-card" onClick={() => setScreen("modes")}>
-            <span className="chess-choice-icon" aria-hidden="true">♟️</span>
+            <span className="chess-choice-icon" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><path d="M24 5.5a7 7 0 1 0 0 14 7 7 0 0 0 0-14ZM18.5 20.5c-1.1 4.2-2.7 7.2-5.8 10.2l-2.2 2.1v3.1h27v-3.1l-2.2-2.1c-3.1-3-4.7-6-5.8-10.2h-11ZM9 39v3.5h30V39H9Z"/></svg></span>
             <span><strong>Little Chess — لٹل شطرنج</strong><small>Play with a friend or computer</small></span>
             <span className="chevron">›</span>
           </button>
