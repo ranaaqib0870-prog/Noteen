@@ -63,7 +63,7 @@ function App() {
     const opponent = currentState.turn === 1 ? 2 : 1;
     setCaptureFlash(points.map((point) => ({ point, player: opponent })));
     clearTimeout(captureTimer.current);
-    captureTimer.current = setTimeout(() => setCaptureFlash([]), 950);
+    captureTimer.current = setTimeout(() => setCaptureFlash([]), Math.max(950, (move.path?.length || 1) * 260 + 500));
   };
 
   const winner = getWinner(state);
