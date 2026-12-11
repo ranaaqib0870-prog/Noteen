@@ -359,8 +359,32 @@ document.addEventListener('pointerdown',()=>{if(musicEnabled)startBackgroundMusi
 window.addEventListener('pagehide',stopBackgroundMusic);
 
 function speakOut(){
- if(!('speechSynthesis' in window))return;
- try{window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance('Out! Out!');u.lang='en-US';u.rate=.92;u.pitch=1.05;window.speechSynthesis.speak(u);}catch(e){}
+ if(!effectsEnabled)return;
+ // Use Web Audio for a reliable capture cue in mobile browsers/WebViews;
+ // speech synthesis is retained as an additional voice cue where available.
+ try{
+  const C=window.AudioContext||window.webkitAudioContext;
+  if(C){
+   const ctx=musicContext&&musicContext.state!=='closed'?musicContext:new C();
+   musicContext=ctx;
+   const play=()=>{
+    const now=ctx.currentTime;
+    [[880,0,.13],[660,.16,.17],[440,.35,.22]].forEach(([hz,delay,duration])=>{
+     const osc=ctx.createOscillator(),gain=ctx.createGain();
+     osc.type='triangle';osc.frequency.setValueAtTime(hz,now+delay);
+     gain.gain.setValueAtTime(.0001,now+delay);
+     gain.gain.exponentialRampToValueAtTime(.16,now+delay+.018);
+     gain.gain.exponentialRampToValueAtTime(.0001,now+delay+duration);
+     osc.connect(gain);gain.connect(ctx.destination);
+     osc.start(now+delay);osc.stop(now+delay+duration+.02);
+    });
+   };
+   if(ctx.state==='suspended')ctx.resume().then(play).catch(()=>{});else play();
+  }
+ }catch(e){}
+ if('speechSynthesis' in window){
+  try{window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance('Out!');u.lang='en-US';u.rate=.92;u.pitch=1.05;window.speechSynthesis.speak(u);}catch(e){}
+ }
 }
 function showCaptureEffect(index,player){
  captureEffects.push({index,player,id:Date.now()+Math.random()});
