@@ -820,14 +820,6 @@ function App() {
         </main>
       );
     }
-    if (!googleUser) {
-      return (
-        <main className="app-shell menu-screen signup-screen">
-          <header className="topbar"><button className="icon-button" onClick={() => setScreen("games")} aria-label="Back">{icons.back}</button><div><h1>NO TEEN</h1><p>نو ترین</p></div></header>
-          <section className="signup-card"><h2>Play Online</h2><p>آن لائن کھیلنے کے لیے اپنے مشترکہ اکاؤنٹ میں ایک بار لاگ اِن کریں۔</p><button className="signup-google-button" onClick={() => { try { window.sessionStorage.setItem("no-teen-pending-online","no-teen"); } catch {} setScreen("auth"); }}>Login / Sign Up</button></section>
-        </main>
-      );
-    }
     return (
       <main className="app-shell menu-screen">
         <header className="topbar">
