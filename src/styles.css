@@ -458,39 +458,72 @@ html, body, #root {
 .setting-row,.setting-track{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 2px;border-top:1px solid rgba(255,255,255,.1)}.setting-row span,.setting-track span{display:flex;flex-direction:column;gap:3px}.setting-row strong,.setting-track strong{font-size:14px}.setting-row small,.setting-track small{font-size:11px;color:#b7c1cf}.setting-row input{width:19px;height:19px;accent-color:#d9b66f}.setting-track select{max-width:140px;background:#20395d;color:#fff;border:1px solid #b99458;border-radius:9px;padding:8px;font-size:12px}
 
 
-/* Little Chess online lobby mirrors the NO TEEN side-panel appearance and control order. */
-.game-screen .online-room-panel {
-  margin: 10px 4px 14px;
+/* Full online layout mirrors NO TEEN: board first, controls in a side panel. */
+.game-screen.online-expanded {
+  width: min(100%, 980px);
+  padding-left: 16px;
+  padding-right: 16px;
+}
+.online-game-layout {
+  display: grid;
+  grid-template-columns: minmax(0,1.5fr) minmax(0,.8fr);
+  gap: 16px;
+  align-items: start;
+  min-width: 0;
+  margin-top: 12px;
+}
+.online-board-column {
+  min-width: 0;
+  display: grid;
+  place-items: start center;
+  padding: 10px;
+  border: clamp(8px,2.5vw,15px) solid #8b633d;
+  border-radius: 20px;
+  background: linear-gradient(145deg,#f2dfbd 0%,#dfc49a 48%,#ecd7b4 100%);
+  box-shadow: 0 18px 34px rgba(0,0,0,.38), inset 0 0 0 3px #f8ebd3, inset 0 0 20px rgba(92,61,32,.18);
+}
+.online-board-column .board-wrap { width: 100%; }
+.online-board-column .wood-board { width: min(100%,430px); }
+.online-side-panel {
+  min-width: 0;
   padding: 14px;
   border: 1px solid rgba(230,200,135,.38);
   border-radius: 20px;
   background: linear-gradient(145deg,#1c3457,#10213d);
   box-shadow: 0 14px 35px rgba(0,0,0,.30);
 }
-.game-screen .online-panel-heading {
-  color: #e6c887;
-  font-size: 17px;
-  font-weight: 800;
-  margin: 0 0 8px;
-  text-align: left;
+.online-side-panel .players-row {
+  margin: 0 0 12px;
+  padding: 4px;
+  border-radius: 12px;
+  background: rgba(9,23,45,.55);
 }
-.game-screen .online-account-line {
+.online-side-panel .online-room-panel {
+  margin: 10px 0 12px;
+  padding: 14px;
+  border: 1px solid rgba(230,200,135,.35);
+  border-radius: 14px;
+  background: linear-gradient(145deg,#142746,#0d1b32);
+  box-shadow: none;
+}
+.online-side-panel .online-panel-heading {
+  color: #e6c887;
+  font-weight: 800;
+  margin-bottom: 8px;
+}
+.online-side-panel .online-account-line {
   color: #f4ead5;
   font-size: 12px;
-  text-align: left;
-  margin: 0 0 10px;
+  margin-bottom: 10px;
   overflow-wrap: anywhere;
 }
-.game-screen .online-room-actions {
+.online-side-panel .online-room-actions {
   display: grid;
   grid-template-columns: minmax(0,1fr) auto;
   gap: 8px;
-  align-items: stretch;
 }
-.game-screen .online-room-actions .online-primary-button {
-  grid-column: 1 / -1;
-}
-.game-screen .online-room-actions .online-room-code-input {
+.online-side-panel .online-room-actions .online-primary-button { grid-column: 1 / -1; }
+.online-side-panel .online-room-actions .online-room-code-input {
   grid-column: 1;
   width: 100%;
   min-width: 0;
@@ -501,19 +534,14 @@ html, body, #root {
   background: #09172d;
   color: #fff;
   font: inherit;
-  text-align: left;
   text-transform: uppercase;
 }
-.game-screen .online-room-actions .online-secondary-button {
+.online-side-panel .online-room-actions .online-secondary-button {
   grid-column: 2;
-  width: auto;
   min-width: 92px;
 }
-.game-screen .online-room-panel .online-primary-button,
-.game-screen .online-room-panel .online-secondary-button,
-.game-screen .online-login-panel .online-primary-button {
-  appearance: none;
-  -webkit-appearance: none;
+.online-side-panel .online-primary-button,
+.online-side-panel .online-secondary-button {
   min-height: 44px;
   border: 0;
   border-radius: 12px;
@@ -522,31 +550,12 @@ html, body, #root {
   color: #1a211b;
   font: inherit;
   font-weight: 800;
-  cursor: pointer;
-  box-shadow: none;
 }
-.game-screen .online-room-panel button:disabled { opacity: .45; cursor: not-allowed; }
-.game-screen .online-room-code-input:focus {
-  outline: 2px solid rgba(230,200,135,.65);
-  outline-offset: 1px;
-}
-.game-screen .online-room-info {
-  display: grid;
-  gap: 8px;
-  color: #f4ead5;
-  line-height: 1.7;
-}
-.game-screen .online-room-info strong { color: #e6c887; letter-spacing: .2em; }
-.game-screen .online-status-message {
-  margin-top: 9px;
-  color: #aab8cc;
-  font-size: 12px;
-  line-height: 1.6;
-  overflow-wrap: anywhere;
-}
-.game-screen .online-login-panel { margin-top: 10px; }
-.game-screen .online-lobby-panel { margin-top: 10px; }
-@media (max-width: 420px) {
-  .game-screen .online-room-panel { margin-left: 4px; margin-right: 4px; padding: 14px; }
-  .game-screen .online-room-actions { grid-template-columns: minmax(0,1fr) auto; }
+.online-side-panel .game-actions { margin-top: 12px; }
+.online-side-panel .capture-finish-row { margin-top: 10px; }
+@media (max-width: 700px) {
+  .game-screen.online-expanded { width: min(100%,560px); padding-left: 10px; padding-right: 10px; }
+  .online-game-layout { grid-template-columns: minmax(0,1fr); gap: 12px; }
+  .online-board-column { order: 1; padding: 8px; }
+  .online-side-panel { order: 2; }
 }
