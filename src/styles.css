@@ -671,3 +671,63 @@ html, body, #root {
 .online-side-panel .online-invite-row button:disabled {
   opacity: .55;
 }
+
+
+/* Shared NO TEEN + Little Chess account portal */
+.signup-screen {
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(ellipse at 50% 16%, rgba(37, 75, 119, .42), transparent 42%),
+    linear-gradient(160deg, #07152e 0%, #0b1d38 52%, #071326 100%);
+}
+.signup-topbar { width: 100%; }
+.signup-portal {
+  position: relative;
+  overflow: hidden;
+  margin-top: clamp(22px, 6vh, 54px);
+  padding: 30px 24px 24px;
+}
+.signup-portal::before,
+.signup-portal::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  border: 1px solid rgba(230, 200, 135, .12);
+  border-radius: 50%;
+}
+.signup-portal::before { width: 230px; height: 230px; top: -150px; right: -100px; }
+.signup-portal::after { width: 170px; height: 170px; bottom: -120px; left: -80px; }
+.signup-portal .signup-emblem { position: relative; display: flex; align-items: center; justify-content: center; }
+.signup-emblem i {
+  position: absolute; right: -8px; bottom: -8px; width: 30px; height: 30px;
+  display: grid; place-items: center; border-radius: 50%;
+  background: #d9b873; color: #10203a; border: 3px solid #122847;
+  font-style: normal; font-size: 17px;
+}
+.signup-provider-list { display: grid; gap: 11px; }
+.signup-provider-list button { margin: 0; min-height: 54px; cursor: pointer; }
+.signup-facebook-button {
+  width: 100%; min-height: 52px; display: flex; align-items: center; justify-content: center; gap: 12px;
+  border: 1px solid rgba(225, 235, 250, .28); border-radius: 14px;
+  background: linear-gradient(135deg, #2364b8, #17447f); color: #fff;
+  font: inherit; font-weight: 800; box-shadow: 0 8px 18px rgba(0,0,0,.2);
+}
+.signup-facebook-button:disabled { opacity: .65; }
+.facebook-f { width: 27px; height: 27px; display: grid; place-items: center; border-radius: 50%; background: #fff; color: #2160ad; font: 900 22px Arial,sans-serif; }
+.signup-divider { display: flex; align-items: center; gap: 12px; margin: 20px 0 12px; color: #899bb5; font-size: 10px; letter-spacing: 2px; }
+.signup-divider::before,.signup-divider::after { content: ""; flex: 1; height: 1px; background: rgba(208, 220, 238, .16); }
+.signup-guest-button {
+  width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px;
+  border: 1px solid rgba(230, 200, 135, .42); border-radius: 13px;
+  background: rgba(255,255,255,.045); color: #f1dfb9; font: inherit; font-weight: 750;
+}
+.signup-guest-button span { font-size: 19px; }
+.signup-benefits { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 16px; margin: 18px 0 4px; color: #a9c6bd; font-size: 11px; }
+.signup-footer { margin: auto auto 18px; padding-top: 18px; color: #71839e; font-size: 10px; letter-spacing: 2px; }
+.signup-footer span { color: #d9b873; padding: 0 7px; }
+@media (max-width: 420px) {
+  .signup-portal { padding: 26px 18px 22px; }
+  .signup-portal h2 { font-size: 22px; }
+  .signup-benefits { font-size: 10px; gap: 7px 10px; }
+}

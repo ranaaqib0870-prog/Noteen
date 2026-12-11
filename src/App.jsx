@@ -781,14 +781,34 @@ function App() {
   if (screen === "welcome") {
     return (
       <main className="app-shell menu-screen signup-screen">
-        <header className="topbar"><div className="brand-mark">NT</div><div><h1>NO TEEN Games</h1><p>نو ترین گیمز</p></div><button className="update-button" onClick={handleAppUpdate} disabled={appUpdating}>{appUpdating ? "Updating…" : "↻ Update"}</button></header>
-        <section className="signup-card">
-          <div className="signup-emblem">NT</div><p className="eyebrow">WELCOME</p><h2>Welcome to NO TEEN Games</h2>
-          <p>ایک اکاؤنٹ سے NO TEEN اور Little Chess دونوں کھیلیں۔</p>
-          <button className="signup-google-button" onClick={() => setScreen("auth")}>Sign Up</button>
-          <button className="online-secondary-button" style={{width:"100%",marginTop:10}} onClick={() => setScreen("auth")}>Login</button>
-          <button className="online-secondary-button" style={{width:"100%",marginTop:10}} onClick={() => setScreen("games")}>Play as Guest</button>
+        <header className="topbar signup-topbar">
+          <div className="brand-mark">NT</div>
+          <div><h1>NO TEEN Games</h1><p>نو ترین گیمز</p></div>
+          <button className="update-button" onClick={handleAppUpdate} disabled={appUpdating}>{appUpdating ? "Updating…" : "↻ Update"}</button>
+        </header>
+        <section className="signup-card signup-portal">
+          <div className="signup-emblem"><span>NT</span><i>♟</i></div>
+          <p className="eyebrow">ONE ACCOUNT · TWO GAMES</p>
+          <h2>Welcome to Game Hub</h2>
+          <p>ایک ہی اکاؤنٹ سے NO TEEN اور Little Chess کھیلیں۔ آن لائن کھیلنے کے لیے Google یا Facebook سے جاری رکھیں۔</p>
+          <div className="signup-provider-list">
+            <button className="signup-google-button" onClick={() => beginSharedSignIn("google")} disabled={authBusy}>
+              <span className="google-g">G</span>{authBusy ? "Connecting…" : "Continue with Google"}
+            </button>
+            <button className="signup-facebook-button" onClick={() => beginSharedSignIn("facebook")} disabled={authBusy}>
+              <span className="facebook-f">f</span>{authBusy ? "Connecting…" : "Continue with Facebook"}
+            </button>
+          </div>
+          {authError && <div role="alert" className="signup-status">{authError}</div>}
+          <div className="signup-divider"><span>OR</span></div>
+          <button className="signup-guest-button" onClick={() => setScreen("games")}>Play as Guest <span>→</span></button>
+          <div className="signup-benefits">
+            <span>✓ Local play without login</span>
+            <span>✓ One login for both games</span>
+          </div>
+          <small>Signing in creates an account automatically if you are new. Existing players can use the same button to log in.</small>
         </section>
+        <p className="signup-footer">NO TEEN <span>•</span> LITTLE CHESS</p>
       </main>
     );
   }
