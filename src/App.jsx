@@ -179,6 +179,17 @@ function App() {
     } else if (screen === "welcome" || screen === "auth") setScreen("games");
   }, [sharedAuthReady, googleUser]);
 
+  useEffect(() => {
+    if (!sharedAuthReady || googleUser) return;
+    if (screen === "game" && mode === "online") {
+      try { window.sessionStorage.setItem("no-teen-pending-online", "little-chess"); } catch {}
+      setScreen("auth");
+    } else if (screen === "no-teen-game" && noTeenMode === "online") {
+      try { window.sessionStorage.setItem("no-teen-pending-online", "no-teen"); } catch {}
+      setScreen("auth");
+    }
+  }, [sharedAuthReady, googleUser, screen, mode, noTeenMode]);
+
   const startGame = (nextMode) => {
     if (nextMode === "online" && !googleUser) {
       try { window.sessionStorage.setItem("no-teen-pending-online", "little-chess"); } catch {}
@@ -700,7 +711,7 @@ function App() {
           <button className="signup-google-button" onClick={() => beginSharedSignIn("google")} disabled={authBusy}><span className="google-g">G</span>{authBusy ? "Connecting…" : "Continue with Google"}</button>
           <button className="online-secondary-button" style={{width:"100%",marginTop:10}} onClick={() => beginSharedSignIn("facebook")} disabled={authBusy}>Continue with Facebook</button>
           {authError && <div role="alert" className="signup-status">{authError}</div>}
-          <small Facebook OAuth must be enabled in the connected Supabase project's authentication providers for this button to complete sign-in.</small>
+          <small>Facebook OAuth must be enabled in the connected Supabase project's authentication providers for this button to complete sign-in.</small>
         </section>
       </main>
     );
