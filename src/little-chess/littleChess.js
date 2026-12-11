@@ -1,13 +1,13 @@
 export const COLS = 5;
-export const ROWS = 5;
+export const ROWS = 7;
 export const POINT_COUNT = COLS * ROWS;
 
 export function createInitialState() {
   const board = Array(POINT_COUNT).fill(0);
-  // 12 pieces per side on the 5x5 board; the centre point starts empty.
-  for (let i = 0; i < 12; i++) board[i] = 1;
-  for (let i = POINT_COUNT - 12; i < POINT_COUNT; i++) board[i] = 2;
-  return { board, turn: 1, counts: { 1: 12, 2: 12 } };
+  // 15 pieces per side: three full rows at each end, with a clear centre row.
+  for (let i = 0; i < 15; i++) board[i] = 1;
+  for (let i = POINT_COUNT - 15; i < POINT_COUNT; i++) board[i] = 2;
+  return { board, turn: 1, counts: { 1: 15, 2: 15 } };
 }
 
 export function rowOf(point) {
@@ -71,7 +71,6 @@ export function getLegalMoves(state, player = state.turn) {
 export function applyMove(state, move) {
   const board = [...state.board];
   board[move.from] = 0;
-  board[move.to] = board[move.to] === 0 ? state.turn : board[move.to];
   board[move.to] = state.turn;
   let capturedCount = 0;
   if (move.captured != null) {
