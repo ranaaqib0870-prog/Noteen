@@ -355,3 +355,32 @@ button { font: inherit; }
   stroke-width: .35;
   opacity: .9;
 }
+
+
+/* Main screen: choose between the two separate NO TEEN game modes. */
+.game-choice-art {
+  grid-template-columns: repeat(4, 1fr);
+  grid-template-rows: 1fr;
+  width: 190px;
+  height: 78px;
+  transform: perspective(300px) rotateX(3deg);
+}
+.game-choice-art span { width: 24px; height: 24px; }
+.game-choice-subtitle {
+  color: #aab6cc;
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+.game-choice-list { margin-top: 20px; }
+.game-choice-card {
+  min-height: 94px !important;
+  border-color: rgba(226,193,123,.28) !important;
+  background: linear-gradient(135deg, rgba(28,51,88,.98), rgba(9,25,51,.98)) !important;
+}
+.game-choice-card:first-child .mode-icon {
+  background: linear-gradient(145deg, #f1d58e, #a87a35);
+}
+.game-choice-card .chess-choice-icon {
+  font-size: 29px;
+  background: linear-gradient(145deg, #dbe7f7, #7187a8);
+}
