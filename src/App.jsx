@@ -41,7 +41,7 @@ function appSound(enabled, type) {
 }
 
 function App() {
-  const [screen, setScreen] = useState("modes");
+  const [screen, setScreen] = useState("games");
   const [mode, setMode] = useState("local");
   const [difficulty, setDifficulty] = useState("medium");
   const [state, setState] = useState(() => createInitialState());
@@ -211,6 +211,38 @@ function App() {
     setDestinations([]);
   };
 
+  if (screen === "games") {
+    return (
+      <main className="app-shell menu-screen">
+        <header className="topbar">
+          <div className="brand-mark">NT</div>
+          <div><h1>NO TEEN Games</h1><p>نو ترین گیمز</p></div>
+          <button className="icon-button" onClick={() => setSound((v) => !v)} aria-label="Toggle sound">{sound ? icons.sound : icons.mute}</button>
+        </header>
+        <section className="mode-hero">
+          <div className="hero-board game-choice-art" aria-hidden="true">
+            <span className="gold-piece" /><span className="navy-piece" /><span className="gold-piece" /><span className="navy-piece" />
+          </div>
+          <p className="eyebrow">CHOOSE YOUR GAME</p>
+          <h2>Select a Game</h2>
+          <p className="game-choice-subtitle">دو گیمز میں سے ایک منتخب کریں</p>
+        </section>
+        <section className="mode-list game-choice-list">
+          <button className="game-choice-card" onClick={() => setScreen("no-teen")}>
+            <span className="mode-icon">NT</span>
+            <span><strong>NO TEEN — نو ترین</strong><small>Classic Nine Men's Morris</small></span>
+            <span className="chevron">›</span>
+          </button>
+          <button className="game-choice-card" onClick={() => setScreen("modes")}>
+            <span className="mode-icon chess-choice-icon">♟</span>
+            <span><strong>Little Chess — لٹل شطرنج</strong><small>Play with a friend or computer</small></span>
+            <span className="chevron">›</span>
+          </button>
+        </section>
+      </main>
+    );
+  }
+
   if (screen === "modes") {
     return (
       <main className="app-shell menu-screen">
@@ -246,11 +278,6 @@ function App() {
             <span><strong>Play vs Computer</strong><small>Easy, Medium or Hard</small></span>
             <span className="chevron">›</span>
           </button>
-          <button onClick={() => setScreen("no-teen")}>
-            <span className="mode-icon">NT</span>
-            <span><strong>NO TEEN — نو ترین</strong><small>Classic Nine Men's Morris game</small></span>
-            <span className="chevron">›</span>
-          </button>
           <button onClick={() => setScreen("rules")}>
             <span className="mode-icon">؟</span>
             <span><strong>Rules & Help</strong><small>English & Urdu</small></span>
@@ -265,7 +292,7 @@ function App() {
     return (
       <main className="app-shell game-screen">
         <header className="topbar game-topbar">
-          <button className="icon-button" onClick={() => setScreen("modes")} aria-label="Back">{icons.back}</button>
+          <button className="icon-button" onClick={() => setScreen("games")} aria-label="Back">{icons.back}</button>
           <div className="game-title"><h1>NO TEEN</h1><p>نو ترین</p></div>
           <span />
         </header>
@@ -312,7 +339,7 @@ function App() {
   return (
     <main className="app-shell game-screen">
       <header className="topbar game-topbar">
-        <button className="icon-button" onClick={() => setScreen("modes")} aria-label="Home">{icons.back}</button>
+        <button className="icon-button" onClick={() => setScreen("games")} aria-label="Home">{icons.back}</button>
         <div className="game-title"><h1>Little Chess</h1><p>لٹل شطرنج</p></div>
         <button className="icon-button" onClick={() => setSound((v) => !v)} aria-label="Toggle sound">
           {sound ? icons.sound : icons.mute}
