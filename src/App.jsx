@@ -44,9 +44,7 @@ function App() {
   const initialParams = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : new URLSearchParams();
   const pendingGameReturn = (() => {
     try {
-      const value = window.sessionStorage.getItem("no-teen-game-auth-return");
-      if (value) window.sessionStorage.removeItem("no-teen-game-auth-return");
-      return value;
+      return window.sessionStorage.getItem("no-teen-game-auth-return");
     } catch {
       return null;
     }
@@ -58,6 +56,11 @@ function App() {
   const [googleUser, setGoogleUser] = useState(null);
   const [noTeenMode, setNoTeenMode] = useState(noTeenOnlineReturn ? "online" : "cpu");
   const [sharedAuthReady, setSharedAuthReady] = useState(false);
+  useEffect(() => {
+    if (!pendingGameReturn) return;
+    try { window.sessionStorage.removeItem("no-teen-game-auth-return"); } catch {}
+  }, [pendingGameReturn]);
+
   const [difficulty, setDifficulty] = useState("medium");
   const [state, setState] = useState(() => createInitialState());
   const [history, setHistory] = useState([]);
