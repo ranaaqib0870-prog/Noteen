@@ -48,7 +48,18 @@ function App() {
   const [language, setLanguage] = useState("en");
   const [capturingPiece, setCapturingPiece] = useState(null);
   const [thinking, setThinking] = useState(false);
+  const [captureFlash, setCaptureFlash] = useState([]);
+  const captureTimer = useRef(null);
   const aiTimer = useRef(null);
+
+  const showCapturedPieces = (move, currentState) => {
+    const points = move.captures || (move.captured != null ? [move.captured] : []);
+    if (!points.length) return;
+    const opponent = currentState.turn === 1 ? 2 : 1;
+    setCaptureFlash(points.map((point) => ({ point, player: opponent })));
+    clearTimeout(captureTimer.current);
+    captureTimer.current = setTimeout(() => setCaptureFlash([]), 950);
+  };
 
   const winner = getWinner(state);
   const isAiTurn = mode === "ai" && state.turn === 2;
@@ -59,6 +70,8 @@ function App() {
     setSelected(null);
     setDestinations([]);
     setCapturingPiece(null);
+    setCaptureFlash([]);
+    clearTimeout(captureTimer.current);
     setThinking(false);
     setMode(nextMode);
   };
@@ -115,6 +128,7 @@ function App() {
         return;
       }
       setHistory((h) => [...h, state]);
+      showCapturedPieces(move, state);
       const next = applyCompleteTurn(state, move);
       setState(next);
       setThinking(false);
@@ -140,6 +154,7 @@ function App() {
       const move = availableMoves.find((candidate) => candidate.to === point);
       if (move) {
         setHistory((h) => [...h, state]);
+        showCapturedPieces(move, state);
         const next = applyCompleteTurn(state, move);
         setState(next);
         setSelected(null);
@@ -164,6 +179,7 @@ function App() {
     const move = getCompleteTurnOptions(state, state.turn).find((candidate) => candidate.from === from && candidate.to === to);
     if (!move) return;
     setHistory((h) => [...h, state]);
+    showCapturedPieces(move, state);
     const next = applyCompleteTurn(state, move);
     setState(next);
     setSelected(null);
@@ -317,6 +333,7 @@ function App() {
         selected={selected}
         destinations={destinations}
         capturingPiece={capturingPiece}
+        captureFlash={captureFlash}
         onPoint={handlePoint}
         onSwipe={handleSwipe}
       />
@@ -342,7 +359,7 @@ function App() {
   );
 }
 
-function Board({ state, selected, destinations, capturingPiece, onPoint, onSwipe }) {
+function Board({ state, selected, destinations, capturingPiece, captureFlash, onPoint, onSwipe }) {
   const dragFrom = useRef(null);
   const boardPadding = 8;
   const width = 100;
@@ -439,6 +456,10 @@ function Board({ state, selected, destinations, capturingPiece, onPoint, onSwipe
               {piece === 0 && canMove && <span className="move-dot" />}
             </button>
           );
+        })}
+        {captureFlash.map(({ point, player }) => {
+          const pos = xy(point);
+          return <span key={point} className={`captured-piece player-${player}`} style={{ left: `${pos.x}%`, top: `${pos.y}%` }} aria-label={`Player ${player} piece captured`}><i /><b>×</b></span>;
         })}
         {movingPiece && (
           <span
