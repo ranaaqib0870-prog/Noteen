@@ -91,6 +91,8 @@ function App() {
   const savedAudioSettings = (() => { try { return JSON.parse(localStorage.getItem("game-audio-settings") || "null"); } catch { return null; } })();
   const [sharedAuthReady, setSharedAuthReady] = useState(false);
   const [appUpdating, setAppUpdating] = useState(false);
+  // A fresh iframe URL on every app load prevents legacy game HTML from staying cached.
+  const [iframeBuildId] = useState(() => Date.now().toString(36));
   const handleAppUpdate = async () => {
     if (appUpdating) return;
     setAppUpdating(true);
@@ -1052,7 +1054,7 @@ function App() {
           </div>
         </header>
         {sharedAuthReady ? (
-          <iframe key={`${noTeenMode}-20261211b`} title="NO TEEN classic game" src={`/no-teen.html?mode=${noTeenMode}&build=20261211b${guestMode ? "&guest=1" : ""}`} style={{width:"100%",height:"calc(100dvh - 88px)",border:0,borderRadius:16,background:"#101a19"}} />
+          <iframe key={`${noTeenMode}-${iframeBuildId}`} title="NO TEEN classic game" src={`/no-teen.html?mode=${noTeenMode}&build=${iframeBuildId}${guestMode ? "&guest=1" : ""}`} style={{width:"100%",height:"calc(100dvh - 88px)",border:0,borderRadius:16,background:"#101a19"}} />
         ) : (
           <div style={{padding:20,color:"#f4ead5",textAlign:"center"}}>Checking shared sign-in…</div>
         )}
