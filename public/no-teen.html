@@ -16,6 +16,8 @@ svg{display:block;width:100%;max-width:430px;min-width:0;margin:auto;touch-actio
 .pieceW{fill:#f5ecd9;stroke:#aa9676;stroke-width:3}.pieceB{fill:#172b4d;stroke:#d8b875;stroke-width:3}
 .hint{fill:#7aa6a0;stroke:#e8f1df;stroke-width:3;stroke-dasharray:3 3}
 .move-effect{pointer-events:none;filter:drop-shadow(0 2px 4px #51351e88)}
+.move-trace{stroke:#f4c65e;stroke-width:5;stroke-linecap:round;stroke-dasharray:7 5;opacity:.9;pointer-events:none;filter:drop-shadow(0 1px 3px #24180f)}
+.move-origin{fill:#f4c65e;stroke:#fff3df;stroke-width:2;opacity:.95;pointer-events:none}
 .capture-effect{pointer-events:none;animation:nt-capture-pop .95s ease-out forwards}
 .capture-mark{font-size:43px;font-weight:900;fill:#d94335;stroke:#fff3df;stroke-width:1.2;paint-order:stroke;pointer-events:none}
 .capture-sparkle{font-size:30px;fill:#c58d22;pointer-events:none;animation:nt-spark-pop .9s ease-out forwards}
@@ -332,9 +334,10 @@ function showCaptureEffect(index,player){
  effectTimers.push(timer);
 }
 function showMoveEffect(from,to,player){
- moveEffect={from,to,player,id:Date.now()};
+ if(from==null||to==null)return;
+ const id=Date.now()+Math.random();moveEffect={from,to,player,id};
  draw();
- setTimeout(()=>{if(moveEffect?.id){moveEffect=null;draw();}},330);
+ setTimeout(()=>{if(moveEffect?.id===id){moveEffect=null;draw();}},700);
 }
 function setup(){board=Array(24).fill(null);turn='W';placed={W:0,B:0};selected=null;removeMode=false;over=false;history=[];draw();say('سفید کی باری ہے۔ کسی خالی نقطے کو دبائیں اور پہلا مہرہ رکھیں۔');}
 function say(t){status.textContent=t}
@@ -382,15 +385,19 @@ function draw(){
  });
  if(moveEffect){
   const [fx,fy]=coords[moveEffect.from], [tx,ty]=coords[moveEffect.to];
+  const trace=document.createElementNS('http://www.w3.org/2000/svg','line');
+  trace.setAttribute('x1',fx);trace.setAttribute('y1',fy);trace.setAttribute('x2',tx);trace.setAttribute('y2',ty);trace.setAttribute('class','move-trace');points.appendChild(trace);
+  const origin=document.createElementNS('http://www.w3.org/2000/svg','circle');
+  origin.setAttribute('cx',fx);origin.setAttribute('cy',fy);origin.setAttribute('r',11);origin.setAttribute('class','move-origin');points.appendChild(origin);
   const moving=document.createElementNS('http://www.w3.org/2000/svg','circle');
   moving.setAttribute('cx',fx);moving.setAttribute('cy',fy);moving.setAttribute('r',22);
   moving.setAttribute('class',moveEffect.player==='W'?'pieceW move-effect':'pieceB move-effect');
   points.appendChild(moving);
   const dx=tx-fx,dy=ty-fy;
   const animX=document.createElementNS('http://www.w3.org/2000/svg','animate');
-  animX.setAttribute('attributeName','cx');animX.setAttribute('from',fx);animX.setAttribute('to',tx);animX.setAttribute('dur','.26s');animX.setAttribute('fill','freeze');
+  animX.setAttribute('attributeName','cx');animX.setAttribute('from',fx);animX.setAttribute('to',tx);animX.setAttribute('dur','.55s');animX.setAttribute('fill','freeze');
   const animY=document.createElementNS('http://www.w3.org/2000/svg','animate');
-  animY.setAttribute('attributeName','cy');animY.setAttribute('from',fy);animY.setAttribute('to',ty);animY.setAttribute('dur','.26s');animY.setAttribute('fill','freeze');
+  animY.setAttribute('attributeName','cy');animY.setAttribute('from',fy);animY.setAttribute('to',ty);animY.setAttribute('dur','.55s');animY.setAttribute('fill','freeze');
   moving.appendChild(animX);moving.appendChild(animY);
  }
  captureEffects.forEach(effect=>{
@@ -418,7 +425,7 @@ function tap(i){if(over||(mode.value==='cpu'&&turn==='B')||(mode.value==='online
 function finishTurn(){selected=null;let prev=turn;turn=other(turn);if(placed.W===9&&placed.B===9){if(count(turn)<3||!hasMove(turn)){over=true;say(`${prev==='W'?'سفید':'کالا'} جیت گیا! نیا کھیل دبائیں۔`);draw();if(mode.value==='online')syncOnlineMove('finish');return;}}
  draw();say(mode.value==='online'?(turn===onlinePlayer()?'آپ کی باری ہے۔':'مخالف کھلاڑی کی باری ہے۔'):`${turn==='W'?'سفید':'کالے'} کی باری ہے۔ ${placed[turn]<9?'خالی جگہ پر مہرہ رکھیں۔':'اپنا مہرہ منتخب کرکے چلائیں۔'}`);
  if(mode.value==='online')syncOnlineMove('turn');
- if(mode.value==='cpu'&&turn==='B'&&!over)setTimeout(cpu,450);
+ if(mode.value==='cpu'&&turn==='B'&&!over)setTimeout(cpu,1100);
 }
 function hasMove(c){if(count(c)<=3)return board.includes(null);return board.some((v,i)=>v===c&&adj[i].some(n=>board[n]===null))}
 function cpu(){
@@ -432,6 +439,7 @@ function cpu(){
  if(!chosen)chosen=moves.find(m=>{board[m.to]='W';let yes=inMill(m.to,'W');board[m.to]=null;return yes;});
  if(!chosen)chosen=moves[Math.floor(Math.random()*moves.length)];
  if(chosen.from!==null)board[chosen.from]=null;board[chosen.to]='B';placed.B=Math.max(placed.B,Math.min(9,placed.B+ (chosen.from===null?1:0)));
+ if(chosen.from!==null)showMoveEffect(chosen.from,chosen.to,'B');
  if(inMill(chosen.to,'B')){let rem=canRemove('W');if(rem.length){const captured=rem[0];board[captured]=null;showCaptureEffect(captured,'W');}}
  finishTurn();
 }
