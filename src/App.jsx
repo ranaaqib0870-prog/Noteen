@@ -69,10 +69,10 @@ function App() {
   })();
   const requestedGame = initialParams.get("game");
   const requestedMode = initialParams.get("mode");
-  const isLittleChessMode = requestedGame === "little-chess" && ["local", "ai", "online"].includes(requestedMode);
-  const isNoTeenMode = requestedGame === "no-teen" && ["local", "cpu", "online"].includes(requestedMode);
-  const onlineReturn = initialParams.get("online") === "1" || (requestedGame === "little-chess" && requestedMode === "online") || pendingGameReturn === "little-chess-online";
-  const noTeenOnlineReturn = (requestedGame === "no-teen" && requestedMode === "online") || pendingGameReturn === "no-teen-online";
+  const isLittleChessMode = requestedGame === "little-chess" && ["local", "ai"].includes(requestedMode);
+  const isNoTeenMode = requestedGame === "no-teen" && ["local", "cpu"].includes(requestedMode);
+  const onlineReturn = false;
+  const noTeenOnlineReturn = false;
   const initialScreen = noTeenOnlineReturn ? "no-teen-game"
     : onlineReturn ? "game"
     : pendingNoTeenSignupReturn === "1" ? "games"
@@ -81,13 +81,13 @@ function App() {
     : requestedGame === "no-teen" ? "no-teen-modes"
     : requestedGame === "little-chess" ? "modes" : "welcome";
   const [screen, setScreen] = useState(initialScreen);
-  const [mode, setMode] = useState(onlineReturn ? "online" : isLittleChessMode ? requestedMode : "local");
+  const [mode, setMode] = useState(isLittleChessMode ? requestedMode : "local");
   const [googleUser, setGoogleUser] = useState(null);
   const [guestMode, setGuestMode] = useState(() => { try { return window.sessionStorage.getItem("no-teen-guest-mode") === "1"; } catch { return false; } });
   const [onlineListOpen, setOnlineListOpen] = useState(true);
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState("");
-  const [noTeenMode, setNoTeenMode] = useState(noTeenOnlineReturn ? "online" : isNoTeenMode ? requestedMode : "cpu");
+  const [noTeenMode, setNoTeenMode] = useState(isNoTeenMode ? requestedMode : "cpu");
   const savedAudioSettings = (() => { try { return JSON.parse(localStorage.getItem("game-audio-settings") || "null"); } catch { return null; } })();
   const [sharedAuthReady, setSharedAuthReady] = useState(false);
   const [appUpdating, setAppUpdating] = useState(false);
@@ -952,11 +952,6 @@ function App() {
             <span><strong>Play vs Computer</strong><small>Easy, Medium or Hard</small></span>
             <span className="chevron">›</span>
           </button>
-          {!guestMode && <button onClick={() => startGame("online")}>
-            <span className="mode-icon">↗</span>
-            <span><strong>Play Online</strong><small>Play with a friend using a room code</small></span>
-            <span className="chevron">›</span>
-          </button>}
           <button onClick={() => setScreen("rules")}>
             <span className="mode-icon">؟</span>
             <span><strong>Rules & Help</strong><small>English & Urdu</small></span>
@@ -1019,11 +1014,6 @@ function App() {
             <span><strong>Two Players</strong><small>Play on the same device</small></span>
             <span className="chevron">›</span>
           </button>
-          {!guestMode && <button onClick={() => { if (!googleUser) { try { window.sessionStorage.setItem("no-teen-pending-online", "no-teen"); } catch {} setScreen("auth"); return; } setNoTeenMode("online"); setScreen("no-teen-game"); }}>
-            <span className="mode-icon">↗</span>
-            <span><strong>Play Online</strong><small>Find online players and invite friends</small></span>
-            <span className="chevron">›</span>
-          </button>}
         </section>
       </main>
     );
