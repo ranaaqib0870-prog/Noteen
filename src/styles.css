@@ -161,13 +161,6 @@ button { font: inherit; }
     inset 0 0 0 3px #f8ebd3,
     inset 0 0 20px rgba(92,61,32,.18);
 }
-.board-lines { position: absolute; inset: 0; width: 100%; height: 100%; }
-.board-lines line {
-  stroke: #806747;
-  stroke-width: .48;
-  stroke-linecap: round;
-  opacity: .42;
-}
 
 .board-point {
   position: absolute; width: clamp(38px, 13.2%, 58px); aspect-ratio: 1;
@@ -189,6 +182,24 @@ button { font: inherit; }
 }
 .board-point.has-piece::after,
 .board-point.valid-move::after { display: none; }
+.moving-piece {
+  position: absolute;
+  width: clamp(31px, 10.8%, 47px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  z-index: 5;
+  transform: translate(-50%, -50%);
+  transition: left .28s cubic-bezier(.2,.75,.25,1), top .28s cubic-bezier(.2,.75,.25,1);
+  box-shadow: 0 5px 8px rgba(49,27,10,.55), inset 0 0 0 2px rgba(255,255,255,.18);
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.moving-piece i {
+  width: 58%; height: 58%; border-radius: 50%;
+  border: 2px solid rgba(255,255,255,.18);
+  box-shadow: inset 0 2px 4px rgba(255,255,255,.2);
+}
 .piece {
   width: 82%; height: 82%; border-radius: 50%;
   display: grid; place-items: center;
