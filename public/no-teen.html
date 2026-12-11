@@ -97,8 +97,7 @@ function updateOnlineAuthUI(){
  const signedIn=!!onlineUser;
  document.body.classList.toggle('online-auth-pending',mode.value==='online'&&!signedIn);
  document.getElementById('googleLoginArea').style.display=signedIn?'none':'block';
- document.getElementById('roomControls').style.display=signedIn?'block':'none';
- if(signedIn)onlineMessage('Google اکاؤنٹ منسلک ہے۔ اب روم بنائیں یا کوڈ سے جوائن کریں۔');
+ document.getElementById('roomControls').style.display=signedIn?'block':'none'; if(signedIn)onlineMessage('Google اکاؤنٹ منسلک ہے۔ اب روم بنائیں یا کوڈ سے جوائن کریں۔');
 }
 async function initializeOnlineAuth(){
  await ensureSupabase();
@@ -125,7 +124,7 @@ async function signInWithGoogle(){
   const {data,error}=await supabase.auth.signInWithOAuth({
    provider:'google',
    options:{
-    redirectTo:location.origin+'/?game=no-teen&mode=online',
+    redirectTo:'https://little-chess-no-teen.vercel.app/?game=no-teen&mode=online',
     skipBrowserRedirect:true
    }
   });
@@ -197,8 +196,7 @@ async function syncOnlineMove(moveLabel){
   const payload={board:[...board],placed:{...placed},remove:!!removeMode,over:!!over};
   const {data,error}=await supabase.rpc('submit_game_move',{p_room_id:onlineRoom.id,p_move:{action:moveLabel||'move',board:payload.board},p_board_state:payload,p_next_turn:nextTurn});
   if(error)throw error;
-  onlineRoom=data;
-  if(over){await supabase.rpc('finish_game_room',{p_room_id:onlineRoom.id,p_winner_id:onlineUser.id});}
+  onlineRoom=data;  if(over){await supabase.rpc('finish_game_room',{p_room_id:onlineRoom.id,p_winner_id:onlineUser.id});}
  }catch(e){say('چال محفوظ نہیں ہوئی: '+(e.message||'دوبارہ کوشش کریں۔'));}
  finally{sendingMove=false;}
 }
