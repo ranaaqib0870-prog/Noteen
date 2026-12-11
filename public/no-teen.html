@@ -186,7 +186,7 @@ async function initializeOnlineAuth(){
   history.replaceState(history.state,'',location.pathname+location.search);
  }
  onlineUser=data.session?.user?.app_metadata?.provider==='google'?data.session.user:null;
- updateOnlineAuthUI();if(onlineUser){await startOnlinePresence();startInviteListener();await autoMatchOnlineRoom();}
+ updateOnlineAuthUI();if(onlineUser){await startOnlinePresence();startInviteListener();await prepareOnlineRoom();}
  if(!authSubscription){
   const {data:listener}=supabase.auth.onAuthStateChange((_event,session)=>{
    onlineUser=session?.user?.app_metadata?.provider==='google'?session.user:null;
@@ -284,7 +284,20 @@ async function sendGameInvite(target){
   onlineMessage(target.username+' کو کھیلنے کی دعوت بھیج دی گئی ہے۔');
  }catch(e){onlineMessage('دعوت نہیں بھیجی جا سکی: '+(e.message||'دوبارہ کوشش کریں۔'));}
 }
-async function autoMatchOnlineRoom(){
+async function prepareOnlineRoom(){
+ if(!onlineUser||mode.value!=='online')return;
+ try{
+  await startOnlinePresence();
+  onlineMessage('آپ کا آن لائن روم تیار کیا جا رہا ہے…');
+  const {data,error}=await supabase.rpc('create_or_reuse_no_teen_room');
+  if(error)throw error;
+  onlineRoom=data;setup();mode.value='online';onlineRoom=data;updateRoomPlayerNames();
+  await watchRoom(data);applyRoomSnapshot(data);
+  if(data.status==='playing')onlineMessage('آپ کا پچھلا آن لائن میچ دوبارہ کھول دیا گیا ہے۔');
+  else onlineMessage('آپ کا روم خودکار طور پر تیار ہے۔ اب آن لائن کھلاڑیوں کو دعوت دیں یا مخالف تلاش کریں۔');
+ }catch(e){onlineMessage('روم تیار نہیں ہو سکا: '+(e.message||'دوبارہ کوشش کریں۔'));}
+}
+async function findOpponentOnlineRoom(){
  if(!onlineUser||mode.value!=='online')return;
  try{
   await startOnlinePresence();
@@ -294,7 +307,7 @@ async function autoMatchOnlineRoom(){
   onlineRoom=data;setup();mode.value='online';onlineRoom=data;updateRoomPlayerNames();
   await watchRoom(data);applyRoomSnapshot(data);
   if(data.status==='playing')onlineMessage('مخالف مل گیا! کھیل شروع کریں۔');
-  else onlineMessage('آپ کے لیے روم خودکار طور پر بنا دیا گیا ہے۔ آن لائن کھلاڑی یا دوست کے شامل ہونے کا انتظار ہے۔');
+  else onlineMessage('ابھی کوئی دوسرا انتظار کرتا کھلاڑی نہیں ملا۔ آپ کا روم کھلا ہے؛ کسی آن لائن کھلاڑی کو دعوت دیں۔');
  }catch(e){onlineMessage('آن لائن میچ نہیں مل سکا: '+(e.message||'دوبارہ کوشش کریں۔'));}
 }
 async function createOnlineRoom(){
@@ -589,7 +602,7 @@ function cpu(){
 document.getElementById('new').addEventListener('click',setup);
 document.getElementById('undo').addEventListener('click',restore);
 mode.addEventListener('change',()=>{setup();onlinePanel.style.display=mode.value==='online'?'block':'none';document.body.classList.toggle('online-auth-pending',mode.value==='online'&&!onlineUser);if(mode.value==='online'){say('آن لائن کھیل کے لیے Google سے لاگ اِن کریں۔');initializeOnlineAuth().catch(e=>onlineMessage(e.message||'لاگ اِن چیک نہیں ہو سکا۔'));}else{onlineRoom=null;stopRoomChannel();}});
-document.getElementById('findOpponent').addEventListener('click',autoMatchOnlineRoom);
+document.getElementById('findOpponent').addEventListener('click',findOpponentOnlineRoom);
 document.getElementById('joinRoom').addEventListener('click',joinOnlineRoom);
 setup();
 if(mode.value==='online'){
