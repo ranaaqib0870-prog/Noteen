@@ -719,10 +719,22 @@ function App() {
   if (screen === "no-teen-game") {
     return (
       <main className={`app-shell game-screen ${mode === "online" && googleUser ? "online-expanded" : ""}`}>
+        {settingsOpen && <div className="settings-backdrop" onClick={() => setSettingsOpen(false)}>
+          <section className="settings-panel" role="dialog" aria-modal="true" aria-label="Sound settings" onClick={(e) => e.stopPropagation()}>
+            <div className="settings-heading"><h2>⚙ Settings</h2><button className="settings-close" onClick={() => setSettingsOpen(false)}>×</button></div>
+            <label className="setting-row"><span><strong>Background Music</strong><small>Soft continuous game melody</small></span><input type="checkbox" checked={musicOn} onChange={(e) => setMusicOn(e.target.checked)} /></label>
+            <label className="setting-row"><span><strong>Sound Effects</strong><small>Moves, captures and game events</small></span><input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} /></label>
+            <label className="setting-row"><span><strong>Touch Sounds</strong><small>Button taps and typing-style clicks</small></span><input type="checkbox" checked={touchOn} onChange={(e) => setTouchOn(e.target.checked)} /></label>
+            <label className="setting-track"><span><strong>Music Style</strong><small>Choose your background melody</small></span><select value={musicStyle} onChange={(e) => setMusicStyle(e.target.value)}><option value="piano">Soft Piano</option><option value="ambient">Calm Ambient</option><option value="classic">Classic Melody</option></select></label>
+          </section>
+        </div>}
         <header className="topbar game-topbar">
           <button className="icon-button" onClick={() => setScreen("no-teen-modes")} aria-label="Back">{icons.back}</button>
           <div className="game-title"><h1>NO TEEN</h1><p>نو ترین</p></div>
-          <button className="icon-button" onClick={() => setScreen("games")} aria-label="Home">⌂</button>
+          <div style={{display:"flex",alignItems:"center",gap:8}}>
+            <button className="icon-button settings-gear" onClick={() => setSettingsOpen(true)} aria-label="Settings">⚙</button>
+            <button className="icon-button" onClick={() => setScreen("games")} aria-label="Home">⌂</button>
+          </div>
         </header>
         {sharedAuthReady ? (
           <iframe key={noTeenMode} title="NO TEEN classic game" src={`/no-teen.html?mode=${noTeenMode}`} style={{width:"100%",height:"calc(100dvh - 88px)",border:0,borderRadius:16,background:"#101a19"}} />
