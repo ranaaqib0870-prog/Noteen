@@ -407,3 +407,25 @@ button { font: inherit; }
 .game-board-icon i{z-index:1;width:7px;height:7px;align-self:center;justify-self:center;border-radius:50%;background:#f1d58e;border:1px solid #fff0c6;box-shadow:0 0 5px rgba(241,213,142,.55)}
 .game-choice-card{display:flex;align-items:center;gap:14px;text-align:left}
 .game-choice-card>span:nth-child(2){flex:1;min-width:0}
+
+
+/* Keep every screen fixed to the mobile viewport; prevent horizontal page drift. */
+html, body, #root {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+  overscroll-behavior-x: none;
+}
+.app-shell {
+  width: 100%;
+  max-width: 560px;
+  min-width: 0;
+  overflow-x: clip;
+}
+.game-screen iframe {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
