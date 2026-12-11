@@ -6,7 +6,8 @@ import {
   getCompleteTurnOptions,
   applyCompleteTurn,
   getWinner,
-  chooseAiMove
+  chooseAiMove,
+  getCapturesForPiece
 } from "./little-chess/littleChess.js";
 
 const icons = {
@@ -79,6 +80,7 @@ function App() {
   const [state, setState] = useState(() => createInitialState());
   const [history, setHistory] = useState([]);
   const [selected, setSelected] = useState(null);
+  const [pendingCapture, setPendingCapture] = useState(null);
   const [destinations, setDestinations] = useState([]);
   const [sound, setSound] = useState(true);
   const [musicOn, setMusicOn] = useState(true);
@@ -119,6 +121,7 @@ function App() {
     setState(createInitialState());
     setHistory([]);
     setSelected(null);
+    setPendingCapture(null);
     setDestinations([]);
     setCapturingPiece(null);
     setCaptureFlash([]);
@@ -440,38 +443,87 @@ function App() {
   }, [state, isAiTurn, screen, difficulty, winner, sound]);
 
   const availableMoves = useMemo(() => {
-    if (selected == null) return [];
+    if (selected == null || pendingCapture) return [];
     return getCompleteTurnOptions(state, state.turn).filter((move) => move.from === selected);
-  }, [state, selected]);
+  }, [state, selected, pendingCapture]);
+
+  const captureBoardState = (board) => ({ ...state, board, turn: state.turn });
+  const finishHumanTurn = (move, originalState = state) => {
+    if (mode === "online") { commitOnlineMove(move); setPendingCapture(null); return; }
+    setHistory((h) => [...h, originalState]);
+    showCapturedPieces(move, originalState);
+    setLastMove({ ...move, player: originalState.turn, animationId: Date.now() });
+    const next = applyCompleteTurn(originalState, move);
+    setState(next);
+    setPendingCapture(null);
+    setSelected(null);
+    setDestinations([]);
+    setCapturingPiece(null);
+    appSound(sound, isCaptureMove(move) ? "capture" : "move");
+    if (getWinner(next)) appSound(sound, "win");
+  };
+
+  const performCaptureStep = (from, to, original = null) => {
+    const sourceState = original?.originalState || state;
+    const boardNow = original?.board || sourceState.board;
+    const step = getCapturesForPiece({ ...sourceState, board: boardNow }, from).find((candidate) => candidate.to === to);
+    if (!step) return false;
+    const nextBoard = [...boardNow];
+    nextBoard[from] = 0;
+    nextBoard[step.captured] = 0;
+    nextBoard[to] = sourceState.turn;
+    const path = [...(original?.path || []), to];
+    const captures = [...(original?.captures || []), step.captured];
+    const continuation = getCapturesForPiece({ ...sourceState, board: nextBoard }, to);
+    const move = { from: original?.from ?? from, to, captured: captures[0], captures, path, piecesCaptured: captures.length };
+    if (continuation.length) {
+      const nextPending = { originalState: sourceState, board: nextBoard, from: move.from, current: to, path, captures };
+      setPendingCapture(nextPending);
+      setSelected(to);
+      setCapturingPiece(to);
+      setDestinations(continuation.map((candidate) => candidate.to));
+      appSound(sound, "capture");
+      return true;
+    }
+    finishHumanTurn(move, sourceState);
+    return true;
+  };
 
   useEffect(() => {
-    setDestinations(availableMoves.filter((move) => move.captured == null && !move.piecesCaptured).map((move) => move.to));
-  }, [availableMoves]);
+    if (pendingCapture) return;
+    if (selected == null) { setDestinations([]); return; }
+    const captureOptions = availableMoves.filter((move) => (move.captures?.length || move.piecesCaptured || 0) > 0);
+    if (captureOptions.length) {
+      setDestinations([...new Set(captureOptions.map((move) => move.path?.[0] ?? move.to))]);
+    } else {
+      setDestinations(availableMoves.map((move) => move.to));
+    }
+  }, [availableMoves, pendingCapture, selected]);
 
   const handlePoint = (point) => {
     if (winner || thinking || isAiTurn || (mode === "online" && !canPlayOnline)) return;
-    const piece = state.board[point];
+    const boardNow = pendingCapture?.board || state.board;
+    const piece = boardNow[point];
+    const activeFrom = pendingCapture?.current ?? selected;
 
-    if (selected != null) {
-      const move = availableMoves.find((candidate) => candidate.to === point);
-      if (move) {
-        if (mode === "online") { commitOnlineMove(move); return; }
-        setHistory((h) => [...h, state]);
-        showCapturedPieces(move, state);
-        setLastMove({ ...move, player: state.turn, animationId: Date.now() });
-        const next = applyCompleteTurn(state, move);
-        setState(next);
-        setSelected(null);
-        setDestinations([]);
-        appSound(sound, isCaptureMove(move) ? "capture" : "move");
-        if (getWinner(next)) appSound(sound, "win");
-        return;
-      }    }
+    if (activeFrom != null) {
+      if (pendingCapture) {
+        if (performCaptureStep(activeFrom, point, pendingCapture)) return;
+      } else {
+        const captureOption = availableMoves.find((candidate) =>
+          (candidate.captures?.length || candidate.piecesCaptured || 0) > 0 &&
+          (candidate.path?.[0] ?? candidate.to) === point
+        );
+        if (captureOption) { performCaptureStep(activeFrom, point); return; }
+        const move = availableMoves.find((candidate) => candidate.to === point && !isCaptureMove(candidate));
+        if (move) { finishHumanTurn(move); return; }
+      }
+    }
 
-    if (piece === state.turn) {
+    if (!pendingCapture && piece === state.turn) {
       setSelected(point);
       setCapturingPiece(point);
-    } else {
+    } else if (!pendingCapture) {
       setSelected(null);
       setCapturingPiece(null);
     }
@@ -479,19 +531,22 @@ function App() {
 
   const handleSwipe = (from, to) => {
     if (winner || thinking || isAiTurn || from === to || (mode === "online" && !canPlayOnline)) return;
-    const move = getCompleteTurnOptions(state, state.turn).find((candidate) => candidate.from === from && candidate.to === to);
-    if (!move) return;
-    if (mode === "online") { commitOnlineMove(move); return; }
-    setHistory((h) => [...h, state]);
-    showCapturedPieces(move, state);
-    setLastMove({ ...move, player: state.turn, animationId: Date.now() });
-    const next = applyCompleteTurn(state, move);
-    setState(next);
-    setSelected(null);
-    setDestinations([]);
-    setCapturingPiece(null);
-    appSound(sound, isCaptureMove(move) ? "capture" : "move");
-    if (getWinner(next)) appSound(sound, "win");
+    if (pendingCapture) {
+      if (from !== pendingCapture.current) return;
+      performCaptureStep(from, to, pendingCapture);
+      return;
+    }
+    if (selected !== from) {
+      if (state.board[from] === state.turn) { setSelected(from); setCapturingPiece(from); }
+      return;
+    }
+    const captureOption = availableMoves.find((candidate) =>
+      (candidate.captures?.length || candidate.piecesCaptured || 0) > 0 &&
+      (candidate.path?.[0] ?? candidate.to) === to
+    );
+    if (captureOption) { performCaptureStep(from, to); return; }
+    const move = availableMoves.find((candidate) => candidate.from === from && candidate.to === to && !isCaptureMove(candidate));
+    if (move) finishHumanTurn(move);
   };
 
   const undo = () => {
@@ -744,7 +799,7 @@ function App() {
       </section>
 
       <Board
-        state={state}
+        state={pendingCapture ? { ...state, board: pendingCapture.board } : state}
         selected={selected}
         destinations={destinations}
         capturingPiece={capturingPiece}
