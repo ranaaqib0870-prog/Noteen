@@ -53,6 +53,7 @@ function App() {
   const [capturingPiece, setCapturingPiece] = useState(null);
   const [thinking, setThinking] = useState(false);
   const [captureFlash, setCaptureFlash] = useState([]);
+  const [lastMove, setLastMove] = useState(null);
   const captureTimer = useRef(null);
   const aiTimer = useRef(null);
 
@@ -75,6 +76,7 @@ function App() {
     setDestinations([]);
     setCapturingPiece(null);
     setCaptureFlash([]);
+    setLastMove(null);
     clearTimeout(captureTimer.current);
     setThinking(false);
     setMode(nextMode);
@@ -136,6 +138,7 @@ function App() {
       }
       setHistory((h) => [...h, state]);
       showCapturedPieces(move, state);
+      setLastMove({ ...move, player: state.turn, animationId: Date.now() });
       const next = applyCompleteTurn(state, move);
       setState(next);
       setThinking(false);
@@ -162,6 +165,7 @@ function App() {
       if (move) {
         setHistory((h) => [...h, state]);
         showCapturedPieces(move, state);
+        setLastMove({ ...move, player: state.turn, animationId: Date.now() });
         const next = applyCompleteTurn(state, move);
         setState(next);
         setSelected(null);
@@ -187,6 +191,7 @@ function App() {
     if (!move) return;
     setHistory((h) => [...h, state]);
     showCapturedPieces(move, state);
+    setLastMove({ ...move, player: state.turn, animationId: Date.now() });
     const next = applyCompleteTurn(state, move);
     setState(next);
     setSelected(null);
@@ -200,6 +205,7 @@ function App() {
     if (!history.length) return;
     const previous = history[history.length - 1];
     setState(previous);
+    setLastMove(null);
     setHistory((h) => h.slice(0, -1));
     setSelected(null);
     setDestinations([]);
@@ -341,6 +347,7 @@ function App() {
         destinations={destinations}
         capturingPiece={capturingPiece}
         captureFlash={captureFlash}
+        lastMove={lastMove}
         onPoint={handlePoint}
         onSwipe={handleSwipe}
       />
@@ -366,15 +373,14 @@ function App() {
   );
 }
 
-function Board({ state, selected, destinations, capturingPiece, captureFlash, onPoint, onSwipe }) {
+function Board({ state, selected, destinations, capturingPiece, captureFlash, lastMove, onPoint, onSwipe }) {
   const dragFrom = useRef(null);
   const boardPadding = 8;
   const width = 100;
   const height = 100;
-  const previousBoard = useRef(state.board);
   const [movingPiece, setMovingPiece] = useState(null);
-  const animationFrame = useRef(null);
-  const animationTimer = useRef(null);
+  const [moveTrail, setMoveTrail] = useState([]);
+  const animationTimers = useRef([]);
 
   const xy = (point) => {
     const row = Math.floor(point / COLS);
@@ -386,26 +392,33 @@ function Board({ state, selected, destinations, capturingPiece, captureFlash, on
   };
 
   useEffect(() => {
-    const before = previousBoard.current;
-    const after = state.board;
-    let moved = null;
-    for (let player = 1; player <= 2 && !moved; player++) {
-      const from = before.findIndex((piece, index) => piece === player && after[index] === 0);
-      const to = after.findIndex((piece, index) => piece === player && before[index] === 0);
-      if (from >= 0 && to >= 0) moved = { player, from, to, x: xy(from).x, y: xy(from).y };
+    animationTimers.current.forEach((timer) => clearTimeout(timer));
+    animationTimers.current = [];
+    if (!lastMove) {
+      setMovingPiece(null);
+      setMoveTrail([]);
+      return;
     }
-    previousBoard.current = after;
-    if (!moved) return;
-    setMovingPiece(moved);
-    animationFrame.current = window.requestAnimationFrame(() => {
-      setMovingPiece((current) => current ? { ...current, x: xy(current.to).x, y: xy(current.to).y } : null);
+    const route = [lastMove.from, ...(lastMove.path || [lastMove.to])];
+    const points = route.map((point) => xy(point));
+    setMoveTrail(points);
+    setMovingPiece({ player: lastMove.player, x: points[0].x, y: points[0].y });
+
+    points.slice(1).forEach((point, index) => {
+      const timer = window.setTimeout(() => {
+        setMovingPiece({ player: lastMove.player, x: point.x, y: point.y });
+        if (index === points.length - 2) {
+          const finishTimer = window.setTimeout(() => {
+            setMovingPiece(null);
+            setMoveTrail([]);
+          }, 230);
+          animationTimers.current.push(finishTimer);
+        }
+      }, (index + 1) * 260);
+      animationTimers.current.push(timer);
     });
-    animationTimer.current = window.setTimeout(() => setMovingPiece(null), 310);
-    return () => {
-      if (animationFrame.current) window.cancelAnimationFrame(animationFrame.current);
-      if (animationTimer.current) window.clearTimeout(animationTimer.current);
-    };
-  }, [state.board]);
+    return () => animationTimers.current.forEach((timer) => clearTimeout(timer));
+  }, [lastMove?.animationId]);
 
   const pieceStyle = (player) => player === 1 ? {
     background: "radial-gradient(circle at 34% 25%, #ffffff 0 8%, #f5ecd9 30%, #ded0b6 62%, #aa9676 100%)",
@@ -464,6 +477,14 @@ function Board({ state, selected, destinations, capturingPiece, captureFlash, on
             </button>
           );
         })}
+        {moveTrail.length > 1 && (
+          <svg className="move-trail" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <polyline points={moveTrail.map((point) => `${point.x},${point.y}`).join(" ")} />
+            {moveTrail.slice(1).map((point, index) => (
+              <circle key={`trail-${index}`} cx={point.x} cy={point.y} r="1.45" />
+            ))}
+          </svg>
+        )}
         {captureFlash.map(({ point, player }) => {
           const pos = xy(point);
           return <span key={point} className={`captured-piece player-${player}`} style={{ left: `${pos.x}%`, top: `${pos.y}%` }} aria-label={`Player ${player} piece captured`}><i /><b>×</b></span>;
@@ -474,6 +495,7 @@ function Board({ state, selected, destinations, capturingPiece, captureFlash, on
             style={{
               left: `${movingPiece.x}%`,
               top: `${movingPiece.y}%`,
+              transition: "left 230ms ease-in-out, top 230ms ease-in-out",
               ...pieceStyle(movingPiece.player)
             }}
             aria-hidden="true"
