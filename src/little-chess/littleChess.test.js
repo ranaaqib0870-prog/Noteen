@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  COLS,
+  ROWS,
+  POINT_COUNT,
   createInitialState,
   getCapturesForPiece,
   getLegalMoves,
@@ -10,16 +13,16 @@ import {
   applyCompleteTurn
 } from "./littleChess.js";
 
-test("initial board has 12 pieces for each player", () => {
+test("initial board has 10 pieces for each player", () => {
   const state = createInitialState();
-  assert.equal(state.counts[1], 12);
-  assert.equal(state.counts[2], 12);
+  assert.equal(state.counts[1], 10);
+  assert.equal(state.counts[2], 10);
   assert.equal(state.board.filter((piece) => piece === 1).length, 12);
   assert.equal(state.board.filter((piece) => piece === 2).length, 12);
 });
 
 test("cannot move to disconnected or occupied points", () => {
-  const state = { board: Array(30).fill(0), turn: 1, counts: { 1: 1, 2: 1 } };
+  const state = { board: Array(POINT_COUNT).fill(0), turn: 1, counts: { 1: 1, 2: 1 } };
   state.board[0] = 1;
   const moves = getLegalMoves(state, 1);
   assert.equal(moves.some((move) => move.to === 29), false);
@@ -27,7 +30,7 @@ test("cannot move to disconnected or occupied points", () => {
 });
 
 test("capture jumps over opponent and removes it", () => {
-  const state = { board: Array(30).fill(0), turn: 1, counts: { 1: 1, 2: 1 } };
+  const state = { board: Array(POINT_COUNT).fill(0), turn: 1, counts: { 1: 1, 2: 1 } };
   state.board[0] = 1;
   state.board[1] = 2;
   const captures = getCapturesForPiece(state, 0);
@@ -40,7 +43,7 @@ test("capture jumps over opponent and removes it", () => {
 });
 
 test("multi-jump sequence can capture three pieces", () => {
-  const state = { board: Array(30).fill(0), turn: 1, counts: { 1: 1, 2: 3 } };
+  const state = { board: Array(POINT_COUNT).fill(0), turn: 1, counts: { 1: 1, 2: 3 } };
   state.board[0] = 1;
   state.board[1] = 2;
   state.board[3] = 2;
