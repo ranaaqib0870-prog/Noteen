@@ -17,7 +17,13 @@ svg{display:block;width:100%;max-width:430px;min-width:0;margin:auto;touch-actio
 .hint{fill:#7aa6a0;stroke:#e8f1df;stroke-width:3;stroke-dasharray:3 3}
 .status{padding:13px;border-radius:13px;background:#09172d;color:#f8e8c5;line-height:1.7;margin-bottom:12px;min-height:76px}
 .players{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.player{padding:10px;border-radius:12px;background:#1c3457;border:1px solid rgba(230,200,135,.25);text-align:center}.player.active{border:2px solid var(--gold);background:#29466d}.dot{display:inline-block;width:13px;height:13px;border-radius:50%;margin-left:6px;vertical-align:middle}.white{background:#f3e6c9}.black{background:#172b4d;border:1px solid #d8b875}
-button,select{font:inherit;border:0;border-radius:12px;padding:11px 13px;background:linear-gradient(135deg,#f1d58e,#bd9250);color:#1a211b;font-weight:800;cursor:pointer;min-height:44px}button.secondary{background:#20395d;color:var(--cream);border:1px solid rgba(230,200,135,.35)}button:disabled{opacity:.45;cursor:not-allowed}.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.rules{color:var(--muted);font-size:14px;line-height:1.8;border-top:1px solid rgba(230,200,135,.28);padding-top:12px}.rules b{color:var(--gold)}.tiny{text-align:center;color:#aab8cc;font-size:12px;margin-top:12px}
+button,select{font:inherit;border:0;border-radius:12px;padding:11px 13px;background:linear-gradient(135deg,#f1d58e,#bd9250);color:#1a211b;font-weight:800;cursor:pointer;min-height:44px}button.secondary{background:#20395d;color:var(--cream);border:1px solid rgba(230,200,135,.35)}button:disabled{opacity:.45;cursor:not-allowed}.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.rules{color:var(--muted);font-size:14px;line-height:1.8;border-top:1px solid rgba(230,200,135,.28);padding-top:12px}
+body.online-auth-pending .boardbox,body.online-auth-pending .status,body.online-auth-pending .players,body.online-auth-pending .actions,body.online-auth-pending .rules,body.online-auth-pending .tiny{display:none!important}
+body.online-auth-pending .layout{display:block}
+body.online-auth-pending .side{max-width:480px;margin:14px auto}
+body.online-auth-pending #onlinePanel{display:block!important}
+body.online-auth-pending #googleLoginArea{display:block!important}
+body.online-auth-pending #roomControls{display:none!important}.rules b{color:var(--gold)}.tiny{text-align:center;color:#aab8cc;font-size:12px;margin-top:12px}
 @media(max-width:700px){.layout{grid-template-columns:minmax(0,1fr)}.side{order:2}.boardbox{padding:8px}.wrap{padding:10px}}
 </style>
 </head>
@@ -88,6 +94,7 @@ async function ensureSupabase(){
 }
 function updateOnlineAuthUI(){
  const signedIn=!!onlineUser;
+ document.body.classList.toggle('online-auth-pending',mode.value==='online'&&!signedIn);
  document.getElementById('googleLoginArea').style.display=signedIn?'none':'block';
  document.getElementById('roomControls').style.display=signedIn?'block':'none';
  if(signedIn)onlineMessage('Google اکاؤنٹ منسلک ہے۔ اب روم بنائیں یا کوڈ سے جوائن کریں۔');
@@ -251,12 +258,13 @@ function cpu(){
 }
 document.getElementById('new').addEventListener('click',setup);
 document.getElementById('undo').addEventListener('click',restore);
-mode.addEventListener('change',()=>{setup();onlinePanel.style.display=mode.value==='online'?'block':'none';if(mode.value==='online'){say('آن لائن کھیل کے لیے Google سے لاگ اِن کریں۔');initializeOnlineAuth().catch(e=>onlineMessage(e.message||'لاگ اِن چیک نہیں ہو سکا۔'));}else{onlineRoom=null;stopRoomChannel();}});
+mode.addEventListener('change',()=>{setup();onlinePanel.style.display=mode.value==='online'?'block':'none';document.body.classList.toggle('online-auth-pending',mode.value==='online'&&!onlineUser);if(mode.value==='online'){say('آن لائن کھیل کے لیے Google سے لاگ اِن کریں۔');initializeOnlineAuth().catch(e=>onlineMessage(e.message||'لاگ اِن چیک نہیں ہو سکا۔'));}else{onlineRoom=null;stopRoomChannel();}});
 document.getElementById('googleLogin').addEventListener('click',signInWithGoogle);
 document.getElementById('createRoom').addEventListener('click',createOnlineRoom);
 document.getElementById('joinRoom').addEventListener('click',joinOnlineRoom);
 setup();
 if(mode.value==='online'){
+ document.body.classList.toggle('online-auth-pending',!onlineUser);
  say('آن لائن کھیل کے لیے Google سے لاگ اِن کریں۔');
  initializeOnlineAuth().catch(e=>onlineMessage(e.message||'لاگ اِن چیک نہیں ہو سکا۔'));
 }
