@@ -8,12 +8,12 @@
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#20385b,#09172d 68%);color:var(--cream);font-family:system-ui,"Noto Nastaliq Urdu",sans-serif;min-height:100vh}
 .wrap{max-width:980px;margin:auto;padding:18px}.head{text-align:center;margin:4px 0 16px}.logo{font-size:clamp(30px,7vw,48px);font-weight:900;letter-spacing:2px;color:var(--gold);text-shadow:0 3px 18px #000}.sub{color:var(--muted);font-size:15px}
 .layout{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(240px,.8fr);gap:16px;align-items:start}
-.boardbox,.side{background:linear-gradient(145deg,#1c3457,#10213d);border:1px solid rgba(230,200,135,.38);border-radius:20px;padding:14px;box-shadow:0 14px 35px #0005}
+.boardbox{background:linear-gradient(145deg,#f2dfbd 0%,#dfc49a 48%,#ecd7b4 100%);border:clamp(8px,2.5vw,15px) solid #8b633d;border-radius:20px;padding:10px;box-shadow:0 18px 34px #0006,inset 0 0 0 3px #f8ebd3,inset 0 0 20px rgba(92,61,32,.18)}.side{background:linear-gradient(145deg,#1c3457,#10213d);border:1px solid rgba(230,200,135,.38);border-radius:20px;padding:14px;box-shadow:0 14px 35px #0005}
 svg{display:block;width:100%;max-width:620px;margin:auto;touch-action:pan-y}.node,.pieceW,.pieceB,.hint{pointer-events:all;touch-action:none}
-.boardline{fill:none;stroke:var(--line);stroke-width:5;stroke-linecap:round;opacity:.9}
-.node{fill:#102746;stroke:var(--gold);stroke-width:3;cursor:pointer}
+.boardline{fill:none;stroke:#806747;stroke-width:5;stroke-linecap:round;opacity:.62}
+.node{fill:#172b4d;stroke:#d8b875;stroke-width:3;cursor:pointer}
 .node:focus{outline:none;stroke:#fff;stroke-width:5}.node.selected{fill:var(--gold);stroke:#fff;stroke-width:4}
-.pieceW{fill:#f3e6c9;stroke:#a98d5b;stroke-width:3}.pieceB{fill:#26302d;stroke:#d4c18f;stroke-width:3}
+.pieceW{fill:#f5ecd9;stroke:#aa9676;stroke-width:3}.pieceB{fill:#65472f;stroke:#c7a77c;stroke-width:3}
 .hint{fill:#7aa6a0;stroke:#e8f1df;stroke-width:3;stroke-dasharray:3 3}
 .status{padding:13px;border-radius:13px;background:#09172d;color:#f8e8c5;line-height:1.7;margin-bottom:12px;min-height:76px}
 .players{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.player{padding:10px;border-radius:12px;background:#1c3457;border:1px solid rgba(230,200,135,.25);text-align:center}.player.active{border:2px solid var(--gold);background:#29466d}.dot{display:inline-block;width:13px;height:13px;border-radius:50%;margin-left:6px;vertical-align:middle}.white{background:#f3e6c9}.black{background:#26302d;border:1px solid #d4c18f}
