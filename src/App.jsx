@@ -149,8 +149,8 @@ function App() {
 
         <section className="mode-hero">
           <div className="hero-board" aria-hidden="true">
-            {Array.from({ length: 12 }).map((_, i) => (
-              <span key={i} className={i < 6 ? "gold-piece" : "navy-piece"} />
+            {Array.from({ length: 30 }).map((_, i) => (
+              <span key={i} className={i < 15 ? "gold-piece" : "navy-piece"} />
             ))}
           </div>
           <p className="eyebrow">CHILDHOOD CLASSIC</p>
