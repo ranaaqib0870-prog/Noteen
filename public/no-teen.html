@@ -39,12 +39,13 @@ body.online-auth-pending #roomControls{display:none!important}
 .invite-card{margin:8px 0;padding:10px;border:1px solid rgba(230,200,135,.5);border-radius:11px;background:#142746;color:var(--cream);line-height:1.6}
 .invite-actions{display:flex;gap:8px;margin-top:8px}.invite-actions button{flex:1;min-height:36px;padding:7px;font-size:12px}
 @media(max-width:700px){.layout{grid-template-columns:minmax(0,1fr)}.side{order:2}.boardbox{padding:8px}.wrap{padding:10px}}
-.head{position:relative}.music-toggle{margin:8px auto 0;min-height:34px;padding:6px 13px;border-radius:18px;font-size:12px;background:linear-gradient(135deg,#f1d58e,#bd9250);color:#1a211b}.music-toggle[aria-pressed="false"]{background:#20395d;color:var(--cream);border:1px solid rgba(230,200,135,.35)}
+.head{position:relative}.head-tools{display:flex;justify-content:center;gap:9px;flex-wrap:wrap;margin:10px auto 14px}.head-tool{min-height:38px;padding:7px 14px;font-size:12px}.settings-backdrop{position:fixed;inset:0;z-index:9999;background:#020916c9;display:grid;place-items:center;padding:18px;backdrop-filter:blur(5px)}.settings-backdrop[hidden]{display:none!important}.settings-card{width:min(100%,390px);padding:18px;border:1px solid rgba(230,200,135,.55);border-radius:20px;background:linear-gradient(155deg,#142746,#09172d);box-shadow:0 22px 70px #0009;color:var(--cream)}.settings-title{display:flex;align-items:center;justify-content:space-between;color:var(--gold);font-size:19px;margin-bottom:10px}.settings-close{width:38px;padding:4px;font-size:22px}.settings-option{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 2px;border-top:1px solid #ffffff1a;font-size:14px}.settings-option input{width:20px;height:20px;accent-color:#d9b66f}.settings-option select{max-width:145px;padding:8px;background:#20395d;color:var(--cream);border:1px solid #b99458}.settings-save{width:100%;margin-top:12px}.music-toggle{margin:8px auto 0;min-height:34px;padding:6px 13px;border-radius:18px;font-size:12px;background:linear-gradient(135deg,#f1d58e,#bd9250);color:#1a211b}.music-toggle[aria-pressed="false"]{background:#20395d;color:var(--cream);border:1px solid rgba(230,200,135,.35)}
 </style>
 </head>
 <body>
 <div class="wrap">
-<header class="head"><div class="sub">نو ترین — روایتی نو مہروں کا کھیل</div></header>
+<header class="head"><div class="sub">نو ترین — روایتی نو مہروں کا کھیل</div><div class="head-tools"><button type="button" class="secondary head-tool" id="ntSettingsBtn" aria-haspopup="dialog">⚙️ Settings</button><button type="button" class="secondary head-tool" id="ntUpdateBtn">↻ Update</button></div></header>
+<div class="settings-backdrop" id="ntSettings" hidden><section class="settings-card" role="dialog" aria-modal="true" aria-labelledby="ntSettingsTitle"><div class="settings-title"><strong id="ntSettingsTitle">Game Settings</strong><button type="button" class="secondary settings-close" id="ntSettingsClose" aria-label="Close settings">×</button></div><label class="settings-option"><span>Background Music</span><input id="ntMusic" type="checkbox"></label><label class="settings-option"><span>Sound Effects</span><input id="ntEffects" type="checkbox"></label><label class="settings-option"><span>Touch Sounds</span><input id="ntTouch" type="checkbox"></label><label class="settings-option"><span>Music Style</span><select id="ntMusicStyle"><option value="piano">Piano</option><option value="ambient">Ambient</option><option value="classic">Classic</option></select></label><button type="button" id="ntSaveSettings" class="settings-save">Save Settings</button></section></div>
 <div class="layout">
 <section class="boardbox">
 <svg id="board" viewBox="0 0 600 600" role="group" aria-label="نو ترین کھیل کا بورڈ">
@@ -611,6 +612,16 @@ function cpu(){
 document.getElementById('new').addEventListener('click',setup);
 document.getElementById('undo').addEventListener('click',restore);
 mode.addEventListener('change',()=>{setup();onlinePanel.style.display=mode.value==='online'?'block':'none';document.body.classList.toggle('online-auth-pending',mode.value==='online'&&!onlineUser);if(mode.value==='online'){say('آن لائن کھیل کے لیے Google سے لاگ اِن کریں۔');initializeOnlineAuth().catch(e=>onlineMessage(e.message||'لاگ اِن چیک نہیں ہو سکا۔'));}else{onlineRoom=null;stopRoomChannel();}});
+const ntSettings=document.getElementById('ntSettings');
+const ntAudioDefaults={musicOn:true,effectsOn:true,touchOn:true,musicStyle:'piano'};
+function readNtAudioSettings(){try{return {...ntAudioDefaults,...JSON.parse(localStorage.getItem('game-audio-settings')||'{}')};}catch{return {...ntAudioDefaults};}}
+function syncNtSettingsForm(){const s=readNtAudioSettings();document.getElementById('ntMusic').checked=!!s.musicOn;document.getElementById('ntEffects').checked=!!s.effectsOn;document.getElementById('ntTouch').checked=!!s.touchOn;document.getElementById('ntMusicStyle').value=s.musicStyle||'piano';}
+function closeNtSettings(){ntSettings.hidden=true;}
+document.getElementById('ntSettingsBtn').addEventListener('click',()=>{syncNtSettingsForm();ntSettings.hidden=false;});
+document.getElementById('ntSettingsClose').addEventListener('click',closeNtSettings);
+ntSettings.addEventListener('click',e=>{if(e.target===ntSettings)closeNtSettings();});
+document.getElementById('ntSaveSettings').addEventListener('click',()=>{const settings={musicOn:document.getElementById('ntMusic').checked,effectsOn:document.getElementById('ntEffects').checked,touchOn:document.getElementById('ntTouch').checked,musicStyle:document.getElementById('ntMusicStyle').value};localStorage.setItem('game-audio-settings',JSON.stringify(settings));applyAudioSettings(settings);window.parent.postMessage({type:'GAME_AUDIO_SETTINGS',...settings},location.origin);closeNtSettings();onlineMessage('گیم سیٹنگز محفوظ ہو گئیں۔');});
+document.getElementById('ntUpdateBtn').addEventListener('click',()=>{const u=new URL(location.href);u.searchParams.set('build_refresh',String(Date.now()));location.replace(u.toString());});
 document.getElementById('findOpponent').addEventListener('click',findOpponentOnlineRoom);
 document.getElementById('joinRoom').addEventListener('click',joinOnlineRoom);
 setup();
