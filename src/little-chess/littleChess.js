@@ -4,9 +4,10 @@ export const POINT_COUNT = COLS * ROWS;
 
 export function createInitialState() {
   const board = Array(POINT_COUNT).fill(0);
-  for (let i = 0; i < COLS * 2; i++) board[i] = 1;
-  for (let i = POINT_COUNT - COLS * 2; i < POINT_COUNT; i++) board[i] = 2;
-  return { board, turn: 1, counts: { 1: COLS * 2, 2: COLS * 2 } };
+  // 12 pieces per side on the 5x5 board; the centre point starts empty.
+  for (let i = 0; i < 12; i++) board[i] = 1;
+  for (let i = POINT_COUNT - 12; i < POINT_COUNT; i++) board[i] = 2;
+  return { board, turn: 1, counts: { 1: 12, 2: 12 } };
 }
 
 export function rowOf(point) {
