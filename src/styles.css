@@ -429,3 +429,21 @@ html, body, #root {
   max-width: 100%;
   min-width: 0;
 }
+
+
+/* Small celebration accent appears only when a piece has actually been captured. */
+.captured-piece .capture-spark {
+  position: absolute;
+  right: -12px;
+  top: -14px;
+  color: #ffe9a2;
+  font-size: 23px;
+  font-style: normal;
+  text-shadow: 0 0 10px #f5c75d;
+  animation: capture-spark-pop .8s ease-out both;
+}
+@keyframes capture-spark-pop {
+  0% { opacity: 0; transform: translateY(8px) scale(.3) rotate(-35deg); }
+  35% { opacity: 1; transform: translateY(-3px) scale(1.2) rotate(12deg); }
+  100% { opacity: 0; transform: translateY(-16px) scale(.65) rotate(35deg); }
+}
