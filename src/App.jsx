@@ -846,7 +846,7 @@ function App() {
             <span><strong>Two Players</strong><small>Play on the same device</small></span>
             <span className="chevron">›</span>
           </button>
-          <button onClick={() => { setNoTeenMode("online"); setScreen("no-teen-game"); }}>
+          <button onClick={() => { if (!googleUser) { try { window.sessionStorage.setItem("no-teen-pending-online", "no-teen"); } catch {} setScreen("auth"); return; } setNoTeenMode("online"); setScreen("no-teen-game"); }}>
             <span className="mode-icon">↗</span>
             <span><strong>Play Online</strong><small>Find online players and invite friends</small></span>
             <span className="chevron">›</span>
