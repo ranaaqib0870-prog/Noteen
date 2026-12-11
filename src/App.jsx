@@ -335,6 +335,19 @@ function App() {
     return () => { active = false; };
   }, []);
 
+  // A guest session must never remain on an online route, including a direct URL.
+  useEffect(() => {
+    if (!sharedAuthReady || !guestMode || googleUser) return;
+    if (screen === "game" && mode === "online") {
+      setMode("local");
+      setScreen("modes");
+    }
+    if (screen === "no-teen-game" && noTeenMode === "online") {
+      setNoTeenMode("cpu");
+      setScreen("no-teen-modes");
+    }
+  }, [sharedAuthReady, guestMode, googleUser, screen, mode, noTeenMode]);
+
   const applyOnlineRoom = (room) => {
     if (!room || room.board_state?.game !== "little-chess") return;
     const boardState = room.board_state;
@@ -1095,13 +1108,14 @@ function App() {
       <header className="topbar game-topbar">
         <button className="icon-button" onClick={() => setScreen("games")} aria-label="Home">{icons.back}</button>
         <div className="game-title"><h1>Little Chess</h1><p>لٹل شطرنج</p></div>
-        <div style={{display:"flex",alignItems:"center",gap:8}}>
+        <div className="app-header-tools">
           <button className="icon-button settings-gear" onClick={() => setSettingsOpen(true)} aria-label="Settings">⚙</button>
+          {googleUser && <button className="logout-button" onClick={signOutSharedAccount}>Logout</button>}
           <button className="icon-button" onClick={() => setSound((v) => !v)} aria-label="Toggle sound">
             {sound ? icons.sound : icons.mute}
           </button>
+          <button className="update-button" onClick={handleAppUpdate} disabled={appUpdating} aria-label="Check for app updates">{appUpdating ? "Updating…" : "↻ Update"}</button>
         </div>
-      <button className="update-button" onClick={handleAppUpdate} disabled={appUpdating} aria-label="Check for app updates">{appUpdating ? "Updating…" : "↻ Update"}</button>
         </header>
 
       {mode === "ai" && (
