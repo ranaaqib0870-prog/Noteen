@@ -70,6 +70,41 @@ function App() {
 
   useEffect(() => () => clearTimeout(aiTimer.current), []);
 
+  // Soft looping background music; move/capture sounds remain separate effects.
+  useEffect(() => {
+    if (screen !== "game" || !sound) return;
+    let ctx;
+    let timer;
+    try {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContext) return;
+      ctx = new AudioContext();
+      ctx.resume?.();
+      const notes = [261.63, 329.63, 392, 329.63, 293.66, 349.23, 440, 349.23];
+      let index = 0;
+      const playNote = () => {
+        if (!ctx || ctx.state === "closed") return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.value = notes[index++ % notes.length];
+        gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.012, ctx.currentTime + 0.12);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 1.05);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 1.08);
+      };
+      playNote();
+      timer = window.setInterval(playNote, 1250);
+    } catch {}
+    return () => {
+      if (timer) window.clearInterval(timer);
+      if (ctx && ctx.state !== "closed") ctx.close().catch(() => {});
+    };
+  }, [screen, sound]);
+
   useEffect(() => {
     if (screen !== "game" || !isAiTurn || winner) return;
     setThinking(true);
@@ -85,7 +120,7 @@ function App() {
       setThinking(false);
       appSound(sound, move.captured ? "capture" : "move");
       if (getWinner(next)) appSound(sound, "win");
-    }, difficulty === "easy" ? 550 : difficulty === "medium" ? 700 : 900);
+    }, difficulty === "easy" ? 1700 + Math.random() * 700 : difficulty === "medium" ? 2200 + Math.random() * 900 : 2700 + Math.random() * 1100);
   }, [state, isAiTurn, screen, difficulty, winner, sound]);
 
   const availableMoves = useMemo(() => {
