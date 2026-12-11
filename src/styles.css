@@ -456,3 +456,99 @@ html, body, #root {
 .settings-panel{width:min(100%,390px);background:linear-gradient(155deg,#142746,#0b1729);border:1px solid rgba(230,200,135,.55);border-radius:20px;padding:18px;color:#f7f0df;box-shadow:0 22px 70px rgba(0,0,0,.45)}
 .settings-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.settings-heading h2{font-size:20px;margin:0;color:#e8cb8d}.settings-close{border:0;background:rgba(255,255,255,.1);color:#fff;border-radius:50%;width:34px;height:34px;font-size:23px}
 .setting-row,.setting-track{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 2px;border-top:1px solid rgba(255,255,255,.1)}.setting-row span,.setting-track span{display:flex;flex-direction:column;gap:3px}.setting-row strong,.setting-track strong{font-size:14px}.setting-row small,.setting-track small{font-size:11px;color:#b7c1cf}.setting-row input{width:19px;height:19px;accent-color:#d9b66f}.setting-track select{max-width:140px;background:#20395d;color:#fff;border:1px solid #b99458;border-radius:9px;padding:8px;font-size:12px}
+
+
+/* Little Chess online lobby: mirror the NO TEEN side-panel treatment,
+   with the room actions stacked beneath the board on mobile. */
+.online-room-panel {
+  margin: 12px 4px 14px;
+  padding: 16px;
+  border: 1px solid rgba(230,200,135,.35);
+  border-radius: 16px;
+  background: linear-gradient(145deg, rgba(20,39,70,.98), rgba(13,27,50,.98));
+  box-shadow: 0 10px 26px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.035);
+}
+.online-panel-heading {
+  color: #f1d58e;
+  font-family: Georgia, serif;
+  font-size: 19px;
+  font-weight: 800;
+  text-align: center;
+  margin: 0 0 10px;
+}
+.online-panel-note {
+  margin: 4px 0 12px;
+  color: #d8c99f;
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: center;
+}
+.online-account-line {
+  color: #b9c8dc;
+  font-size: 12px;
+  text-align: center;
+  margin: 0 0 12px;
+  overflow-wrap: anywhere;
+}
+.online-room-actions { display: grid; gap: 10px; }
+.online-primary-button,
+.online-secondary-button {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 12px;
+  padding: 12px 16px;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+.online-primary-button {
+  color: #17213a;
+  border: 1px solid #ffe5a5;
+  background: linear-gradient(135deg,#f1d58e,#bd9250);
+  box-shadow: 0 5px 13px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.35);
+}
+.online-secondary-button {
+  color: #f5d58a;
+  border: 1px solid rgba(244,199,105,.34);
+  background: linear-gradient(135deg,rgba(35,59,94,.98),rgba(15,34,62,.98));
+}
+.online-primary-button:disabled,
+.online-secondary-button:disabled { opacity: .58; cursor: wait; }
+.online-room-code-input {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 1px solid rgba(230,200,135,.45);
+  border-radius: 12px;
+  outline: none;
+  background: #09172d;
+  color: #fff;
+  font: inherit;
+  letter-spacing: .12em;
+  text-align: center;
+  text-transform: uppercase;
+}
+.online-room-code-input:focus { border-color: #f1d58e; box-shadow: 0 0 0 3px rgba(241,213,142,.12); }
+.online-room-info {
+  display: grid;
+  gap: 10px;
+  color: #f4ead5;
+  text-align: center;
+  line-height: 1.65;
+}
+.online-room-info strong {
+  color: #f1d58e;
+  letter-spacing: .2em;
+  font-size: 19px;
+}
+.online-status-message {
+  margin-top: 10px;
+  color: #d8c99f;
+  font-size: 12px;
+  line-height: 1.55;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.online-login-panel { margin-top: 12px; }
+.online-lobby-panel { margin-top: 14px; }
