@@ -60,7 +60,7 @@ body.online-auth-pending #onlinePanel>div:first-child,body.online-auth-pending #
 <div style="font-weight:800;color:var(--gold);margin-bottom:8px">آن لائن کھیل</div>
 <div id="googleLoginArea">
 <p style="margin:8px 0;color:var(--cream);font-size:13px">آن لائن کھیلنے کے لیے Google سے لاگ اِن کریں۔ ایک بار لاگ اِن کرنے کے بعد دونوں گیمز میں دوبارہ لاگ اِن کی ضرورت نہیں ہوگی۔</p>
-<button id="googleLogin" style="width:100%;margin-bottom:8px">Google سے لاگ اِن کریں</button>
+<button id="googleLogin" style="width:100%;margin-bottom:8px;background:linear-gradient(135deg,#f1d58e,#bd9250);color:#1a211b;border:0;border-radius:12px;padding:11px 13px;font-weight:800;min-height:44px">Google سے لاگ اِن کریں</button>
 </div>
 <div id="roomControls" style="display:none">
 <button id="createRoom" style="width:100%;margin-bottom:8px">نیا روم بنائیں</button>
@@ -98,7 +98,7 @@ let onlineUser=null, onlineRoom=null, roomChannel=null, sendingMove=false, authS
 async function ensureSupabase(){
  if(!supabase){
   const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2.120.0');
-  supabase=createClient('https://wlcdrrclioudyhjxdvce.supabase.co','sb_publishable_Gm-RsiruDqhY8ZjHF3BESg_V9QHiASf',{auth:{storage:window.localStorage,storageKey:'sb-wlcdrrclioudyhjxdvce-auth-token',persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+  supabase=createClient('https://wlcdrrclioudyhjxdvce.supabase.co','sb_publishable_Gm-RsiruDqhY8ZjHF3BESg_V9QHiASf',{auth:{storage:window.localStorage,storageKey:'sb-wlcdrrclioudyhjxdvce-auth-token',persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
  }
  return supabase;
 }
