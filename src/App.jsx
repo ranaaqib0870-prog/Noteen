@@ -138,9 +138,13 @@ function App() {
   const [onlineStatus, setOnlineStatus] = useState("");
   const [roomCodeInput, setRoomCodeInput] = useState("");
   const [onlineBusy, setOnlineBusy] = useState(false);
+  const [onlineUsers, setOnlineUsers] = useState([]);
+  const [onlineInvites, setOnlineInvites] = useState([]);
   const supabaseRef = useRef(null);
   const onlineUserRef = useRef(null);
   const roomChannelRef = useRef(null);
+  const presenceChannelRef = useRef(null);
+  const inviteChannelRef = useRef(null);
 
   const showCapturedPieces = (move, currentState) => {
     const points = move.captures || (move.captured != null ? [move.captured] : []);
@@ -373,6 +377,48 @@ function App() {
     } finally { setOnlineBusy(false); }
   };
 
+  const getOnlineDisplayName = (user) => {
+    const meta = user?.user_metadata || {};
+    return meta.full_name || meta.name || meta.preferred_username || user?.email?.split("@")[0] || "Player";
+  };
+
+  const sendLittleChessInvite = async (target) => {
+    setOnlineBusy(true);
+    try {
+      const client = await getOnlineClient();
+      let room = onlineRoom;
+      if (!room || room.status !== "waiting" || room.host_id !== onlineUserRef.current?.id) {
+        const { data, error } = await client.rpc("create_little_chess_room");
+        if (error) throw error;
+        room = data;
+        applyOnlineRoom(room);
+        await watchOnlineRoom(room);
+      }
+      const { error } = await client.from("game_invites").insert({ sender_id: onlineUserRef.current.id, recipient_id: target.user_id, room_id: room.id, room_code: room.room_code, sender_name: getOnlineDisplayName(onlineUserRef.current) });
+      if (error) throw error;
+      setOnlineStatus("Invitation sent to " + target.username + ".");
+    } catch (error) { setOnlineStatus(error.message || "Could not send the invitation."); }
+    finally { setOnlineBusy(false); }
+  };
+
+  const respondToLittleChessInvite = async (invite, accept) => {
+    setOnlineBusy(true);
+    try {
+      const client = await getOnlineClient();
+      if (accept) {
+        const { data, error } = await client.rpc("join_little_chess_room", { p_room_code: invite.room_code });
+        if (error) throw error;
+        applyOnlineRoom(data);
+        await watchOnlineRoom(data);
+      }
+      const { error } = await client.from("game_invites").update({ status: accept ? "accepted" : "declined" }).eq("id", invite.id).eq("status", "pending");
+      if (error) throw error;
+      setOnlineInvites((items) => items.filter((item) => item.id !== invite.id));
+      if (accept) setOnlineStatus("You joined " + (invite.sender_name || "the player") + "'s room.");
+    } catch (error) { setOnlineStatus(error.message || "Could not respond to the invitation."); }
+    finally { setOnlineBusy(false); }
+  };
+
   const commitOnlineMove = async (move) => {
     if (!onlineRoom || !canPlayOnline || onlineBusy) return;
     setOnlineBusy(true);
@@ -404,7 +450,50 @@ function App() {
     clearTimeout(aiTimer.current);
     clearTimeout(captureTimer.current);
     if (roomChannelRef.current && supabaseRef.current) supabaseRef.current.removeChannel(roomChannelRef.current);
+    if (presenceChannelRef.current && supabaseRef.current) supabaseRef.current.removeChannel(presenceChannelRef.current);
+    if (inviteChannelRef.current && supabaseRef.current) supabaseRef.current.removeChannel(inviteChannelRef.current);
   }, []);
+
+  useEffect(() => {
+    if (screen !== "game" || mode !== "online" || !googleUser) { setOnlineUsers([]); setOnlineInvites([]); return; }
+    let active = true;
+    let presenceChannel = null;
+    let inviteChannel = null;
+    (async () => {
+      try {
+        const client = await getOnlineClient();
+        const user = onlineUserRef.current;
+        if (!user || !active) return;
+        presenceChannel = client.channel("little-chess-online-users", { config: { presence: { key: user.id } } });
+        presenceChannelRef.current = presenceChannel;
+        presenceChannel.on("presence", { event: "sync" }, () => {
+          if (!active) return;
+          const players = Object.values(presenceChannel.presenceState()).flat().map((entry) => ({ user_id: entry.user_id, username: entry.username || "Player" }));
+          setOnlineUsers([...new Map(players.map((player) => [player.user_id, player])).values()]);
+        });
+        presenceChannel.subscribe(async (status) => {
+          if (status === "SUBSCRIBED") await presenceChannel.track({ user_id: user.id, username: getOnlineDisplayName(user), online_at: new Date().toISOString() });
+          else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") setOnlineStatus("Online players connection failed. Check your internet and retry.");
+        });
+        const { data, error } = await client.from("game_invites").select("id,sender_id,room_id,room_code,sender_name,created_at").eq("recipient_id", user.id).eq("status", "pending").order("created_at", { ascending: false }).limit(10);
+        if (error) throw error;
+        if (active) setOnlineInvites(data || []);
+        inviteChannel = client.channel("little-chess-invites-" + user.id)
+          .on("postgres_changes", { event: "INSERT", schema: "public", table: "game_invites", filter: "recipient_id=eq." + user.id }, (payload) => {
+            if (active && payload.new?.status === "pending") setOnlineInvites((items) => items.some((item) => item.id === payload.new.id) ? items : [payload.new, ...items]);
+          })
+          .subscribe((status) => { if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") setOnlineStatus("Invitation notifications are temporarily unavailable."); });
+        inviteChannelRef.current = inviteChannel;
+      } catch (error) { if (active) setOnlineStatus(error.message || "Could not load online players and invitations."); }
+    })();
+    return () => {
+      active = false;
+      if (presenceChannel && supabaseRef.current) supabaseRef.current.removeChannel(presenceChannel);
+      if (inviteChannel && supabaseRef.current) supabaseRef.current.removeChannel(inviteChannel);
+      if (presenceChannelRef.current === presenceChannel) presenceChannelRef.current = null;
+      if (inviteChannelRef.current === inviteChannel) inviteChannelRef.current = null;
+    };
+  }, [screen, mode, googleUser]);
 
   useEffect(() => {
     if (screen !== "game" || mode !== "online") return;
@@ -965,11 +1054,11 @@ function App() {
             <section className="players-row">
             <div className={`player-card ${state.turn === 1 ? "active" : ""}`}>
               <div className="mini-piece gold" />
-              <div><strong>Player 1</strong><span>{state.counts[1]} pieces</span></div>
+              <div><strong>{mode === "online" && onlineRoom ? (onlineRoom.host_id === onlineUserRef.current?.id ? getOnlineDisplayName(googleUser) : onlineUsers.find((player) => player.user_id === onlineRoom.host_id)?.username || "Opponent") : "Player 1"}</strong><span>{state.counts[1]} pieces</span></div>
             </div>
             <div className="turn-pill">{winner ? "Winner" : thinking ? "Thinking…" : `Turn ${state.turn}`}</div>
             <div className={`player-card right ${state.turn === 2 ? "active" : ""}`}>
-              <div><strong>{mode === "ai" ? "Computer" : "Player 2"}</strong><span>{state.counts[2]} pieces</span></div>
+              <div><strong>{mode === "ai" ? "Computer" : mode === "online" && onlineRoom ? (onlineRoom.guest_id === onlineUserRef.current?.id ? getOnlineDisplayName(googleUser) : onlineUsers.find((player) => player.user_id === onlineRoom.guest_id)?.username || (onlineRoom.guest_id ? "Opponent" : "Waiting for player…")) : "Player 2"}</strong><span>{state.counts[2]} pieces</span></div>
               <div className="mini-piece navy" />
             </div>
           </section>
@@ -977,6 +1066,11 @@ function App() {
         <section className="online-room-panel online-lobby-panel">
           <div className="online-panel-heading">Play Online</div>
           <div className="online-account-line">Signed in: {googleUser.email || googleUser.user_metadata?.full_name || "Google account"}</div>
+          <div className="online-users-panel">
+            <strong>Online players</strong>
+            {onlineUsers.filter((player) => player.user_id !== googleUser.id).length === 0 ? <p>No other Little Chess players are online right now.</p> : onlineUsers.filter((player) => player.user_id !== googleUser.id).map((player) => <div className="online-user-row" key={player.user_id}><span>● {player.username}</span><button className="online-secondary-button" onClick={() => sendLittleChessInvite(player)} disabled={onlineBusy || onlineRoom?.status === "playing"}>Invite</button></div>)}
+          </div>
+          {onlineInvites.length > 0 && <div className="online-invites-panel"><strong>Game invitations</strong>{onlineInvites.map((invite) => <div className="online-invite-row" key={invite.id}><span>{invite.sender_name || "A player"} invited you</span><div><button className="online-primary-button" onClick={() => respondToLittleChessInvite(invite, true)} disabled={onlineBusy}>Accept</button><button className="online-secondary-button" onClick={() => respondToLittleChessInvite(invite, false)} disabled={onlineBusy}>Decline</button></div></div>)}</div>}
           {!onlineRoom ? (
             <div className="online-room-actions">
               <button className="online-primary-button" onClick={createOnlineRoom} disabled={onlineBusy}>
