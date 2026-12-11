@@ -235,6 +235,9 @@ function showIncomingInvite(invite){
 }
 async function acceptGameInvite(invite){
  await ensureOnlineUser();
+ if(onlineRoom?.status==='playing'&&onlineRoom.id!==invite.room_id){
+  throw new Error('آپ پہلے ہی ایک میچ کھیل رہے ہیں۔ پہلے موجودہ میچ ختم کریں۔');
+ }
  if(onlineRoom&&onlineRoom.status==='waiting'&&onlineRoom.id!==invite.room_id){
   const {error:cancelError}=await supabase.rpc('cancel_waiting_game_room',{p_room_id:onlineRoom.id});
   if(cancelError)throw cancelError;
