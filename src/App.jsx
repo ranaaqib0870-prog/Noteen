@@ -377,6 +377,48 @@ function App() {
     } finally { setOnlineBusy(false); }
   };
 
+  const getOnlineDisplayName = (user) => {
+    const meta = user?.user_metadata || {};
+    return meta.full_name || meta.name || meta.preferred_username || user?.email?.split("@")[0] || "Player";
+  };
+
+  const sendLittleChessInvite = async (target) => {
+    setOnlineBusy(true);
+    try {
+      const client = await getOnlineClient();
+      let room = onlineRoom;
+      if (!room || room.status !== "waiting" || room.host_id !== onlineUserRef.current?.id) {
+        const { data, error } = await client.rpc("create_little_chess_room");
+        if (error) throw error;
+        room = data;
+        applyOnlineRoom(room);
+        await watchOnlineRoom(room);
+      }
+      const { error } = await client.from("game_invites").insert({ sender_id: onlineUserRef.current.id, recipient_id: target.user_id, room_id: room.id, room_code: room.room_code, sender_name: getOnlineDisplayName(onlineUserRef.current) });
+      if (error) throw error;
+      setOnlineStatus("Invitation sent to " + target.username + ".");
+    } catch (error) { setOnlineStatus(error.message || "Could not send the invitation."); }
+    finally { setOnlineBusy(false); }
+  };
+
+  const respondToLittleChessInvite = async (invite, accept) => {
+    setOnlineBusy(true);
+    try {
+      const client = await getOnlineClient();
+      if (accept) {
+        const { data, error } = await client.rpc("join_little_chess_room", { p_room_code: invite.room_code });
+        if (error) throw error;
+        applyOnlineRoom(data);
+        await watchOnlineRoom(data);
+      }
+      const { error } = await client.from("game_invites").update({ status: accept ? "accepted" : "declined" }).eq("id", invite.id).eq("status", "pending");
+      if (error) throw error;
+      setOnlineInvites((items) => items.filter((item) => item.id !== invite.id));
+      if (accept) setOnlineStatus("You joined " + (invite.sender_name || "the player") + "'s room.");
+    } catch (error) { setOnlineStatus(error.message || "Could not respond to the invitation."); }
+    finally { setOnlineBusy(false); }
+  };
+
   const commitOnlineMove = async (move) => {
     if (!onlineRoom || !canPlayOnline || onlineBusy) return;
     setOnlineBusy(true);
