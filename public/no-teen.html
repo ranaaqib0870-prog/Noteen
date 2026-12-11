@@ -30,9 +30,14 @@ body.online-auth-pending .boardbox,body.online-auth-pending .status,body.online-
 body.online-auth-pending .layout{display:block}
 body.online-auth-pending .side{max-width:480px;margin:14px auto}
 body.online-auth-pending #onlinePanel{display:block!important}
-body.online-auth-pending #googleLoginArea{display:block!important}
+body.online-auth-pending #authRequired{display:block!important}
 body.online-auth-pending #roomControls{display:none!important}
-body.online-auth-pending #onlinePanel>div:first-child,body.online-auth-pending #googleLoginArea p{display:none!important}.rules b{color:var(--gold)}.tiny{text-align:center;color:#aab8cc;font-size:12px;margin-top:12px}
+.rules b{color:var(--gold)}.tiny{text-align:center;color:#aab8cc;font-size:12px;margin-top:12px}
+.online-user-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid rgba(230,200,135,.13)}
+.online-user-name{min-width:0;overflow-wrap:anywhere;color:var(--cream)}
+.online-user-invite{padding:6px 10px;min-height:34px;border-radius:9px;font-size:12px;white-space:nowrap}
+.invite-card{margin:8px 0;padding:10px;border:1px solid rgba(230,200,135,.5);border-radius:11px;background:#142746;color:var(--cream);line-height:1.6}
+.invite-actions{display:flex;gap:8px;margin-top:8px}.invite-actions button{flex:1;min-height:36px;padding:7px;font-size:12px}
 @media(max-width:700px){.layout{grid-template-columns:minmax(0,1fr)}.side{order:2}.boardbox{padding:8px}.wrap{padding:10px}}
 .head{position:relative}.music-toggle{margin:8px auto 0;min-height:34px;padding:6px 13px;border-radius:18px;font-size:12px;background:linear-gradient(135deg,#f1d58e,#bd9250);color:#1a211b}.music-toggle[aria-pressed="false"]{background:#20395d;color:var(--cream);border:1px solid rgba(230,200,135,.35)}
 </style>
@@ -58,12 +63,13 @@ body.online-auth-pending #onlinePanel>div:first-child,body.online-auth-pending #
 <select id="mode" aria-hidden="true" tabindex="-1" style="display:none"><option value="cpu">Play with computer</option><option value="local">Two players</option><option value="online">Play online</option></select>
 <div id="onlinePanel" style="display:none;margin:10px 14px;padding:14px;border:1px solid rgba(230,200,135,.35);border-radius:14px;background:linear-gradient(145deg,#142746,#0d1b32)">
 <div style="font-weight:800;color:var(--gold);margin-bottom:8px">آن لائن کھیل</div>
-<div id="googleLoginArea">
-<p style="margin:8px 0;color:var(--cream);font-size:13px">آن لائن کھیلنے کے لیے Google سے لاگ اِن کریں۔ ایک بار لاگ اِن کرنے کے بعد دونوں گیمز میں دوبارہ لاگ اِن کی ضرورت نہیں ہوگی۔</p>
-<button id="googleLogin" style="width:100%;margin-bottom:8px;background:linear-gradient(135deg,#f1d58e,#bd9250);color:#1a211b;border:0;border-radius:12px;padding:11px 13px;font-weight:800;min-height:44px">Google سے لاگ اِن کریں</button>
-</div>
+<div id="authRequired" style="display:none;margin:8px 0;color:var(--cream);font-size:13px;line-height:1.7">پہلے NO TEEN کے مرکزی صفحے پر Google سے رجسٹریشن مکمل کریں۔</div>
 <div id="roomControls" style="display:none">
-<button id="createRoom" style="width:100%;margin-bottom:8px">نیا روم بنائیں</button><div id="onlineUsersBox" style="display:none;margin:0 0 10px;padding:10px;border-radius:10px;background:#09172d;border:1px solid rgba(230,200,135,.25)"><div style="font-weight:800;color:var(--gold);margin-bottom:6px">اس وقت آن لائن کھلاڑی</div><div id="onlineUsersList" style="font-size:13px;line-height:1.8;color:var(--cream)">آن لائن کھلاڑی تلاش کیے جا رہے ہیں…</div></div>
+<button id="findOpponent" style="width:100%;margin-bottom:8px">آن لائن کھلاڑی تلاش کریں</button>
+<div id="onlineUsersBox" style="display:block;margin:0 0 10px;padding:10px;border-radius:10px;background:#09172d;border:1px solid rgba(230,200,135,.25)">
+<div style="font-weight:800;color:var(--gold);margin-bottom:6px">اس وقت آن لائن کھلاڑی — دعوت بھیجیں</div>
+<div id="onlineUsersList" style="font-size:13px;line-height:1.8;color:var(--cream)">آن لائن کھلاڑی تلاش کیے جا رہے ہیں…</div></div>
+<div id="invitationBox" aria-live="polite"></div>
 <div style="display:flex;gap:6px"><input id="roomCode" maxlength="6" placeholder="روم کوڈ" inputmode="text" autocapitalize="characters" style="min-width:0;flex:1;border:1px solid #8b794f;border-radius:10px;padding:10px;background:#09172d;color:#fff;font:inherit;text-transform:uppercase"><button id="joinRoom">روم جوائن</button></div>
 </div>
 <div id="roomInfo" style="margin-top:9px;color:var(--cream);font-size:13px;line-height:1.7"></div>
@@ -94,7 +100,7 @@ const requestedMode=new URLSearchParams(location.search).get('mode');
 mode.value=['cpu','local','online'].includes(requestedMode)?requestedMode:'cpu';
 onlinePanel.style.display=mode.value==='online'?'block':'none';
 let supabase=null;
-let onlineUser=null, onlineRoom=null, roomChannel=null, presenceChannel=null, onlineUsers=[], sendingMove=false, authSubscription=null;
+let onlineUser=null, onlineRoom=null, roomChannel=null, presenceChannel=null, inviteChannel=null, onlineUsers=[], sendingMove=false, authSubscription=null;
 async function ensureSupabase(){
  if(!supabase){
   const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2.120.0');
@@ -110,7 +116,21 @@ function renderOnlineUsers(){
  const box=document.getElementById('onlineUsersBox'),list=document.getElementById('onlineUsersList');
  if(!box||!list)return;
  const unique=[...new Map(onlineUsers.map(u=>[u.user_id,u])).values()];
- list.textContent=unique.length?unique.map(u=>'● '+u.username+(u.user_id===onlineUser?.id?' (آپ)':'')).join('　'):'اس وقت کوئی دوسرا کھلاڑی آن لائن نہیں۔';
+ list.replaceChildren();
+ const others=unique.filter(u=>u.user_id!==onlineUser?.id);
+ if(!others.length){
+  const empty=document.createElement('div');empty.textContent='اس وقت کوئی دوسرا کھلاڑی آن لائن نہیں۔ آپ کا روم تیار ہے؛ کسی دوست کے آن لائن آنے پر اسے دعوت دیں۔';list.appendChild(empty);
+ }
+ unique.filter(u=>u.user_id===onlineUser?.id).forEach(u=>{
+  const own=document.createElement('div');own.className='online-user-row';
+  const name=document.createElement('span');name.className='online-user-name';name.textContent='● '+u.username+' (آپ)';own.appendChild(name);list.appendChild(own);
+ });
+ others.forEach(u=>{
+  const row=document.createElement('div');row.className='online-user-row';
+  const name=document.createElement('span');name.className='online-user-name';name.textContent='● '+u.username;row.appendChild(name);
+  const button=document.createElement('button');button.className='online-user-invite';button.textContent='دعوت';
+  button.addEventListener('click',()=>sendGameInvite(u));row.appendChild(button);list.appendChild(row);
+ });
  updateRoomPlayerNames();
 }
 function updateRoomPlayerNames(){
@@ -126,15 +146,36 @@ async function startOnlinePresence(){
   const state=presenceChannel.presenceState();
   onlineUsers=Object.values(state).flat().map(p=>({user_id:p.user_id,username:p.username||'کھلاڑی'}));
   renderOnlineUsers();
- }).subscribe(async state=>{
+ });
+ presenceChannel.subscribe(async state=>{
   if(state==='SUBSCRIBED')await presenceChannel.track({user_id:onlineUser.id,username:displayName(onlineUser),online_at:new Date().toISOString()});
  });
+}
+async function loadPendingInvites(){
+ if(!onlineUser)return;
+ const cutoff=new Date(Date.now()-10*60*1000).toISOString();
+ const {data,error}=await supabase.from('game_invites')
+  .select('id,sender_id,room_id,room_code,sender_name,created_at')
+  .eq('recipient_id',onlineUser.id).eq('status','pending')
+  .gte('created_at',cutoff).order('created_at',{ascending:false}).limit(5);
+ if(error){onlineMessage('دعوتیں لوڈ نہیں ہو سکیں: '+error.message);return;}
+ (data||[]).forEach(showIncomingInvite);
+}
+function startInviteListener(){
+ if(!onlineUser||inviteChannel)return;
+ inviteChannel=supabase.channel('no-teen-invites-'+onlineUser.id)
+  .on('postgres_changes',{event:'INSERT',schema:'public',table:'game_invites',filter:'recipient_id=eq.'+onlineUser.id},payload=>{
+   if(payload.new?.status==='pending')showIncomingInvite(payload.new);
+  })
+  .subscribe((state)=>{if(state==='CHANNEL_ERROR'||state==='TIMED_OUT')onlineMessage('دعوتوں کا کنکشن عارضی طور پر دستیاب نہیں۔');});
+ loadPendingInvites();
 }
 function updateOnlineAuthUI(){
  const signedIn=!!onlineUser;
  document.body.classList.toggle('online-auth-pending',mode.value==='online'&&!signedIn);
- document.getElementById('googleLoginArea').style.display=signedIn?'none':'block';
- document.getElementById('roomControls').style.display=signedIn?'block':'none'; if(signedIn)onlineMessage('Google اکاؤنٹ منسلک ہے۔ اب روم بنائیں یا کوڈ سے جوائن کریں۔');
+ document.getElementById('authRequired').style.display=signedIn?'none':'block';
+ document.getElementById('roomControls').style.display=signedIn?'block':'none';
+ if(signedIn){document.getElementById('onlineUsersBox').style.display='block';onlineMessage('آپ رجسٹر ہیں۔ آن لائن مخالف تلاش کیا جا رہا ہے…');}
 }
 async function initializeOnlineAuth(){
  await ensureSupabase();
@@ -145,30 +186,14 @@ async function initializeOnlineAuth(){
   history.replaceState(history.state,'',location.pathname+location.search);
  }
  onlineUser=data.session?.user?.app_metadata?.provider==='google'?data.session.user:null;
- updateOnlineAuthUI();if(onlineUser)await startOnlinePresence();
+ updateOnlineAuthUI();if(onlineUser){await startOnlinePresence();startInviteListener();await autoMatchOnlineRoom();}
  if(!authSubscription){
   const {data:listener}=supabase.auth.onAuthStateChange((_event,session)=>{
    onlineUser=session?.user?.app_metadata?.provider==='google'?session.user:null;
-   updateOnlineAuthUI();if(onlineUser)startOnlinePresence().catch(()=>{});
+   updateOnlineAuthUI();if(onlineUser){startOnlinePresence().catch(()=>{});startInviteListener();}
   });
   authSubscription=listener.subscription;
  }
-}
-async function signInWithGoogle(){
- try{
-  await ensureSupabase();
-  onlineMessage('Google لاگ اِن کھولا جا رہا ہے…');
-  const {data,error}=await supabase.auth.signInWithOAuth({
-   provider:'google',
-   options:{
-    redirectTo:'https://little-chess-no-teen.vercel.app/?game=no-teen&mode=online',
-    skipBrowserRedirect:true
-   }
-  });
-  if(error)throw error;
-  if(!data?.url)throw new Error('Google sign-in URL was not returned.');
-  window.top.location.assign(data.url);
- }catch(e){onlineMessage('Google لاگ اِن شروع نہیں ہو سکا: '+(e.message||'دوبارہ کوشش کریں۔'));}
 }
 async function ensureOnlineUser(){
  await ensureSupabase();
@@ -212,6 +237,65 @@ async function watchRoom(r){
   if(payload.new && onlineRoom){applyRoomSnapshot(payload.new);if(payload.new.status==='playing')onlineMessage('روم کوڈ: '+payload.new.room_code+' — کھیل جاری ہے');}
  })
  .subscribe((state)=>{if(state==='CHANNEL_ERROR'||state==='TIMED_OUT')onlineMessage('کنکشن میں مسئلہ ہے، دوبارہ کوشش کریں۔');});
+}
+function showIncomingInvite(invite){
+ const box=document.getElementById('invitationBox');
+ if(!box)return;
+ const card=document.createElement('div');card.className='invite-card';
+ const message=document.createElement('div');message.textContent=(invite.sender_name||'ایک کھلاڑی')+' آپ کو NO TEEN کھیلنے کی دعوت دے رہا ہے۔';card.appendChild(message);
+ const actions=document.createElement('div');actions.className='invite-actions';
+ const accept=document.createElement('button');accept.textContent='دعوت قبول کریں';
+ accept.addEventListener('click',async()=>{accept.disabled=true;try{await acceptGameInvite(invite);card.remove();}catch(e){accept.disabled=false;onlineMessage('دعوت قبول نہیں ہوئی: '+(e.message||'دوبارہ کوشش کریں۔'));}});
+ const decline=document.createElement('button');decline.className='secondary';decline.textContent='بعد میں';
+ decline.addEventListener('click',async()=>{decline.disabled=true;const {error}=await supabase.from('game_invites').update({status:'declined'}).eq('id',invite.id).eq('status','pending');if(error){decline.disabled=false;onlineMessage('دعوت رد نہیں ہو سکی: '+error.message);return;}card.remove();});
+ actions.append(accept,decline);card.appendChild(actions);box.replaceChildren(card);
+}
+async function acceptGameInvite(invite){
+ await ensureOnlineUser();
+ if(onlineRoom?.status==='playing'&&onlineRoom.id!==invite.room_id){
+  throw new Error('آپ پہلے ہی ایک میچ کھیل رہے ہیں۔ پہلے موجودہ میچ ختم کریں۔');
+ }
+ if(onlineRoom&&onlineRoom.status==='waiting'&&onlineRoom.id!==invite.room_id){
+  const {error:cancelError}=await supabase.rpc('cancel_waiting_game_room',{p_room_id:onlineRoom.id});
+  if(cancelError)throw cancelError;
+ }
+ const {data,error}=await supabase.rpc('join_game_room',{p_room_code:invite.room_code});
+ if(error)throw error;
+ onlineRoom=data;setup();mode.value='online';onlineRoom=data;updateRoomPlayerNames();
+ await watchRoom(data);applyRoomSnapshot(data);
+ const {error:inviteUpdateError}=await supabase.from('game_invites').update({status:'accepted'}).eq('id',invite.id).eq('status','pending');
+ if(inviteUpdateError)throw inviteUpdateError;
+ onlineMessage('آپ '+(invite.sender_name||'دوست')+' کے روم میں شامل ہو گئے ہیں۔');
+}
+async function sendGameInvite(target){
+ try{
+  await ensureOnlineUser();await startOnlinePresence();
+  if(onlineRoom?.status==='playing')throw new Error('آپ پہلے ہی ایک میچ کھیل رہے ہیں۔');
+  if(!onlineRoom||onlineRoom.status!=='waiting'||onlineRoom.host_id!==onlineUser.id){
+   const {data,error}=await supabase.rpc('create_game_room',{p_piece_count:9,p_difficulty:'easy'});
+   if(error)throw error;
+   onlineRoom=data;setup();mode.value='online';onlineRoom=data;updateRoomPlayerNames();await watchRoom(data);
+  }
+  const {error:inviteError}=await supabase.from('game_invites').insert({
+   sender_id:onlineUser.id,recipient_id:target.user_id,room_id:onlineRoom.id,
+   room_code:onlineRoom.room_code,sender_name:displayName(onlineUser)
+  });
+  if(inviteError)throw inviteError;
+  onlineMessage(target.username+' کو کھیلنے کی دعوت بھیج دی گئی ہے۔');
+ }catch(e){onlineMessage('دعوت نہیں بھیجی جا سکی: '+(e.message||'دوبارہ کوشش کریں۔'));}
+}
+async function autoMatchOnlineRoom(){
+ if(!onlineUser||mode.value!=='online')return;
+ try{
+  await startOnlinePresence();
+  onlineMessage('آن لائن مخالف تلاش کیا جا رہا ہے…');
+  const {data,error}=await supabase.rpc('matchmake_game_room');
+  if(error)throw error;
+  onlineRoom=data;setup();mode.value='online';onlineRoom=data;updateRoomPlayerNames();
+  await watchRoom(data);applyRoomSnapshot(data);
+  if(data.status==='playing')onlineMessage('مخالف مل گیا! کھیل شروع کریں۔');
+  else onlineMessage('آپ کے لیے روم خودکار طور پر بنا دیا گیا ہے۔ آن لائن کھلاڑی یا دوست کے شامل ہونے کا انتظار ہے۔');
+ }catch(e){onlineMessage('آن لائن میچ نہیں مل سکا: '+(e.message||'دوبارہ کوشش کریں۔'));}
 }
 async function createOnlineRoom(){
  try{
@@ -505,8 +589,7 @@ function cpu(){
 document.getElementById('new').addEventListener('click',setup);
 document.getElementById('undo').addEventListener('click',restore);
 mode.addEventListener('change',()=>{setup();onlinePanel.style.display=mode.value==='online'?'block':'none';document.body.classList.toggle('online-auth-pending',mode.value==='online'&&!onlineUser);if(mode.value==='online'){say('آن لائن کھیل کے لیے Google سے لاگ اِن کریں۔');initializeOnlineAuth().catch(e=>onlineMessage(e.message||'لاگ اِن چیک نہیں ہو سکا۔'));}else{onlineRoom=null;stopRoomChannel();}});
-document.getElementById('googleLogin').addEventListener('click',signInWithGoogle);
-document.getElementById('createRoom').addEventListener('click',createOnlineRoom);
+document.getElementById('findOpponent').addEventListener('click',autoMatchOnlineRoom);
 document.getElementById('joinRoom').addEventListener('click',joinOnlineRoom);
 setup();
 if(mode.value==='online'){

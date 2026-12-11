@@ -559,3 +559,42 @@ html, body, #root {
   .online-board-column { order: 1; padding: 8px; }
   .online-side-panel { order: 2; }
 }
+
+
+/* NO TEEN Google account entry screen. */
+.signup-screen { min-height: 100dvh; }
+.signup-card {
+  width: min(100% - 28px, 420px);
+  margin: clamp(34px, 9vh, 76px) auto 24px;
+  padding: 28px 22px;
+  border: 1px solid rgba(230,200,135,.42);
+  border-radius: 24px;
+  text-align: center;
+  color: #f7f0df;
+  background: linear-gradient(155deg, rgba(28,51,88,.98), rgba(8,20,39,.99));
+  box-shadow: 0 22px 55px rgba(0,0,0,.32), inset 0 1px 0 rgba(255,255,255,.08);
+}
+.signup-emblem {
+  width: 76px; height: 76px; margin: 0 auto 18px;
+  display: grid; place-items: center; border-radius: 22px;
+  border: 1px solid #e8cb8d; color: #f4d995;
+  background: linear-gradient(145deg,#203e67,#0b1a31);
+  box-shadow: 0 8px 24px rgba(0,0,0,.28), inset 0 0 0 3px rgba(230,200,135,.08);
+  font-size: 25px; font-weight: 900; letter-spacing: 2px;
+}
+.signup-card .eyebrow { color: #d8b978; font-size: 11px; letter-spacing: 2px; margin: 0 0 8px; }
+.signup-card h2 { color: #f3dfb4; font-size: 24px; margin: 0 0 12px; }
+.signup-card p:not(.eyebrow) { color: #c7d0df; line-height: 1.8; font-size: 14px; margin: 0 0 22px; }
+.signup-google-button {
+  width: 100%; min-height: 52px; display: flex; align-items: center; justify-content: center; gap: 12px;
+  border: 1px solid rgba(255,231,180,.75); border-radius: 14px;
+  background: linear-gradient(135deg,#f3dda6,#c69a54); color: #14213a;
+  font: inherit; font-weight: 850; box-shadow: 0 8px 18px rgba(0,0,0,.2);
+}
+.signup-google-button:disabled { opacity: .65; }
+.google-g { display: grid; place-items: center; width: 27px; height: 27px; border-radius: 50%; background: #fff; color: #4285f4; font: 900 18px Arial,sans-serif; }
+.signup-card>small { display: block; margin-top: 18px; color: #9eabc0; line-height: 1.6; font-size: 11px; }
+.signup-loading,.signup-status { margin-top: 16px; color: #f0d79f; font-size: 13px; line-height: 1.6; }
+.signup-user-chip { max-width: 48%; display: flex; align-items: center; gap: 7px; color: #f2dfb6; font-size: 11px; overflow: hidden; }
+.signup-user-chip img { width: 30px; height: 30px; flex: 0 0 30px; border-radius: 50%; border: 1px solid #e6c887; object-fit: cover; }
+.signup-user-chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

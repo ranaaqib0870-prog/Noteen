@@ -189,6 +189,27 @@ function App() {
     return supabaseRef.current;
   };
 
+  const signInForNoTeen = async () => {
+    setOnlineBusy(true);
+    setOnlineStatus("");
+    try {
+      const client = await getOnlineClientWithoutAuth();
+      const { data, error } = await client.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: "https://little-chess-no-teen.vercel.app/?game=no-teen",
+          skipBrowserRedirect: true
+        }
+      });
+      if (error) throw error;
+      if (!data?.url) throw new Error("Google sign-in URL was not returned.");
+      window.location.assign(data.url);
+    } catch (error) {
+      setOnlineStatus(error.message || "Google sign-up could not start. Please try again.");
+      setOnlineBusy(false);
+    }
+  };
+
   // Initialize the shared Supabase browser session before loading NO TEEN's iframe.
   // Both games use the same project, publishable key, origin, and default auth storage.
   useEffect(() => {
@@ -199,7 +220,12 @@ function App() {
         const { data, error } = await client.auth.getSession();
         if (error) throw error;
         const user = data.session?.user;
-        if (user?.app_metadata?.provider === "google") onlineUserRef.current = user;
+        if (user?.app_metadata?.provider === "google") {
+          onlineUserRef.current = user;
+          if (active) setGoogleUser(user);
+        } else if (active) {
+          setGoogleUser(null);
+        }
       } catch (error) {
         console.warn("Shared game sign-in check:", error?.message || error);
       } finally {
@@ -681,12 +707,45 @@ function App() {
   }
 
   if (screen === "no-teen-modes") {
+    if (!sharedAuthReady) {
+      return (
+        <main className="app-shell menu-screen signup-screen">
+          <header className="topbar"><div className="brand-mark">NT</div><div><h1>NO TEEN</h1><p>نو ترین</p></div></header>
+          <section className="signup-card"><div className="signup-emblem">NT</div><h2>Welcome to NO TEEN</h2><p>اپنے Google اکاؤنٹ سے رجسٹر ہوں اور کھیل شروع کریں۔</p><div className="signup-loading">اکاؤنٹ چیک ہو رہا ہے…</div></section>
+        </main>
+      );
+    }
+    if (!googleUser) {
+      return (
+        <main className="app-shell menu-screen signup-screen">
+          <header className="topbar">
+            <button className="icon-button" onClick={() => setScreen("games")} aria-label="Back">{icons.back}</button>
+            <div><h1>NO TEEN</h1><p>نو ترین</p></div>
+            <span className="brand-mark">NT</span>
+          </header>
+          <section className="signup-card">
+            <div className="signup-emblem">NT</div>
+            <p className="eyebrow">WELCOME TO THE GAME</p>
+            <h2>Create your player account</h2>
+            <p>Google کے ذریعے ایک بار رجسٹر ہوں۔ پھر آپ کا نام آن لائن گیم میں نظر آئے گا اور آپ دوستوں کو کھیلنے کی دعوت بھیج سکیں گے۔</p>
+            <button className="signup-google-button" onClick={signInForNoTeen} disabled={onlineBusy}>
+              <span className="google-g">G</span>{onlineBusy ? "Connecting to Google…" : "Continue with Google"}
+            </button>
+            {onlineStatus && <div role="status" className="signup-status">{onlineStatus}</div>}
+            <small>آپ کا Google اکاؤنٹ صرف کھلاڑی کی شناخت اور آن لائن دعوتوں کے لیے استعمال ہوگا۔</small>
+          </section>
+        </main>
+      );
+    }
     return (
       <main className="app-shell menu-screen">
         <header className="topbar">
           <button className="icon-button" onClick={() => setScreen("games")} aria-label="Back">{icons.back}</button>
           <div><h1>NO TEEN</h1><p>نو ترین</p></div>
-          <button className="icon-button" onClick={() => setSound((v) => !v)} aria-label="Toggle sound">{sound ? icons.sound : icons.mute}</button>
+          <div className="signup-user-chip">
+            {googleUser.user_metadata?.avatar_url && <img src={googleUser.user_metadata.avatar_url} alt="" />}
+            <span>{googleUser.user_metadata?.full_name || googleUser.user_metadata?.name || googleUser.email?.split("@")[0] || "Player"}</span>
+          </div>
         </header>
         <section className="mode-hero">
           <div className="hero-board game-choice-art" aria-hidden="true">
@@ -708,7 +767,7 @@ function App() {
           </button>
           <button onClick={() => { setNoTeenMode("online"); setScreen("no-teen-game"); }}>
             <span className="mode-icon">↗</span>
-            <span><strong>Play Online</strong><small>Play with another player online</small></span>
+            <span><strong>Play Online</strong><small>Find online players and invite friends</small></span>
             <span className="chevron">›</span>
           </button>
         </section>
