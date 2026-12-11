@@ -68,6 +68,7 @@ function App() {
   const [mode, setMode] = useState(onlineReturn ? "online" : "local");
   const [googleUser, setGoogleUser] = useState(null);
   const [noTeenMode, setNoTeenMode] = useState(noTeenOnlineReturn ? "online" : "cpu");
+  const savedAudioSettings = (() => { try { return JSON.parse(localStorage.getItem("game-audio-settings") || "null"); } catch { return null; } })();
   const [sharedAuthReady, setSharedAuthReady] = useState(false);
   useEffect(() => {
     if (!pendingGameReturn) return;
@@ -348,7 +349,7 @@ function App() {
 
   // Soft looping background music; move/capture sounds remain separate effects.
   useEffect(() => {
-    if (screen !== "game" || !musicOn) return;
+    if (screen === "no-teen-game" || !musicOn) return;
     let ctx;
     let timer;
     let resumeOnGesture;
