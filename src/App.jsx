@@ -43,6 +43,7 @@ function appSound(enabled, type) {
 function App() {
   const [screen, setScreen] = useState("games");
   const [mode, setMode] = useState("local");
+  const [noTeenMode, setNoTeenMode] = useState("cpu");
   const [difficulty, setDifficulty] = useState("medium");
   const [state, setState] = useState(() => createInitialState());
   const [history, setHistory] = useState([]);
@@ -228,7 +229,7 @@ function App() {
           <p className="game-choice-subtitle">دو گیمز میں سے ایک منتخب کریں</p>
         </section>
         <section className="mode-list game-choice-list">
-          <button className="game-choice-card" onClick={() => setScreen("no-teen")}>
+          <button className="game-choice-card" onClick={() => setScreen("no-teen-modes")}>
             <span className="game-board-icon" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /><i /><i /></span>
             <span><strong>NO TEEN — نو ترین</strong><small>Classic Nine Men's Morris</small></span>
             <span className="chevron">›</span>
@@ -288,15 +289,51 @@ function App() {
     );
   }
 
-  if (screen === "no-teen") {
+  if (screen === "no-teen-modes") {
+    return (
+      <main className="app-shell menu-screen">
+        <header className="topbar">
+          <button className="icon-button" onClick={() => setScreen("games")} aria-label="Back">{icons.back}</button>
+          <div><h1>NO TEEN</h1><p>نو ترین</p></div>
+          <button className="icon-button" onClick={() => setSound((v) => !v)} aria-label="Toggle sound">{sound ? icons.sound : icons.mute}</button>
+        </header>
+        <section className="mode-hero">
+          <div className="hero-board game-choice-art" aria-hidden="true">
+            <span className="gold-piece" /><span className="navy-piece" /><span className="gold-piece" /><span className="navy-piece" />
+          </div>
+          <p className="eyebrow">NO TEEN</p>
+          <h2>Choose a game mode</h2>
+        </section>
+        <section className="mode-list">
+          <button onClick={() => { setNoTeenMode("cpu"); setScreen("no-teen-game"); }}>
+            <span className="mode-icon">AI</span>
+            <span><strong>Play with Computer</strong><small>Play against the computer</small></span>
+            <span className="chevron">›</span>
+          </button>
+          <button onClick={() => { setNoTeenMode("local"); setScreen("no-teen-game"); }}>
+            <span className="mode-icon">2P</span>
+            <span><strong>Two Players</strong><small>Play on the same device</small></span>
+            <span className="chevron">›</span>
+          </button>
+          <button onClick={() => { setNoTeenMode("online"); setScreen("no-teen-game"); }}>
+            <span className="mode-icon">↗</span>
+            <span><strong>Play Online</strong><small>Play with another player online</small></span>
+            <span className="chevron">›</span>
+          </button>
+        </section>
+      </main>
+    );
+  }
+
+  if (screen === "no-teen-game") {
     return (
       <main className="app-shell game-screen">
         <header className="topbar game-topbar">
-          <button className="icon-button" onClick={() => setScreen("games")} aria-label="Back">{icons.back}</button>
+          <button className="icon-button" onClick={() => setScreen("no-teen-modes")} aria-label="Back">{icons.back}</button>
           <div className="game-title"><h1>NO TEEN</h1><p>نو ترین</p></div>
-          <span />
+          <button className="icon-button" onClick={() => setScreen("games")} aria-label="Home">⌂</button>
         </header>
-        <iframe title="NO TEEN classic game" src="/no-teen.html" style={{width:"100%",height:"calc(100dvh - 88px)",border:0,borderRadius:16,background:"#101a19"}} />
+        <iframe key={noTeenMode} title="NO TEEN classic game" src={`/no-teen.html?mode=${noTeenMode}`} style={{width:"100%",height:"calc(100dvh - 88px)",border:0,borderRadius:16,background:"#101a19"}} />
       </main>
     );
   }
