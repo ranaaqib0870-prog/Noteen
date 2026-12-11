@@ -57,6 +57,13 @@ function App() {
   const [lastMove, setLastMove] = useState(null);
   const captureTimer = useRef(null);
   const aiTimer = useRef(null);
+  const [onlineRoom, setOnlineRoom] = useState(null);
+  const [onlineStatus, setOnlineStatus] = useState("");
+  const [roomCodeInput, setRoomCodeInput] = useState("");
+  const [onlineBusy, setOnlineBusy] = useState(false);
+  const supabaseRef = useRef(null);
+  const onlineUserRef = useRef(null);
+  const roomChannelRef = useRef(null);
 
   const showCapturedPieces = (move, currentState) => {
     const points = move.captures || (move.captured != null ? [move.captured] : []);
@@ -69,6 +76,7 @@ function App() {
 
   const winner = getWinner(state);
   const isAiTurn = mode === "ai" && state.turn === 2;
+  const canPlayOnline = mode !== "online" || (onlineRoom?.status === "playing" && onlineRoom.current_turn === onlineUserRef.current?.id && !onlineBusy);
 
   const restart = (nextMode = mode) => {
     setState(createInitialState());
@@ -85,7 +93,112 @@ function App() {
 
   const startGame = (nextMode) => {
     restart(nextMode);
+    setOnlineRoom(null);
+    setOnlineStatus(nextMode === "online" ? "Create a room or join with a room code." : "");
+    setRoomCodeInput("");
     setScreen("game");
+  };
+
+  const getOnlineClient = async () => {
+    if (!supabaseRef.current) {
+      const { createClient } = await import("https://esm.sh/@supabase/supabase-js@2.120.0");
+      supabaseRef.current = createClient("https://wlcdrrclioudyhjxdvce.supabase.co", "sb_publishable_Gm-RsiruDqhY8ZjHF3BESg_V9QHiASf");
+    }
+    const client = supabaseRef.current;
+    const { data, error } = await client.auth.getSession();
+    if (error) throw error;
+    if (data.session?.user) onlineUserRef.current = data.session.user;
+    else {
+      const { data: signed, error: signError } = await client.auth.signInAnonymously();
+      if (signError) throw signError;
+      onlineUserRef.current = signed.user;
+    }
+    return client;
+  };
+
+  const applyOnlineRoom = (room) => {
+    if (!room || room.board_state?.game !== "little-chess") return;
+    setOnlineRoom(room);
+    const boardState = room.board_state;
+    setState({
+      board: Array.isArray(boardState.board) ? boardState.board : createInitialState().board,
+      turn: room.current_turn === room.host_id ? 1 : 2,
+      counts: { 1: Number(boardState.counts?.[1] ?? 15), 2: Number(boardState.counts?.[2] ?? 15) }
+    });
+    setHistory([]);
+    setSelected(null);
+    setDestinations([]);
+    setLastMove(null);
+    if (room.status === "waiting") setOnlineStatus("Room created. Share this code with your friend and wait for them to join.");
+    else if (room.status === "finished") setOnlineStatus(room.winner_id === onlineUserRef.current?.id ? "You won the game!" : "The game has finished.");
+    else setOnlineStatus(room.current_turn === onlineUserRef.current?.id ? "Your turn." : "Opponent's turn.");
+  };
+
+  const watchOnlineRoom = async (room) => {
+    const client = supabaseRef.current;
+    if (roomChannelRef.current) await client.removeChannel(roomChannelRef.current);
+    roomChannelRef.current = client.channel("little-chess-room-" + room.id)
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "game_rooms", filter: "id=eq." + room.id }, (payload) => {
+        if (payload.new?.board_state?.game === "little-chess") applyOnlineRoom(payload.new);
+      })
+      .subscribe((status) => {
+        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") setOnlineStatus("Live connection issue. Please check your internet and retry.");
+      });
+  };
+
+  const createOnlineRoom = async () => {
+    setOnlineBusy(true);
+    try {
+      const client = await getOnlineClient();
+      const { data, error } = await client.rpc("create_little_chess_room");
+      if (error) throw error;
+      applyOnlineRoom(data);
+      await watchOnlineRoom(data);
+    } catch (error) {
+      setOnlineStatus(error.message || "Could not create the room. Please try again.");
+    } finally { setOnlineBusy(false); }
+  };
+
+  const joinOnlineRoom = async () => {
+    const code = roomCodeInput.trim().toUpperCase();
+    if (!/^[A-F0-9]{6}$/.test(code)) { setOnlineStatus("Enter the 6-character room code."); return; }
+    setOnlineBusy(true);
+    try {
+      const client = await getOnlineClient();
+      const { data, error } = await client.rpc("join_little_chess_room", { p_room_code: code });
+      if (error) throw error;
+      applyOnlineRoom(data);
+      await watchOnlineRoom(data);
+    } catch (error) {
+      setOnlineStatus(error.message || "Could not join this room. Check the code and try again.");
+    } finally { setOnlineBusy(false); }
+  };
+
+  const commitOnlineMove = async (move) => {
+    if (!onlineRoom || !canPlayOnline || onlineBusy) return;
+    setOnlineBusy(true);
+    try {
+      const client = await getOnlineClient();
+      const next = applyCompleteTurn(state, move);
+      const nextTurnUser = onlineUserRef.current.id === onlineRoom.host_id ? onlineRoom.guest_id : onlineRoom.host_id;
+      const { data, error } = await client.rpc("submit_game_move", {
+        p_room_id: onlineRoom.id,
+        p_move: { from: move.from, to: move.to, captures: move.captures || (move.captured != null ? [move.captured] : []) },
+        p_board_state: { game: "little-chess", board: next.board, counts: next.counts },
+        p_next_turn: nextTurnUser
+      });
+      if (error) throw error;
+      applyOnlineRoom(data);
+      const winningPlayer = getWinner(next);
+      if (winningPlayer) {
+        const winnerId = winningPlayer === 1 ? onlineRoom.host_id : onlineRoom.guest_id;
+        const { data: finished, error: finishError } = await client.rpc("finish_game_room", { p_room_id: onlineRoom.id, p_winner_id: winnerId });
+        if (finishError) throw finishError;
+        applyOnlineRoom(finished);
+      }
+    } catch (error) {
+      setOnlineStatus(error.message || "Move could not be synchronized. Please try again.");
+    } finally { setOnlineBusy(false); }
   };
 
   useEffect(() => () => {
@@ -158,12 +271,13 @@ function App() {
   }, [availableMoves]);
 
   const handlePoint = (point) => {
-    if (winner || thinking || isAiTurn) return;
+    if (winner || thinking || isAiTurn || (mode === "online" && !canPlayOnline)) return;
     const piece = state.board[point];
 
     if (selected != null) {
       const move = availableMoves.find((candidate) => candidate.to === point);
       if (move) {
+        if (mode === "online") { commitOnlineMove(move); return; }
         setHistory((h) => [...h, state]);
         showCapturedPieces(move, state);
         setLastMove({ ...move, player: state.turn, animationId: Date.now() });
@@ -187,9 +301,10 @@ function App() {
   };
 
   const handleSwipe = (from, to) => {
-    if (winner || thinking || isAiTurn || from === to) return;
+    if (winner || thinking || isAiTurn || from === to || (mode === "online" && !canPlayOnline)) return;
     const move = getCompleteTurnOptions(state, state.turn).find((candidate) => candidate.from === from && candidate.to === to);
     if (!move) return;
+    if (mode === "online") { commitOnlineMove(move); return; }
     setHistory((h) => [...h, state]);
     showCapturedPieces(move, state);
     setLastMove({ ...move, player: state.turn, animationId: Date.now() });
@@ -277,6 +392,11 @@ function App() {
           <button onClick={() => startGame("ai")}>
             <span className="mode-icon">AI</span>
             <span><strong>Play vs Computer</strong><small>Easy, Medium or Hard</small></span>
+            <span className="chevron">›</span>
+          </button>
+          <button onClick={() => startGame("online")}>
+            <span className="mode-icon">↗</span>
+            <span><strong>Play Online</strong><small>Play with a friend using a room code</small></span>
             <span className="chevron">›</span>
           </button>
           <button onClick={() => setScreen("rules")}>
@@ -393,6 +513,28 @@ function App() {
         </div>
       )}
 
+      {mode === "online" && (
+        <section className="online-room-panel" style={{ margin: "10px 14px", padding: 14, borderRadius: 14, background: "linear-gradient(145deg,#142746,#0d1b32)", border: "1px solid rgba(230,200,135,.35)" }}>
+          <strong style={{ color: "#e6c887" }}>Online Match</strong>
+          {!onlineRoom ? (
+            <>
+              <button style={{ width: "100%", marginTop: 10 }} onClick={createOnlineRoom} disabled={onlineBusy}>{onlineBusy ? "Please wait…" : "Create Room"}</button>
+              <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+                <input aria-label="Room code" value={roomCodeInput} onChange={(event) => setRoomCodeInput(event.target.value.toUpperCase().slice(0, 6))} placeholder="6-character room code" maxLength={6} style={{ minWidth: 0, flex: 1, borderRadius: 10, padding: "10px 12px", border: "1px solid #8b794f", background: "#09172d", color: "#fff", textTransform: "uppercase" }} />
+                <button onClick={joinOnlineRoom} disabled={onlineBusy}>Join</button>
+              </div>
+            </>
+          ) : (
+            <div style={{ marginTop: 8, color: "#f4ead5" }}>
+              <div>Room code: <strong style={{ letterSpacing: 2, color: "#e6c887" }}>{onlineRoom.room_code}</strong></div>
+              <div style={{ fontSize: 13, marginTop: 5 }}>{onlineStatus}</div>
+              {onlineRoom.status === "waiting" && <button className="secondary" style={{ marginTop: 8 }} onClick={() => navigator.clipboard?.writeText(onlineRoom.room_code)}>Copy room code</button>}
+            </div>
+          )}
+          {onlineRoom?.status === "playing" && <div style={{ marginTop: 8, fontSize: 13, color: "#b9c8dc" }}>{canPlayOnline ? "Your move" : "Waiting for opponent…"}</div>}
+          {onlineStatus && !onlineRoom && <div role="status" style={{ marginTop: 8, fontSize: 13, color: "#f4ead5" }}>{onlineStatus}</div>}
+        </section>
+      )}
       <section className="players-row">
         <div className={`player-card ${state.turn === 1 ? "active" : ""}`}>
           <div className="mini-piece gold" />
@@ -417,8 +559,8 @@ function App() {
       />
 
       <div className="game-actions">
-        <button onClick={undo} disabled={!history.length}><span>{icons.undo}</span><small>Undo</small></button>
-        <button onClick={() => restart()}><span>{icons.restart}</span><small>Restart</small></button>
+        <button onClick={undo} disabled={mode === "online" || !history.length}><span>{icons.undo}</span><small>Undo</small></button>
+        <button onClick={() => restart()} disabled={mode === "online"}><span>{icons.restart}</span><small>Restart</small></button>
         <button onClick={() => setScreen("rules")}><span>{icons.rules}</span><small>Rules</small></button>
       </div>
 
