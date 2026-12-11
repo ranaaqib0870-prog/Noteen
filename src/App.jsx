@@ -63,12 +63,20 @@ function App() {
       return null;
     }
   })();
-  const onlineReturn = initialParams.get("online") === "1" || pendingGameReturn === "little-chess-online";
-  const noTeenOnlineReturn = (initialParams.get("game") === "no-teen" && initialParams.get("mode") === "online") || pendingGameReturn === "no-teen-online";
-  const [screen, setScreen] = useState(noTeenOnlineReturn ? "no-teen-game" : onlineReturn ? "game" : "games");
-  const [mode, setMode] = useState(onlineReturn ? "online" : "local");
+  const requestedGame = initialParams.get("game");
+  const requestedMode = initialParams.get("mode");
+  const isLittleChessMode = requestedGame === "little-chess" && ["local", "ai", "online"].includes(requestedMode);
+  const isNoTeenMode = requestedGame === "no-teen" && ["local", "cpu", "online"].includes(requestedMode);
+  const onlineReturn = initialParams.get("online") === "1" || (requestedGame === "little-chess" && requestedMode === "online") || pendingGameReturn === "little-chess-online";
+  const noTeenOnlineReturn = (requestedGame === "no-teen" && requestedMode === "online") || pendingGameReturn === "no-teen-online";
+  const initialScreen = noTeenOnlineReturn || (isNoTeenMode && requestedMode !== "online") ? "no-teen-game"
+    : onlineReturn || (isLittleChessMode && requestedMode !== "online") ? "game"
+    : requestedGame === "no-teen" ? "no-teen-modes"
+    : requestedGame === "little-chess" ? "modes" : "games";
+  const [screen, setScreen] = useState(initialScreen);
+  const [mode, setMode] = useState(onlineReturn ? "online" : isLittleChessMode ? requestedMode : "local");
   const [googleUser, setGoogleUser] = useState(null);
-  const [noTeenMode, setNoTeenMode] = useState(noTeenOnlineReturn ? "online" : "cpu");
+  const [noTeenMode, setNoTeenMode] = useState(noTeenOnlineReturn ? "online" : isNoTeenMode ? requestedMode : "cpu");
   const savedAudioSettings = (() => { try { return JSON.parse(localStorage.getItem("game-audio-settings") || "null"); } catch { return null; } })();
   const [sharedAuthReady, setSharedAuthReady] = useState(false);
   useEffect(() => {
