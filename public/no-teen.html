@@ -15,6 +15,12 @@ svg{display:block;width:100%;max-width:430px;min-width:0;margin:auto;touch-actio
 .node:focus{outline:none;stroke:#fff;stroke-width:5}.node.selected{fill:var(--gold);stroke:#fff;stroke-width:4}
 .pieceW{fill:#f5ecd9;stroke:#aa9676;stroke-width:3}.pieceB{fill:#172b4d;stroke:#d8b875;stroke-width:3}
 .hint{fill:#7aa6a0;stroke:#e8f1df;stroke-width:3;stroke-dasharray:3 3}
+.move-effect{pointer-events:none;filter:drop-shadow(0 2px 4px #51351e88)}
+.capture-effect{pointer-events:none;animation:nt-capture-pop .95s ease-out forwards}
+.capture-mark{font-size:43px;font-weight:900;fill:#d94335;stroke:#fff3df;stroke-width:1.2;paint-order:stroke;pointer-events:none}
+.capture-sparkle{font-size:30px;fill:#c58d22;pointer-events:none;animation:nt-spark-pop .9s ease-out forwards}
+@keyframes nt-capture-pop{0%{opacity:1}55%{opacity:1}100%{opacity:0}}
+@keyframes nt-spark-pop{0%{opacity:0;transform:scale(.4)}35%{opacity:1;transform:scale(1.2)}100%{opacity:0;transform:scale(.7) translateY(-12px)}}
 .status{padding:13px;border-radius:13px;background:#09172d;color:#f8e8c5;line-height:1.7;margin-bottom:12px;min-height:76px}
 .players{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.player{padding:10px;border-radius:12px;background:#1c3457;border:1px solid rgba(230,200,135,.25);text-align:center}.player.active{border:2px solid var(--gold);background:#29466d}.dot{display:inline-block;width:13px;height:13px;border-radius:50%;margin-left:6px;vertical-align:middle}.white{background:#f3e6c9}.black{background:#172b4d;border:1px solid #d8b875}
 button,select{font:inherit;border:0;border-radius:12px;padding:11px 13px;background:linear-gradient(135deg,#f1d58e,#bd9250);color:#1a211b;font-weight:800;cursor:pointer;min-height:44px}button.secondary{background:#20395d;color:var(--cream);border:1px solid rgba(230,200,135,.35)}button:disabled{opacity:.45;cursor:not-allowed}.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.rules{color:var(--muted);font-size:14px;line-height:1.8;border-top:1px solid rgba(230,200,135,.28);padding-top:12px}
@@ -149,7 +155,11 @@ function applyRoomSnapshot(r){
  onlineRoom=r;
  turn=r.current_turn===r.host_id?'W':'B';
  if(r.board_state&&Array.isArray(r.board_state.board)){
-  board=r.board_state.board; placed=r.board_state.placed||{W:0,B:0};
+  const incoming=r.board_state.board;
+  if(board&&incoming.filter(Boolean).length<board.filter(Boolean).length){
+   board.forEach((piece,index)=>{if(piece&&!incoming[index])showCaptureEffect(index,piece);});
+  }
+  board=incoming; placed=r.board_state.placed||{W:0,B:0};
   removeMode=!!r.board_state.remove; over=!!r.board_state.over;
   selected=null;
  }
@@ -201,6 +211,22 @@ async function syncOnlineMove(moveLabel){
  finally{sendingMove=false;}
 }
 let board,turn,placed,selected,removeMode,over,history=[];
+let moveEffect=null, captureEffects=[], effectTimers=[];
+function speakOut(){
+ if(!('speechSynthesis' in window))return;
+ try{window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance('Out! Out!');u.lang='en-US';u.rate=.92;u.pitch=1.05;window.speechSynthesis.speak(u);}catch(e){}
+}
+function showCaptureEffect(index,player){
+ captureEffects.push({index,player,id:Date.now()+Math.random()});
+ speakOut();draw();
+ const timer=setTimeout(()=>{captureEffects=captureEffects.filter(e=>e.index!==index);draw();},1000);
+ effectTimers.push(timer);
+}
+function showMoveEffect(from,to,player){
+ moveEffect={from,to,player,id:Date.now()};
+ draw();
+ setTimeout(()=>{if(moveEffect?.id){moveEffect=null;draw();}},330);
+}
 function setup(){board=Array(24).fill(null);turn='W';placed={W:0,B:0};selected=null;removeMode=false;over=false;history=[];draw();say('سفید کی باری ہے۔ کسی خالی نقطے کو دبائیں اور پہلا مہرہ رکھیں۔');}
 function say(t){status.textContent=t}
 function count(c){return board.filter(x=>x===c).length}
@@ -213,6 +239,7 @@ function draw(){
  points.innerHTML='';
  coords.forEach(([x,y],i)=>{
   let c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('cx',x);c.setAttribute('cy',y);c.setAttribute('r',board[i]?22:8);c.setAttribute('class',board[i]?(board[i]==='W'?'pieceW':'pieceB'):'node');
+  if(moveEffect&&i===moveEffect.to){c.setAttribute('opacity','0');}
   if(selected===i)c.setAttribute('class','node selected'); if(removeMode&&board[i]===other(turn)&&canRemove(other(turn)).includes(i))c.setAttribute('class','hint');
   c.setAttribute('pointer-events','none');points.appendChild(c);
    const hit=document.createElementNS('http://www.w3.org/2000/svg','circle');
@@ -224,19 +251,35 @@ function draw(){
    hit.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tap(i)}});
    points.appendChild(hit);
  });
+ if(moveEffect){
+  const [fx,fy]=coords[moveEffect.from], [tx,ty]=coords[moveEffect.to];
+  const moving=document.createElementNS('http://www.w3.org/2000/svg','circle');
+  moving.setAttribute('cx',fx);moving.setAttribute('cy',fy);moving.setAttribute('r',22);
+  moving.setAttribute('class',moveEffect.player==='W'?'pieceW move-effect':'pieceB move-effect');
+  points.appendChild(moving);
+  const dx=tx-fx,dy=ty-fy;
+  moving.animate([{transform:'translate(0px,0px)'},{transform:'translate('+dx+'px,'+dy+'px)'}],{duration:260,easing:'cubic-bezier(.2,.75,.25,1)',fill:'forwards'});
+ }
+ captureEffects.forEach(effect=>{
+  const [x,y]=coords[effect.index];
+  const mark=document.createElementNS('http://www.w3.org/2000/svg','text');
+  mark.setAttribute('x',x);mark.setAttribute('y',y+14);mark.setAttribute('text-anchor','middle');mark.setAttribute('class','capture-mark capture-effect');mark.textContent='×';points.appendChild(mark);
+  const sparkle=document.createElementNS('http://www.w3.org/2000/svg','text');
+  sparkle.setAttribute('x',x+19);sparkle.setAttribute('y',y-17);sparkle.setAttribute('text-anchor','middle');sparkle.setAttribute('class','capture-sparkle');sparkle.textContent='✦';points.appendChild(sparkle);
+ });
  document.getElementById('wcount').textContent=`${count('W')} مہرے بورڈ پر`;
  document.getElementById('bcount').textContent=`${count('B')} مہرے بورڈ پر`;
  document.getElementById('pW').classList.toggle('active',turn==='W');document.getElementById('pB').classList.toggle('active',turn==='B');
 }
 function other(c){return c==='W'?'B':'W'}
 function tap(i){if(over||(mode.value==='cpu'&&turn==='B')||(mode.value==='online'&&(!onlineRoom||onlineRoom.status!=='playing'||turn!==onlinePlayer()||sendingMove)))return;
- if(removeMode){if(board[i]!==other(turn)||!canRemove(other(turn)).includes(i))return;save();board[i]=null;removeMode=false;finishTurn();return;}
+ if(removeMode){if(board[i]!==other(turn)||!canRemove(other(turn)).includes(i))return;const capturedPlayer=board[i];save();board[i]=null;removeMode=false;showCaptureEffect(i,capturedPlayer);finishTurn();return;}
  if(placed[turn]<9){if(board[i])return;save();board[i]=turn;placed[turn]++;if(inMill(i,turn)){removeMode=true;draw();say('شاباش! تین مہروں کی قطار بن گئی۔ اب مخالف کا ایک مہرہ دبائیں۔');if(mode.value==='online')syncOnlineMove('place-mill');return;}finishTurn();return;}
  if(selected===null){if(board[i]===turn){selected=i;draw();say('اب اپنی منتخب مہر کو خالی ملحقہ نقطے پر منتقل کریں۔');}return;}
  if(board[i]===turn){selected=i;draw();return;}
  if(board[i]!==null)return;
  if(count(turn)>3&&!adj[selected].includes(i))return;
- save();board[i]=turn;board[selected]=null;selected=null;
+ const from=selected, movingPlayer=turn;save();board[i]=turn;board[from]=null;selected=null;showMoveEffect(from,i,movingPlayer);
  if(inMill(i,turn)){removeMode=true;draw();say('تین کی قطار! مخالف کا ایک مہرہ ہٹائیں۔');if(mode.value==='online')syncOnlineMove('move-mill');return;}finishTurn();
 }
 function finishTurn(){selected=null;let prev=turn;turn=other(turn);if(placed.W===9&&placed.B===9){if(count(turn)<3||!hasMove(turn)){over=true;say(`${prev==='W'?'سفید':'کالا'} جیت گیا! نیا کھیل دبائیں۔`);draw();if(mode.value==='online')syncOnlineMove('finish');return;}}
@@ -256,7 +299,7 @@ function cpu(){
  if(!chosen)chosen=moves.find(m=>{board[m.to]='W';let yes=inMill(m.to,'W');board[m.to]=null;return yes;});
  if(!chosen)chosen=moves[Math.floor(Math.random()*moves.length)];
  if(chosen.from!==null)board[chosen.from]=null;board[chosen.to]='B';placed.B=Math.max(placed.B,Math.min(9,placed.B+ (chosen.from===null?1:0)));
- if(inMill(chosen.to,'B')){let rem=canRemove('W');if(rem.length)board[rem[0]]=null;}
+ if(inMill(chosen.to,'B')){let rem=canRemove('W');if(rem.length){const captured=rem[0];board[captured]=null;showCaptureEffect(captured,'W');}}
  finishTurn();
 }
 document.getElementById('new').addEventListener('click',setup);
