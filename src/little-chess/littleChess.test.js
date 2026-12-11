@@ -13,10 +13,10 @@ import {
   applyCompleteTurn
 } from "./littleChess.js";
 
-test("initial board has 10 pieces for each player", () => {
+test("initial board has 12 pieces for each player", () => {
   const state = createInitialState();
-  assert.equal(state.counts[1], 10);
-  assert.equal(state.counts[2], 10);
+  assert.equal(state.counts[1], 12);
+  assert.equal(state.counts[2], 12);
   assert.equal(state.board.filter((piece) => piece === 1).length, 12);
   assert.equal(state.board.filter((piece) => piece === 2).length, 12);
 });
