@@ -104,6 +104,10 @@ async function initializeOnlineAuth(){
  await ensureSupabase();
  const {data,error}=await supabase.auth.getSession();
  if(error)throw error;
+ // Supabase consumes the OAuth callback fragment; remove sensitive tokens from the address bar.
+ if(location.hash && /(access_token|refresh_token|provider_token|error_description)=/.test(location.hash)){
+  history.replaceState(history.state,'',location.pathname+location.search);
+ }
  onlineUser=data.session?.user?.app_metadata?.provider==='google'?data.session.user:null;
  updateOnlineAuthUI();
  if(!authSubscription){
