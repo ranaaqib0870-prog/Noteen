@@ -1054,11 +1054,11 @@ function App() {
             <section className="players-row">
             <div className={`player-card ${state.turn === 1 ? "active" : ""}`}>
               <div className="mini-piece gold" />
-              <div><strong>Player 1</strong><span>{state.counts[1]} pieces</span></div>
+              <div><strong>{mode === "online" && onlineRoom ? (onlineRoom.host_id === onlineUserRef.current?.id ? getOnlineDisplayName(googleUser) : onlineUsers.find((player) => player.user_id === onlineRoom.host_id)?.username || "Opponent") : "Player 1"}</strong><span>{state.counts[1]} pieces</span></div>
             </div>
             <div className="turn-pill">{winner ? "Winner" : thinking ? "Thinking…" : `Turn ${state.turn}`}</div>
             <div className={`player-card right ${state.turn === 2 ? "active" : ""}`}>
-              <div><strong>{mode === "ai" ? "Computer" : "Player 2"}</strong><span>{state.counts[2]} pieces</span></div>
+              <div><strong>{mode === "ai" ? "Computer" : mode === "online" && onlineRoom ? (onlineRoom.guest_id === onlineUserRef.current?.id ? getOnlineDisplayName(googleUser) : onlineUsers.find((player) => player.user_id === onlineRoom.guest_id)?.username || (onlineRoom.guest_id ? "Opponent" : "Waiting for player…")) : "Player 2"}</strong><span>{state.counts[2]} pieces</span></div>
               <div className="mini-piece navy" />
             </div>
           </section>
@@ -1066,6 +1066,11 @@ function App() {
         <section className="online-room-panel online-lobby-panel">
           <div className="online-panel-heading">Play Online</div>
           <div className="online-account-line">Signed in: {googleUser.email || googleUser.user_metadata?.full_name || "Google account"}</div>
+          <div className="online-users-panel">
+            <strong>Online players</strong>
+            {onlineUsers.filter((player) => player.user_id !== googleUser.id).length === 0 ? <p>No other Little Chess players are online right now.</p> : onlineUsers.filter((player) => player.user_id !== googleUser.id).map((player) => <div className="online-user-row" key={player.user_id}><span>● {player.username}</span><button className="online-secondary-button" onClick={() => sendLittleChessInvite(player)} disabled={onlineBusy || onlineRoom?.status === "playing"}>Invite</button></div>)}
+          </div>
+          {onlineInvites.length > 0 && <div className="online-invites-panel"><strong>Game invitations</strong>{onlineInvites.map((invite) => <div className="online-invite-row" key={invite.id}><span>{invite.sender_name || "A player"} invited you</span><div><button className="online-primary-button" onClick={() => respondToLittleChessInvite(invite, true)} disabled={onlineBusy}>Accept</button><button className="online-secondary-button" onClick={() => respondToLittleChessInvite(invite, false)} disabled={onlineBusy}>Decline</button></div></div>)}</div>}
           {!onlineRoom ? (
             <div className="online-room-actions">
               <button className="online-primary-button" onClick={createOnlineRoom} disabled={onlineBusy}>
