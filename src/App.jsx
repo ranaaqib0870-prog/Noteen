@@ -86,7 +86,7 @@ function App() {
   const [musicOn, setMusicOn] = useState(savedAudioSettings?.musicOn ?? true);
   const [touchOn, setTouchOn] = useState(savedAudioSettings?.touchOn ?? true);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [musicStyle, setMusicStyle] = useState(savedAudioSettings?.musicStyle || "piano");
+  const [musicStyle, setMusicStyle] = useState("piano");
   const audioContextRef = useRef(null);
   const [language, setLanguage] = useState("en");
   const [capturingPiece, setCapturingPiece] = useState(null);
@@ -543,17 +543,16 @@ function App() {
       performCaptureStep(from, to, pendingCapture);
       return;
     }
-    if (selected !== from) {
-      if (state.board[from] === state.turn) { setSelected(from); setCapturingPiece(from); }
-      return;
-    }
-    const captureOption = availableMoves.find((candidate) =>
+    if (state.board[from] !== state.turn) return;
+    const moves = selected === from ? availableMoves : getCompleteTurnOptions(state, state.turn).filter((candidate) => candidate.from === from);
+    const captureOption = moves.find((candidate) =>
       (candidate.captures?.length || candidate.piecesCaptured || 0) > 0 &&
       (candidate.path?.[0] ?? candidate.to) === to
     );
     if (captureOption) { performCaptureStep(from, to); return; }
-    const move = availableMoves.find((candidate) => candidate.from === from && candidate.to === to && !isCaptureMove(candidate));
+    const move = moves.find((candidate) => candidate.to === to && !isCaptureMove(candidate));
     if (move) finishHumanTurn(move);
+    else { setSelected(from); setCapturingPiece(from); }
   };
 
   const undo = () => {
