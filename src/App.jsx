@@ -73,14 +73,16 @@ function App() {
   const isNoTeenMode = requestedGame === "no-teen" && ["local", "cpu", "online"].includes(requestedMode);
   const onlineReturn = initialParams.get("online") === "1" || (requestedGame === "little-chess" && requestedMode === "online") || pendingGameReturn === "little-chess-online";
   const noTeenOnlineReturn = (requestedGame === "no-teen" && requestedMode === "online") || pendingGameReturn === "no-teen-online";
-  const initialScreen = pendingNoTeenSignupReturn === "1" ? "no-teen-modes"
+  const initialScreen = pendingNoTeenSignupReturn === "1" ? "games"
     : noTeenOnlineReturn || (isNoTeenMode && requestedMode !== "online") ? "no-teen-game"
     : onlineReturn || (isLittleChessMode && requestedMode !== "online") ? "game"
     : requestedGame === "no-teen" ? "no-teen-modes"
-    : requestedGame === "little-chess" ? "modes" : "games";
+    : requestedGame === "little-chess" ? "modes" : "welcome";
   const [screen, setScreen] = useState(initialScreen);
   const [mode, setMode] = useState(onlineReturn ? "online" : isLittleChessMode ? requestedMode : "local");
   const [googleUser, setGoogleUser] = useState(null);
+  const [authBusy, setAuthBusy] = useState(false);
+  const [authError, setAuthError] = useState("");
   const [noTeenMode, setNoTeenMode] = useState(noTeenOnlineReturn ? "online" : isNoTeenMode ? requestedMode : "cpu");
   const savedAudioSettings = (() => { try { return JSON.parse(localStorage.getItem("game-audio-settings") || "null"); } catch { return null; } })();
   const [sharedAuthReady, setSharedAuthReady] = useState(false);
@@ -166,9 +168,35 @@ function App() {
     setMode(nextMode);
   };
 
+  useEffect(() => {
+    if (!sharedAuthReady || !googleUser) return;
+    let pending = null;
+    try { pending = window.sessionStorage.getItem("no-teen-pending-online"); } catch {}
+    if (pending) {
+      try { window.sessionStorage.removeItem("no-teen-pending-online"); } catch {}
+      if (pending === "little-chess") { restart("online"); setScreen("game"); setMode("online"); }
+      if (pending === "no-teen") { setNoTeenMode("online"); setScreen("no-teen-game"); }
+    } else if (screen === "welcome" || screen === "auth") setScreen("games");
+  }, [sharedAuthReady, googleUser]);
+
+  useEffect(() => {
+    if (!sharedAuthReady || googleUser) return;
+    if (screen === "game" && mode === "online") {
+      try { window.sessionStorage.setItem("no-teen-pending-online", "little-chess"); } catch {}
+      setScreen("auth");
+    } else if (screen === "no-teen-game" && noTeenMode === "online") {
+      try { window.sessionStorage.setItem("no-teen-pending-online", "no-teen"); } catch {}
+      setScreen("auth");
+    }
+  }, [sharedAuthReady, googleUser, screen, mode, noTeenMode]);
+
   const startGame = (nextMode) => {
+    if (nextMode === "online" && !googleUser) {
+      try { window.sessionStorage.setItem("no-teen-pending-online", "little-chess"); } catch {}
+      setScreen("auth");
+      return;
+    }
     restart(nextMode);
-    setGoogleUser(null);
     setOnlineRoom(null);
     setOnlineStatus(nextMode === "online" ? "Create a room or join with a room code." : "");
     setRoomCodeInput("");
@@ -183,8 +211,8 @@ function App() {
     const client = supabaseRef.current;
     const { data, error } = await client.auth.getSession();
     if (error) throw error;
-    if (!data.session?.user || data.session.user.app_metadata?.provider !== "google") {
-      throw new Error("Please sign in with Google before playing online.");
+    if (!data.session?.user || !["google", "facebook"].includes(data.session.user.app_metadata?.provider)) {
+      throw new Error("Please sign in before playing online.");
     }
     onlineUserRef.current = data.session.user;
     return client;
@@ -214,6 +242,21 @@ function App() {
       supabaseRef.current = createClient("https://wlcdrrclioudyhjxdvce.supabase.co", "sb_publishable_Gm-RsiruDqhY8ZjHF3BESg_V9QHiASf", { auth: { storage: window.localStorage, storageKey: "sb-wlcdrrclioudyhjxdvce-auth-token", persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
     }
     return supabaseRef.current;
+  };
+
+  const beginSharedSignIn = async (provider) => {
+    setAuthBusy(true); setAuthError("");
+    try {
+      const client = await getOnlineClientWithoutAuth();
+      const pending = window.sessionStorage.getItem("no-teen-pending-online");
+      const redirectTo = "https://little-chess-no-teen.vercel.app/";
+      const { error } = await client.auth.signInWithOAuth({ provider, options: { redirectTo } });
+      if (error) throw error;
+      if (pending) window.sessionStorage.setItem("no-teen-pending-online", pending);
+    } catch (error) {
+      setAuthError(error.message || provider + " sign-in could not start.");
+      setAuthBusy(false);
+    }
   };
 
   const signInForNoTeen = async () => {
@@ -248,7 +291,7 @@ function App() {
         const { data, error } = await client.auth.getSession();
         if (error) throw error;
         const user = data.session?.user;
-        if (user?.app_metadata?.provider === "google") {
+        if (user && ["google", "facebook"].includes(user.app_metadata?.provider)) {
           onlineUserRef.current = user;
           if (active) setGoogleUser(user);
         } else if (active) {
@@ -369,7 +412,7 @@ function App() {
         const { data, error } = await client.auth.getSession();
         if (error) throw error;
         const user = data.session?.user;
-        if (user?.app_metadata?.provider === "google") {
+        if (user && ["google", "facebook"].includes(user.app_metadata?.provider)) {
           onlineUserRef.current = user;
           if (active) setGoogleUser(user);
         } else if (active) {
@@ -643,6 +686,37 @@ function App() {
     setDestinations([]);
   };
 
+  if (screen === "welcome") {
+    return (
+      <main className="app-shell menu-screen signup-screen">
+        <header className="topbar"><div className="brand-mark">NT</div><div><h1>NO TEEN Games</h1><p>نو ترین گیمز</p></div><button className="update-button" onClick={handleAppUpdate} disabled={appUpdating}>{appUpdating ? "Updating…" : "↻ Update"}</button></header>
+        <section className="signup-card">
+          <div className="signup-emblem">NT</div><p className="eyebrow">WELCOME</p><h2>Welcome to NO TEEN Games</h2>
+          <p>ایک اکاؤنٹ سے NO TEEN اور Little Chess دونوں کھیلیں۔</p>
+          <button className="signup-google-button" onClick={() => setScreen("auth")}>Sign Up</button>
+          <button className="online-secondary-button" style={{width:"100%",marginTop:10}} onClick={() => setScreen("auth")}>Login</button>
+          <button className="online-secondary-button" style={{width:"100%",marginTop:10}} onClick={() => setScreen("games")}>Play as Guest</button>
+        </section>
+      </main>
+    );
+  }
+
+  if (screen === "auth") {
+    return (
+      <main className="app-shell menu-screen signup-screen">
+        <header className="topbar"><button className="icon-button" onClick={() => setScreen("welcome")} aria-label="Back">{icons.back}</button><div><h1>Account</h1><p>ایک بار لاگ اِن کریں</p></div><button className="update-button" onClick={handleAppUpdate} disabled={appUpdating}>{appUpdating ? "Updating…" : "↻ Update"}</button></header>
+        <section className="signup-card">
+          <div className="signup-emblem">NT</div><h2>Login / Sign Up</h2>
+          <p>Google یا Facebook سے اپنا اکاؤنٹ استعمال کریں۔ اس کے بعد آپ براہِ راست Games صفحے پر پہنچ جائیں گے۔</p>
+          <button className="signup-google-button" onClick={() => beginSharedSignIn("google")} disabled={authBusy}><span className="google-g">G</span>{authBusy ? "Connecting…" : "Continue with Google"}</button>
+          <button className="online-secondary-button" style={{width:"100%",marginTop:10}} onClick={() => beginSharedSignIn("facebook")} disabled={authBusy}>Continue with Facebook</button>
+          {authError && <div role="alert" className="signup-status">{authError}</div>}
+          <small>Facebook OAuth must be enabled in the connected Supabase project's authentication providers for this button to complete sign-in.</small>
+        </section>
+      </main>
+    );
+  }
+
   if (screen === "games") {
     return (
       <main className="app-shell menu-screen">
@@ -746,29 +820,6 @@ function App() {
         </main>
       );
     }
-    if (!googleUser) {
-      return (
-        <main className="app-shell menu-screen signup-screen">
-          <header className="topbar">
-            <button className="icon-button" onClick={() => setScreen("games")} aria-label="Back">{icons.back}</button>
-            <div><h1>NO TEEN</h1><p>نو ترین</p></div>
-            <span className="brand-mark">NT</span>
-          <button className="update-button" onClick={handleAppUpdate} disabled={appUpdating} aria-label="Check for app updates">{appUpdating ? "Updating…" : "↻ Update"}</button>
-        </header>
-          <section className="signup-card">
-            <div className="signup-emblem">NT</div>
-            <p className="eyebrow">WELCOME TO THE GAME</p>
-            <h2>Create your player account</h2>
-            <p>Google کے ذریعے ایک بار رجسٹر ہوں۔ پھر آپ کا نام آن لائن گیم میں نظر آئے گا اور آپ دوستوں کو کھیلنے کی دعوت بھیج سکیں گے۔</p>
-            <button className="signup-google-button" onClick={signInForNoTeen} disabled={onlineBusy}>
-              <span className="google-g">G</span>{onlineBusy ? "Connecting to Google…" : "Continue with Google"}
-            </button>
-            {onlineStatus && <div role="status" className="signup-status">{onlineStatus}</div>}
-            <small>آپ کا Google اکاؤنٹ صرف کھلاڑی کی شناخت اور آن لائن دعوتوں کے لیے استعمال ہوگا۔</small>
-          </section>
-        </main>
-      );
-    }
     return (
       <main className="app-shell menu-screen">
         <header className="topbar">
@@ -798,7 +849,7 @@ function App() {
             <span><strong>Two Players</strong><small>Play on the same device</small></span>
             <span className="chevron">›</span>
           </button>
-          <button onClick={() => { setNoTeenMode("online"); setScreen("no-teen-game"); }}>
+          <button onClick={() => { if (!googleUser) { try { window.sessionStorage.setItem("no-teen-pending-online", "no-teen"); } catch {} setScreen("auth"); return; } setNoTeenMode("online"); setScreen("no-teen-game"); }}>
             <span className="mode-icon">↗</span>
             <span><strong>Play Online</strong><small>Find online players and invite friends</small></span>
             <span className="chevron">›</span>
@@ -894,16 +945,7 @@ function App() {
         </div>
       )}
 
-      {mode === "online" && !googleUser && (
-        <section className="online-room-panel online-login-panel">
-          <div className="online-panel-heading">Play Online</div>
-          <p className="online-panel-note">آن لائن کھیلنے کے لیے Google سے لاگ اِن کریں۔</p>
-          <button className="online-primary-button" onClick={signInWithGoogle} disabled={onlineBusy}>
-            {onlineBusy ? "Google سے رابطہ ہو رہا ہے…" : "Google سے لاگ اِن کریں"}
-          </button>
-          {onlineStatus && <div role="status" className="online-status-message">{onlineStatus}</div>}
-        </section>
-      )}
+
       {mode === "online" && googleUser ? (
         <div className="online-game-layout">
           <section className="online-board-column"><Board
