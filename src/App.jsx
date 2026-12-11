@@ -821,8 +821,10 @@ function App() {
               <button className="online-primary-button" onClick={createOnlineRoom} disabled={onlineBusy}>
                 {onlineBusy ? "Please wait…" : "Create Room"}
               </button>
-              <input className="online-room-code-input" aria-label="Room code" value={roomCodeInput} onChange={(event) => setRoomCodeInput(event.target.value.toUpperCase().slice(0, 6))} placeholder="Enter 6-character room code" maxLength={6} />
-              <button className="online-secondary-button" onClick={joinOnlineRoom} disabled={onlineBusy}>Join Room</button>
+              <div className="online-room-code-row">
+                <input className="online-room-code-input" aria-label="Room code" value={roomCodeInput} onChange={(event) => setRoomCodeInput(event.target.value.toUpperCase().slice(0, 6))} placeholder="Enter 6-character room code" maxLength={6} />
+                <button className="online-primary-button online-join-button" onClick={joinOnlineRoom} disabled={onlineBusy}>Join</button>
+              </div>
             </div>
           ) : (
             <div className="online-room-info">
