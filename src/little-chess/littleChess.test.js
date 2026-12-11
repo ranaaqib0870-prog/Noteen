@@ -95,3 +95,23 @@ test("one turn captures with only one chosen piece, even when another piece can 
   assert.equal(afterFirstPieceTurn.turn, 2);
 });
 
+
+
+test("player may stop a multi-capture chain after choosing only one capture", () => {
+  const state = { board: Array(POINT_COUNT).fill(0), turn: 1, counts: { 1: 1, 2: 3 } };
+  state.board[0] = 1;
+  state.board[1] = 2;
+  state.board[3] = 2;
+  state.board[8] = 2;
+
+  const afterOneChosenCapture = applyCompleteTurn(state, {
+    from: 0, to: 2, captured: 1, captures: [1], path: [2], piecesCaptured: 1
+  });
+
+  assert.equal(afterOneChosenCapture.board[2], 1);
+  assert.equal(afterOneChosenCapture.board[1], 0);
+  assert.equal(afterOneChosenCapture.board[3], 2);
+  assert.equal(afterOneChosenCapture.board[8], 2);
+  assert.equal(afterOneChosenCapture.counts[2], 2);
+  assert.equal(afterOneChosenCapture.turn, 2);
+});

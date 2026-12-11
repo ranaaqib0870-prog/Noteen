@@ -82,9 +82,9 @@ function App() {
   const [selected, setSelected] = useState(null);
   const [pendingCapture, setPendingCapture] = useState(null);
   const [destinations, setDestinations] = useState([]);
-  const [sound, setSound] = useState(true);
-  const [musicOn, setMusicOn] = useState(true);
-  const [touchOn, setTouchOn] = useState(true);
+  const [sound, setSound] = useState(savedAudioSettings?.effectsOn ?? true);
+  const [musicOn, setMusicOn] = useState(savedAudioSettings?.musicOn ?? true);
+  const [touchOn, setTouchOn] = useState(savedAudioSettings?.touchOn ?? true);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [musicStyle, setMusicStyle] = useState("piano");
   const audioContextRef = useRef(null);
@@ -389,23 +389,39 @@ function App() {
         osc.connect(gain); gain.connect(lowpass);
         osc.start(now); osc.stop(now + duration + 0.03);
       };
+      const playPianoNote = (frequency, volume = 0.045) => {
+        const now = ctx.currentTime;
+        [[1, 0.72], [2, 0.2], [3, 0.07]].forEach(([harmonic, level], index) => {
+          const osc = ctx.createOscillator(), gain = ctx.createGain();
+          osc.type = index === 2 ? "triangle" : "sine";
+          osc.frequency.setValueAtTime(frequency * harmonic, now);
+          gain.gain.setValueAtTime(0.0001, now);
+          gain.gain.exponentialRampToValueAtTime(volume * level, now + 0.006);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + (index === 0 ? 0.95 : 0.58));
+          osc.connect(gain); gain.connect(lowpass);
+          osc.start(now); osc.stop(now + 1);
+        });
+      };
       let step = 0;
       const tick = () => {
         if (!ctx || ctx.state === "closed") return;
         const beat = step % 16;
         const chord = progression[Math.floor(beat / 4)];
-        if (beat % 4 === 0) {
-          chord.forEach((note, i) => {
-            playVoice(note, 3.75, "sine", i === 0 ? 0.018 : 0.012, 0.8, 1.1, i % 2 ? 3 : -3);
-          });
-          playVoice([65.41,55,43.65,49][Math.floor(beat / 4)], 1.25, "triangle", 0.045, 0.035, 0.65);
-          // A quiet rounded pulse gives the loop a gentle sense of movement.
-          playVoice(48, 0.22, "sine", 0.025, 0.008, 0.19);
-        }
-        if (beat % 2 === 0) {
-          const note = melody[(step / 2) % melody.length];
-          playVoice(note, 0.72, "triangle", 0.052, 0.012, 0.48);
-          playVoice(note * 2, 0.42, "sine", 0.009, 0.008, 0.32);
+        if (musicStyle === "piano") {
+          if (beat % 4 === 0) playPianoNote(chord[0] / 2, 0.035);
+          if (beat % 2 === 0) playPianoNote(melody[(step / 2) % melody.length], 0.05);
+          if (beat % 4 === 2) playPianoNote(chord[2], 0.027);
+        } else {
+          if (beat % 4 === 0) {
+            chord.forEach((note, i) => playVoice(note, 3.75, "sine", i === 0 ? 0.018 : 0.012, 0.8, 1.1, i % 2 ? 3 : -3));
+            playVoice([65.41,55,43.65,49][Math.floor(beat / 4)], 1.25, "triangle", 0.045, 0.035, 0.65);
+            playVoice(48, 0.22, "sine", 0.025, 0.008, 0.19);
+          }
+          if (beat % 2 === 0) {
+            const note = melody[(step / 2) % melody.length];
+            playVoice(note, 0.72, "triangle", 0.052, 0.012, 0.48);
+            playVoice(note * 2, 0.42, "sine", 0.009, 0.008, 0.32);
+          }
         }
         step = (step + 1) % 64;
       };
@@ -477,16 +493,23 @@ function App() {
     const continuation = getCapturesForPiece({ ...sourceState, board: nextBoard }, to);
     const move = { from: original?.from ?? from, to, captured: captures[0], captures, path, piecesCaptured: captures.length };
     if (continuation.length) {
-      const nextPending = { originalState: sourceState, board: nextBoard, from: move.from, current: to, path, captures };
+      const nextPending = { originalState: sourceState, board: nextBoard, from: move.from, current: to, path, captures, canContinue: true };
       setPendingCapture(nextPending);
       setSelected(to);
       setCapturingPiece(to);
-      setDestinations(continuation.map((candidate) => candidate.to));
+      // Do not reveal the number or locations of further possible captures.
+      setDestinations([]);
       appSound(sound, "capture");
       return true;
     }
     finishHumanTurn(move, sourceState);
     return true;
+  };
+
+  const finishPendingCapture = () => {
+    if (!pendingCapture) return;
+    const { originalState, from, current, path, captures } = pendingCapture;
+    finishHumanTurn({ from, to: current, captured: captures[0], captures, path, piecesCaptured: captures.length }, originalState);
   };
 
   useEffect(() => {
@@ -536,17 +559,16 @@ function App() {
       performCaptureStep(from, to, pendingCapture);
       return;
     }
-    if (selected !== from) {
-      if (state.board[from] === state.turn) { setSelected(from); setCapturingPiece(from); }
-      return;
-    }
-    const captureOption = availableMoves.find((candidate) =>
+    if (state.board[from] !== state.turn) return;
+    const moves = selected === from ? availableMoves : getCompleteTurnOptions(state, state.turn).filter((candidate) => candidate.from === from);
+    const captureOption = moves.find((candidate) =>
       (candidate.captures?.length || candidate.piecesCaptured || 0) > 0 &&
       (candidate.path?.[0] ?? candidate.to) === to
     );
     if (captureOption) { performCaptureStep(from, to); return; }
-    const move = availableMoves.find((candidate) => candidate.from === from && candidate.to === to && !isCaptureMove(candidate));
+    const move = moves.find((candidate) => candidate.to === to && !isCaptureMove(candidate));
     if (move) finishHumanTurn(move);
+    else { setSelected(from); setCapturingPiece(from); }
   };
 
   const undo = () => {
@@ -718,7 +740,7 @@ function App() {
             <ol>
               <li><strong>Move:</strong> Select a piece, then choose a highlighted adjacent point connected by a line.</li>
               <li><strong>Capture:</strong> Jump over an adjacent opponent piece onto the empty point immediately beyond it.</li>
-              <li><strong>Multi-jump:</strong> If a capture leaves another valid jump, continue the turn. You may capture many pieces in one turn.</li>
+              <li><strong>Multi-jump:</strong> If another jump is possible, you may choose to continue or press Finish Turn after any capture.</li>
               <li><strong>Win:</strong> Capture every opponent piece or leave the opponent without any legal move.</li>
             </ol>
           </article>
@@ -728,7 +750,7 @@ function App() {
             <ol>
               <li><strong>حرکت:</strong> اپنی گولی چُنیں، پھر لکیر سے جڑی روشن اگلی جگہ پر جائیں۔</li>
               <li><strong>کپچر:</strong> مخالف گولی کے اوپر سے اس کے فوراً بعد خالی جگہ پر جائیں۔</li>
-              <li><strong>متواتر کُود:</strong> اگر مزید کُود ممکن ہو تو اسی باری میں جاری رکھیں۔ ایک باری میں کئی گولیاں بھی لی جا سکتی ہیں۔</li>
+              <li><strong>متواتر کُود:</strong> اگر مزید کُود ممکن ہو تو آپ چاہیں تو جاری رکھیں، یا کسی بھی کٹائی کے بعد باری ختم کریں۔</li>
               <li><strong>جیت:</strong> مخالف کی تمام گولیاں ہٹا دیں یا اسے کوئی قانونی حرکت نہ دینے دیں۔</li>
             </ol>
           </article>
@@ -808,6 +830,11 @@ function App() {
         onPoint={handlePoint}
         onSwipe={handleSwipe}
       />
+      {pendingCapture?.canContinue && (
+        <div className="capture-finish-row">
+          <button className="secondary" onClick={finishPendingCapture}>Finish Turn</button>
+        </div>
+      )}
 
       <div className="game-actions">
         <button onClick={undo} disabled={mode === "online" || !history.length}><span>{icons.undo}</span><small>Undo</small></button>
@@ -833,6 +860,9 @@ function App() {
 
 function Board({ state, selected, destinations, capturingPiece, captureFlash, lastMove, onPoint, onSwipe }) {
   const dragFrom = useRef(null);
+  const boardRef = useRef(null);
+  const skipClick = useRef(false);
+  const [draggingPiece, setDraggingPiece] = useState(null);
   const boardPadding = 8;
   const width = 100;
   const height = 100;
@@ -878,6 +908,20 @@ function Board({ state, selected, destinations, capturingPiece, captureFlash, la
     return () => animationTimers.current.forEach((timer) => clearTimeout(timer));
   }, [lastMove?.animationId]);
 
+  const pointAt = (clientX, clientY) => {
+    const rect = boardRef.current?.getBoundingClientRect();
+    if (!rect) return null;
+    const x = ((clientX - rect.left) / rect.width) * 100;
+    const y = ((clientY - rect.top) / rect.height) * 100;
+    let nearest = null, best = Infinity;
+    for (let point = 0; point < ROWS * COLS; point++) {
+      const p = xy(point);
+      const distance = Math.hypot(x - p.x, y - p.y);
+      if (distance < best) { best = distance; nearest = point; }
+    }
+    return best <= 12 ? nearest : null;
+  };
+
   const pieceStyle = (player) => player === 1 ? {
     background: "radial-gradient(circle at 34% 25%, #ffffff 0 8%, #f5ecd9 30%, #ded0b6 62%, #aa9676 100%)",
     border: "1px solid #fffaf0"
@@ -888,7 +932,7 @@ function Board({ state, selected, destinations, capturingPiece, captureFlash, la
 
   return (
     <div className="board-wrap">
-      <div className="wood-board">
+      <div className="wood-board" ref={boardRef}>
         <svg className="board-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           {Array.from({ length: ROWS }, (_, row) =>
             Array.from({ length: COLS }, (_, col) => {
@@ -917,19 +961,35 @@ function Board({ state, selected, destinations, capturingPiece, captureFlash, la
                 capturingPiece === point ? "capturing" : "",
                 canMove ? "valid-move" : ""
               ].join(" ")}
-              style={{ left: `${pos.x}%`, top: `${pos.y}%` }}
-              onClick={() => { if (dragFrom.current == null) onPoint(point); }}
+              style={{ left: `${pos.x}%`, top: `${pos.y}%`, touchAction: "none" }}
+              onClick={() => { if (skipClick.current) { skipClick.current = false; return; } if (dragFrom.current == null) onPoint(point); }}
               onPointerDown={(event) => {
-                if (piece === state.turn && event.isPrimary) dragFrom.current = point;
+                if (piece === state.turn && event.isPrimary) {
+                  event.preventDefault();
+                  event.currentTarget.setPointerCapture?.(event.pointerId);
+                  dragFrom.current = point;
+                  setDraggingPiece({ from: point, player: piece, x: pos.x, y: pos.y });
+                }
               }}
-              onPointerUp={() => {
+              onPointerMove={(event) => {
+                if (dragFrom.current == null) return;
+                const rect = boardRef.current?.getBoundingClientRect();
+                if (!rect) return;
+                setDraggingPiece((current) => current ? { ...current, x: ((event.clientX - rect.left) / rect.width) * 100, y: ((event.clientY - rect.top) / rect.height) * 100 } : current);
+              }}
+              onPointerUp={(event) => {
                 const from = dragFrom.current;
+                if (from == null) return;
+                const target = pointAt(event.clientX, event.clientY);
                 dragFrom.current = null;
-                if (from != null && from !== point) onSwipe(from, point);
+                setDraggingPiece(null);
+                skipClick.current = true;
+                if (target == null || target === from) onPoint(from);
+                else onSwipe(from, target);
               }}
-              onPointerCancel={() => { dragFrom.current = null; }}
+              onPointerCancel={() => { dragFrom.current = null; setDraggingPiece(null); }}
               aria-label={`Point ${point + 1}${piece ? `, player ${piece} piece` : ", empty"}${canMove ? ", valid move" : ""}`}            >
-              {piece && !isAnimatedDestination && <span className="piece"><i /></span>}
+              {piece && !isAnimatedDestination && draggingPiece?.from !== point && <span className="piece"><i /></span>}
               {piece === 0 && canMove && <span className="move-dot" />}
             </button>
           );
@@ -946,7 +1006,10 @@ function Board({ state, selected, destinations, capturingPiece, captureFlash, la
           const pos = xy(point);
           return <span key={point} className={`captured-piece player-${player}`} style={{ left: `${pos.x}%`, top: `${pos.y}%` }} aria-label={`Player ${player} piece captured`}><i /><b>×</b><em className="capture-spark">✦</em></span>;
         })}
-        {movingPiece && (
+        {draggingPiece && (
+          <span className="moving-piece dragging-piece" style={{ left: `${draggingPiece.x}%`, top: `${draggingPiece.y}%`, transition: "none", ...pieceStyle(draggingPiece.player) }} aria-hidden="true"><i /></span>
+        )}
+        {!draggingPiece && movingPiece && (
           <span
             className="moving-piece"
             style={{
