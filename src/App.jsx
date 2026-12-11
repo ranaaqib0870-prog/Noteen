@@ -41,11 +41,14 @@ function appSound(enabled, type) {
 }
 
 function App() {
-  const onlineReturn = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("online") === "1";
-  const [screen, setScreen] = useState(onlineReturn ? "game" : "games");
+  const initialParams = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : new URLSearchParams();
+  const onlineReturn = initialParams.get("online") === "1";
+  const noTeenOnlineReturn = initialParams.get("game") === "no-teen" && initialParams.get("mode") === "online";
+  const [screen, setScreen] = useState(noTeenOnlineReturn ? "no-teen-game" : onlineReturn ? "game" : "games");
   const [mode, setMode] = useState(onlineReturn ? "online" : "local");
   const [googleUser, setGoogleUser] = useState(null);
-  const [noTeenMode, setNoTeenMode] = useState("cpu");
+  const [noTeenMode, setNoTeenMode] = useState(noTeenOnlineReturn ? "online" : "cpu");
+  const [sharedAuthReady, setSharedAuthReady] = useState(false);
   const [difficulty, setDifficulty] = useState("medium");
   const [state, setState] = useState(() => createInitialState());
   const [history, setHistory] = useState([]);
@@ -138,6 +141,26 @@ function App() {
     }
     return supabaseRef.current;
   };
+
+  // Initialize the shared Supabase browser session before loading NO TEEN's iframe.
+  // Both games use the same project, publishable key, origin, and default auth storage.
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        const client = await getOnlineClientWithoutAuth();
+        const { data, error } = await client.auth.getSession();
+        if (error) throw error;
+        const user = data.session?.user;
+        if (user?.app_metadata?.provider === "google") onlineUserRef.current = user;
+      } catch (error) {
+        console.warn("Shared game sign-in check:", error?.message || error);
+      } finally {
+        if (active) setSharedAuthReady(true);
+      }
+    })();
+    return () => { active = false; };
+  }, []);
 
   const applyOnlineRoom = (room) => {
     if (!room || room.board_state?.game !== "little-chess") return;
@@ -499,7 +522,11 @@ function App() {
           <div className="game-title"><h1>NO TEEN</h1><p>نو ترین</p></div>
           <button className="icon-button" onClick={() => setScreen("games")} aria-label="Home">⌂</button>
         </header>
-        <iframe key={noTeenMode} title="NO TEEN classic game" src={`/no-teen.html?mode=${noTeenMode}`} style={{width:"100%",height:"calc(100dvh - 88px)",border:0,borderRadius:16,background:"#101a19"}} />
+        {sharedAuthReady ? (
+          <iframe key={noTeenMode} title="NO TEEN classic game" src={`/no-teen.html?mode=${noTeenMode}`} style={{width:"100%",height:"calc(100dvh - 88px)",border:0,borderRadius:16,background:"#101a19"}} />
+        ) : (
+          <div style={{padding:20,color:"#f4ead5",textAlign:"center"}}>Checking shared sign-in…</div>
+        )}
       </main>
     );
   }
