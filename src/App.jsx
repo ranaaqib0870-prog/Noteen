@@ -627,6 +627,8 @@ function App() {
   const applyOnlineRoom = (room) => {
     if (!room || room.board_state?.game !== "little-chess") return;
     const boardState = room.board_state;
+    const variant = boardState.variant === "fun" ? "fun" : "hard";
+    const variantInitial = createInitialState(variant);
     const incomingBoard = Array.isArray(boardState.board) ? boardState.board : null;
     const previousCount = state.board.filter(Boolean).length;
     const incomingCount = incomingBoard ? incomingBoard.filter(Boolean).length : previousCount;
@@ -639,31 +641,21 @@ function App() {
       }
     }
     setOnlineRoom(room);
-    const hardInitial = createInitialState("hard");
-    let normalizedBoard = incomingBoard ? [...incomingBoard] : [...hardInitial.board];
-    // Older rooms were created with all 35 grid points. Move pieces off the four
-    // newly inactive corners into the four extra middle-row points, once only.
-    if (incomingBoard && incomingBoard.length === 35 && boardState.variant !== "hard") {
-      const cornerRemap = [[0, 15], [4, 16], [30, 18], [34, 19]];
-      for (const [from, preferredTo] of cornerRemap) {
-        const piece = normalizedBoard[from];
-        if (!piece) continue;
-        normalizedBoard[from] = 0;
-        const target = normalizedBoard[preferredTo] === 0 ? preferredTo : [15, 16, 18, 19, 17].find((point) => normalizedBoard[point] === 0);
-        if (target != null) normalizedBoard[target] = piece;
-      }
-    }
-    setGameVariant("hard");
+    setGameVariant(variant);
+    const normalizedBoard = incomingBoard ? [...incomingBoard] : [...variantInitial.board];
     setState({
-      ...hardInitial,
-      board: normalizedBoard,
+      ...variantInitial, board: normalizedBoard,
       turn: room.current_turn === room.host_id ? 1 : 2,
-      counts: { 1: Number(boardState.counts?.[1] ?? 15), 2: Number(boardState.counts?.[2] ?? 15) },
-      kingPoints: boardState.kingPoints ?? hardInitial.kingPoints,
-      kingKillPower: boardState.kingKillPower ?? hardInitial.kingKillPower,
-      captureTotals: boardState.captureTotals ?? hardInitial.captureTotals,
-      killStreak: boardState.killStreak ?? hardInitial.killStreak
+      counts: { 1: Number(boardState.counts?.[1] ?? variantInitial.counts[1]), 2: Number(boardState.counts?.[2] ?? variantInitial.counts[2]) },
+      kingPoints: boardState.kingPoints ?? variantInitial.kingPoints,
+      kingKillPower: boardState.kingKillPower ?? variantInitial.kingKillPower,
+      captureTotals: boardState.captureTotals ?? variantInitial.captureTotals,
+      killStreak: boardState.killStreak ?? variantInitial.killStreak
     });
+    setPowerMoves(boardState.powerMoves ?? { 1: true, 2: true });
+    setFunChallenge(boardState.funChallenge ?? (variant === "fun" ? { player: 1, remaining: 3, text: "Surprise: capture one piece in your next 3 turns!" } : null));
+    setFunBonuses(boardState.funBonuses ?? { 1: 0, 2: 0 });
+    setFunCombos(boardState.funCombos ?? { 1: 0, 2: 0 });
     if (boardState.lastAction?.type === "king-kill") {
       const action = boardState.lastAction;
       const victim = action.player === 1 ? 2 : 1;
@@ -671,6 +663,7 @@ function App() {
       clearTimeout(captureTimer.current);
       captureTimer.current = setTimeout(() => setCaptureFlash([]), 3200);
       announceKingKill(`Player ${action.player} used KING KILL power. The opponent King at point ${action.target + 1} was eliminated remotely; no attacking piece moved.`);
+      playCaptureCelebration(1, true);
     }
     setHistory([]);
     setSelected(null);
@@ -678,8 +671,8 @@ function App() {
     setLastMove(null);
     if (room.status === "waiting") setOnlineStatus("Room created. Share this code with your friend and wait for them to join.");
     else if (room.status === "finished") setOnlineStatus(room.winner_id === onlineUserRef.current?.id ? "You won the game!" : "The game has finished.");
-    else setOnlineStatus(room.current_turn === onlineUserRef.current?.id ? "Your turn." : "Opponent's turn.");  };
-
+    else setOnlineStatus(room.current_turn === onlineUserRef.current?.id ? "Your turn." : "Opponent's turn.");
+  };
   const watchOnlineRoom = async (room) => {
     const client = supabaseRef.current;
     if (roomChannelRef.current) await client.removeChannel(roomChannelRef.current);
@@ -696,7 +689,7 @@ function App() {
     setOnlineBusy(true);
     try {
       const client = await getOnlineClient();
-      const { data, error } = await client.rpc("create_little_chess_room");
+      const { data, error } = await client.rpc("create_little_chess_room", { p_variant: gameVariant });
       if (error) throw error;
       applyOnlineRoom(data);
       await watchOnlineRoom(data);
@@ -731,7 +724,7 @@ function App() {
       const client = await getOnlineClient();
       let room = onlineRoom;
       if (!room || room.status !== "waiting" || room.host_id !== onlineUserRef.current?.id) {
-        const { data, error } = await client.rpc("create_little_chess_room");
+        const { data, error } = await client.rpc("create_little_chess_room", { p_variant: gameVariant });
         if (error) throw error;
         room = data;
         applyOnlineRoom(room);
@@ -754,6 +747,7 @@ function App() {
         applyOnlineRoom(data);
         await watchOnlineRoom(data);
         autoRoomAttemptRef.current = onlineUserRef.current?.id || googleUser?.id || "";
+        setGameVariant(data.board_state?.variant === "fun" ? "fun" : "hard");
         setMode("online");
         setScreen("game");
       }
@@ -780,7 +774,7 @@ function App() {
       const { data, error } = await client.rpc("submit_game_move", {
         p_room_id: onlineRoom.id,
         p_move: { type: "king_kill", player, target },
-        p_board_state: { game: "little-chess", variant: "hard", board: next.board, counts: next.counts, kingPoints: next.kingPoints, kingKillPower: next.kingKillPower, captureTotals: next.captureTotals, killStreak: next.killStreak, lastAction: { type: "king-kill", player, target } },
+        p_board_state: { game: "little-chess", variant: "hard", board: next.board, counts: next.counts, kingPoints: next.kingPoints, kingKillPower: next.kingKillPower, captureTotals: next.captureTotals, killStreak: next.killStreak, powerMoves, funChallenge, funBonuses, funCombos, lastAction: { type: "king-kill", player, target } },
         p_next_turn: nextTurnUser
       });
       if (error) throw error;
@@ -805,11 +799,23 @@ function App() {
     try {
       const client = await getOnlineClient();
       const next = applyCompleteTurn(state, move);
+      const player = state.turn;
+      const opponent = player === 1 ? 2 : 1;
+      const captures = (move.captures || (move.captured != null ? [move.captured] : [])).length;
+      const nextPowerMoves = move.powerMove ? { ...powerMoves, [player]: false } : powerMoves;
+      const nextFunCombos = state.variant === "fun" ? { ...funCombos, [player]: captures ? (funCombos[player] || 0) + 1 : 0 } : funCombos;
+      const nextFunBonuses = state.variant === "fun" && captures ? { ...funBonuses, [player]: (funBonuses[player] || 0) + captures + ((funCombos[player] || 0) >= 1 ? 1 : 0) } : funBonuses;
+      let nextFunChallenge = funChallenge;
+      if (state.variant === "fun" && funChallenge?.player === player) {
+        if (captures) nextFunChallenge = { player: opponent, remaining: 3, text: "Surprise: capture one piece in your next 3 turns!" };
+        else if (funChallenge.remaining <= 1) nextFunChallenge = { player: opponent, remaining: 3, text: "New challenge: capture one piece in your next 3 turns!" };
+        else nextFunChallenge = { ...funChallenge, remaining: funChallenge.remaining - 1 };
+      }
       const nextTurnUser = onlineUserRef.current.id === onlineRoom.host_id ? onlineRoom.guest_id : onlineRoom.host_id;
       const { data, error } = await client.rpc("submit_game_move", {
         p_room_id: onlineRoom.id,
-        p_move: { type: "move", from: move.from, to: move.to, path: move.path || [move.to], captures: move.captures || (move.captured != null ? [move.captured] : []) },
-        p_board_state: { game: "little-chess", variant: "hard", board: next.board, counts: next.counts, kingPoints: next.kingPoints, kingKillPower: next.kingKillPower, captureTotals: next.captureTotals, killStreak: next.killStreak, lastAction: { type: "move", player: state.turn, from: move.from, to: move.to, path: move.path || [move.to], captures: move.captures || (move.captured != null ? [move.captured] : []) } },
+        p_move: { type: "move", from: move.from, to: move.to, path: move.path || [move.to], captures: move.captures || (move.captured != null ? [move.captured] : []), powerMove: Boolean(move.powerMove) },
+        p_board_state: { game: "little-chess", variant: state.variant, board: next.board, counts: next.counts, kingPoints: next.kingPoints, kingKillPower: next.kingKillPower, captureTotals: next.captureTotals, killStreak: next.killStreak, powerMoves: nextPowerMoves, funChallenge: nextFunChallenge, funBonuses: nextFunBonuses, funCombos: nextFunCombos, lastAction: { type: "move", player, from: move.from, to: move.to, path: move.path || [move.to], captures: move.captures || (move.captured != null ? [move.captured] : []), powerMove: Boolean(move.powerMove) } },
         p_next_turn: nextTurnUser
       });
       if (error) throw error;
@@ -903,7 +909,7 @@ function App() {
     (async () => {
       try {
         const client = await getOnlineClient();
-        const { data, error } = await client.rpc("create_little_chess_room");
+        const { data, error } = await client.rpc("create_little_chess_room", { p_variant: gameVariant });
         if (error) throw error;
         if (!active) return;
         applyOnlineRoom(data);
@@ -1437,9 +1443,9 @@ function App() {
         </section>
 
         <section className="mode-list">
-          {!guestMode && <button onClick={() => startGame("online")} disabled={gameVariant === "fun"}>
+          {!guestMode && <button onClick={() => startGame("online")}>
             <span className="mode-icon">↗</span>
-            <span><strong>Play Online</strong><small>{gameVariant === "fun" ? "Online currently supports Hard Mode only" : "Automatically create a room or join with a room code"}</small></span>
+            <span><strong>Play Online</strong><small>{gameVariant === "fun" ? "Fun Mode · 12 pieces · 25 points · Power Move & challenges" : "Hard Mode · 15 pieces · 31 points · King Kill power"}</small></span>
             <span className="chevron">›</span>
           </button>}
           <button onClick={() => startGame("local")}>
@@ -1637,13 +1643,13 @@ function App() {
         <section className="fun-control-bar">
           <button className="icon-button" onClick={() => { setExitConfirmError(""); setExitConfirmOpen(true); }} aria-label="Exit game">{icons.back}</button>
           <strong>Little Chess · Fun Mode</strong>
-          <button className={powerMoveArmed ? "power-move-button armed" : "power-move-button"} onClick={() => setPowerMoveArmed((armed) => !armed)} disabled={!powerMoves[state.turn] || winner || thinking || (mode === "ai" && state.turn === 2)}>{powerMoveArmed ? "Choose point" : "⚡ Power Move"}</button>
+          <button className={powerMoveArmed ? "power-move-button armed" : "power-move-button"} onClick={() => setPowerMoveArmed((armed) => !armed)} disabled={!powerMoves[state.turn] || winner || thinking || (mode === "ai" && state.turn === 2) || (mode === "online" && !canPlayOnline)}>{powerMoveArmed ? "Choose point" : "⚡ Power Move"}</button>
         </section>
       )}
-      {state.variant === "fun" && mode !== "online" && <section className="fun-mode-panel">
+      {state.variant === "fun" && <section className="fun-mode-panel">
         <div><strong>✨ Surprise Challenge</strong><span>{funChallenge ? (funChallenge.player === state.turn ? funChallenge.text + " (" + funChallenge.remaining + " turns left)" : "Opponent challenge: " + funChallenge.remaining + " turns left") : "Challenge complete!"}</span></div>
         <div className="fun-score-row"><span>Player 1 bonus: {funBonuses[1]} · Combo: {funCombos[1]}</span><span>Player 2 bonus: {funBonuses[2]} · Combo: {funCombos[2]}</span></div>
-        <button className={powerMoveArmed ? "power-move-button armed" : "power-move-button"} onClick={() => setPowerMoveArmed((armed) => !armed)} disabled={!powerMoves[state.turn] || winner || thinking || (mode === "ai" && state.turn === 2)}>{powerMoveArmed ? "Choose any empty point…" : powerMoves[state.turn] ? "⚡ Use Power Move" : "Power Move Used"}</button>
+        <button className={powerMoveArmed ? "power-move-button armed" : "power-move-button"} onClick={() => setPowerMoveArmed((armed) => !armed)} disabled={!powerMoves[state.turn] || winner || thinking || (mode === "ai" && state.turn === 2) || (mode === "online" && !canPlayOnline)}>{powerMoveArmed ? "Choose any empty point…" : powerMoves[state.turn] ? "⚡ Use Power Move" : "Power Move Used"}</button>
       </section>}
       {captureNotice && <div className="capture-notice" role="status" aria-live="assertive" style={{ position: "absolute", width: 1, height: 1, padding: 0, margin: -1, overflow: "hidden", clip: "rect(0, 0, 0, 0)", whiteSpace: "nowrap", border: 0 }}>{captureNotice}</div>}
       {kingKillAnnouncement && <div role="alert" aria-live="assertive" style={{ position: "fixed", zIndex: 10000, top: "14%", left: "50%", transform: "translateX(-50%)", width: "min(92vw, 440px)", padding: "14px 18px", borderRadius: 16, background: "linear-gradient(135deg, #102b4e, #0752a4)", color: "#fff", border: "2px solid #e8cf91", boxShadow: "0 12px 34px rgba(0,0,0,.4)", textAlign: "center", fontWeight: 800, pointerEvents: "none" }}>{kingKillAnnouncement}</div>}
