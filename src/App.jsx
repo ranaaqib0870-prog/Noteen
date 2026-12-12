@@ -157,6 +157,8 @@ function App() {
   const [thinking, setThinking] = useState(false);
   const [captureFlash, setCaptureFlash] = useState([]);
   const [captureNotice, setCaptureNotice] = useState("");
+  const [kingKillAnnouncement, setKingKillAnnouncement] = useState("");
+  const kingKillAnnouncementTimer = useRef(null);
   const captureNoticeTimer = useRef(null);
   const [lastMove, setLastMove] = useState(null);
   const captureTimer = useRef(null);
@@ -251,6 +253,12 @@ function App() {
   };
 
 
+  const announceKingKill = (message) => {
+    setKingKillAnnouncement(message);
+    clearTimeout(kingKillAnnouncementTimer.current);
+    kingKillAnnouncementTimer.current = setTimeout(() => setKingKillAnnouncement(""), 7000);
+  };
+
   const showCapturedPieces = (move, currentState) => {
     const points = move.captures || (move.captured != null ? [move.captured] : []);
     if (!points.length) return;
@@ -269,6 +277,12 @@ function App() {
     setCaptureNotice(kingCaptured
       ? `👑 KING CAPTURED! ${mover} took the ${victim} King by ${details.join(", ")}.`
       : `${mover} captured ${victim} piece at ${details.join("; ")}.`);
+    if (kingCaptured) {
+      const kingIndex = points.indexOf(kingPoint);
+      const attackerFrom = route[kingIndex] ?? move.from;
+      const attackerTo = route[kingIndex + 1] ?? move.to;
+      announceKingKill(`👑 KING KILLED! ${mover} killed the ${victim} King with the piece from point ${attackerFrom + 1} to point ${attackerTo + 1}.`);
+    }
     clearTimeout(captureNoticeTimer.current);
     captureNoticeTimer.current = setTimeout(() => setCaptureNotice(""), 5200);
     if (kingCaptured) speakKill(sound); else speakOut(sound);
@@ -484,8 +498,12 @@ function App() {
     const previousCount = state.board.filter(Boolean).length;
     const incomingCount = incomingBoard ? incomingBoard.filter(Boolean).length : previousCount;
     if (incomingBoard && incomingCount < previousCount) {
-      const captured = state.board.map((piece, point) => piece && !incomingBoard[point] ? point : -1).filter((point) => point >= 0);
-      if (captured.length) showCapturedPieces({ captures: captured }, state);
+      const action = boardState.lastAction;
+      if (action?.type === "move" && action.captures?.length) showCapturedPieces(action, state);
+      else if (!action) {
+        const captured = state.board.map((piece, point) => piece && !incomingBoard[point] ? point : -1).filter((point) => point >= 0);
+        if (captured.length) showCapturedPieces({ captures: captured, from: state.kingPoints?.[state.turn] ?? 0, to: state.kingPoints?.[state.turn] ?? 0 }, state);
+      }
     }
     setOnlineRoom(room);
     const hardInitial = createInitialState("hard");
@@ -510,8 +528,17 @@ function App() {
       counts: { 1: Number(boardState.counts?.[1] ?? 15), 2: Number(boardState.counts?.[2] ?? 15) },
       kingPoints: boardState.kingPoints ?? hardInitial.kingPoints,
       kingKillPower: boardState.kingKillPower ?? hardInitial.kingKillPower,
-      captureTotals: boardState.captureTotals ?? hardInitial.captureTotals
+      captureTotals: boardState.captureTotals ?? hardInitial.captureTotals,
+      killStreak: boardState.killStreak ?? hardInitial.killStreak
     });
+    if (boardState.lastAction?.type === "king-kill") {
+      const action = boardState.lastAction;
+      const victim = action.player === 1 ? 2 : 1;
+      setCaptureFlash([{ point: action.target, player: victim, isKing: true }]);
+      clearTimeout(captureTimer.current);
+      captureTimer.current = setTimeout(() => setCaptureFlash([]), 3200);
+      announceKingKill(`Player ${action.player} used KING KILL power. The opponent King at point ${action.target + 1} was eliminated remotely; no attacking piece moved.`);
+    }
     setHistory([]);
     setSelected(null);
     setDestinations([]);
@@ -606,6 +633,38 @@ function App() {
     finally { setOnlineBusy(false); }
   };
 
+  const commitOnlineKingKill = async () => {
+    if (!onlineRoom || !canPlayOnline || onlineBusy || !state.kingKillPower?.[state.turn]) return;
+    const player = state.turn;
+    const opponent = player === 1 ? 2 : 1;
+    const target = state.kingPoints?.[opponent];
+    if (target == null) return;
+    setOnlineBusy(true);
+    try {
+      const client = await getOnlineClient();
+      const next = applyKingKillPower(state, player);
+      const nextTurnUser = onlineUserRef.current.id === onlineRoom.host_id ? onlineRoom.guest_id : onlineRoom.host_id;
+      const { data, error } = await client.rpc("submit_game_move", {
+        p_room_id: onlineRoom.id,
+        p_move: { type: "king_kill", player, target },
+        p_board_state: { game: "little-chess", variant: "hard", board: next.board, counts: next.counts, kingPoints: next.kingPoints, kingKillPower: next.kingKillPower, captureTotals: next.captureTotals, killStreak: next.killStreak, lastAction: { type: "king-kill", player, target } },
+        p_next_turn: nextTurnUser
+      });
+      if (error) throw error;
+      applyOnlineRoom(data);
+      const winningPlayer = getWinner(next);
+      if (winningPlayer) {
+        const winnerId = winningPlayer === 1 ? onlineRoom.host_id : onlineRoom.guest_id;
+        const { data: finished, error: finishError } = await client.rpc("finish_game_room", { p_room_id: onlineRoom.id, p_winner_id: winnerId });
+        if (finishError) throw finishError;
+        applyOnlineRoom(finished);
+      }
+      setKingKillArmed(false);
+    } catch (error) {
+      setOnlineStatus(error.message || "KING KILL could not be synchronized. Please try again.");
+    } finally { setOnlineBusy(false); }
+  };
+
   const commitOnlineMove = async (move) => {
     if (!onlineRoom || !canPlayOnline || onlineBusy) return;
     setOnlineBusy(true);
@@ -615,8 +674,8 @@ function App() {
       const nextTurnUser = onlineUserRef.current.id === onlineRoom.host_id ? onlineRoom.guest_id : onlineRoom.host_id;
       const { data, error } = await client.rpc("submit_game_move", {
         p_room_id: onlineRoom.id,
-        p_move: { from: move.from, to: move.to, captures: move.captures || (move.captured != null ? [move.captured] : []) },
-        p_board_state: { game: "little-chess", variant: "hard", board: next.board, counts: next.counts, kingPoints: next.kingPoints, kingKillPower: next.kingKillPower, captureTotals: next.captureTotals },
+        p_move: { type: "move", from: move.from, to: move.to, path: move.path || [move.to], captures: move.captures || (move.captured != null ? [move.captured] : []) },
+        p_board_state: { game: "little-chess", variant: "hard", board: next.board, counts: next.counts, kingPoints: next.kingPoints, kingKillPower: next.kingKillPower, captureTotals: next.captureTotals, killStreak: next.killStreak, lastAction: { type: "move", player: state.turn, from: move.from, to: move.to, path: move.path || [move.to], captures: move.captures || (move.captured != null ? [move.captured] : []) } },
         p_next_turn: nextTurnUser
       });
       if (error) throw error;
@@ -865,7 +924,12 @@ function App() {
     aiTimer.current = setTimeout(() => {
       if (state.kingKillPower?.[2] > 0 && state.kingPoints?.[1] != null && Math.random() < 0.5) {
         setHistory((h) => [...h, state]);
+        const kingTarget = state.kingPoints[1];
         const kingNext = applyKingKillPower(state, 2);
+        setCaptureFlash([{ point: kingTarget, player: 1, isKing: true }]);
+        announceKingKill(`👑 COMPUTER KING KILL! Computer used its earned special power to eliminate your King at point ${kingTarget + 1}. No attacking piece moved.`);
+        clearTimeout(captureTimer.current);
+        captureTimer.current = setTimeout(() => setCaptureFlash([]), 3200);
         setState(kingNext); setKingKillArmed(false); setThinking(false); setCaptureNotice("👑 KING KILL! Computer eliminated your King from anywhere on the board."); speakKill(sound); appSound(sound, "win");
         return;
       }
@@ -991,11 +1055,18 @@ function App() {
 
   const handlePoint = (point) => {
     if (winner || thinking || isAiTurn || (mode === "online" && !canPlayOnline)) return;
-    if (kingKillArmed && mode !== "online" && state.kingKillPower?.[state.turn] > 0 && state.kingPoints?.[state.turn === 1 ? 2 : 1] === point) {
+    if (kingKillArmed && state.kingKillPower?.[state.turn] > 0 && state.kingPoints?.[state.turn === 1 ? 2 : 1] === point) {
+      if (mode === "online") { commitOnlineKingKill(); return; }
       setHistory((h) => [...h, state]);
-      const next = applyKingKillPower(state, state.turn);
+      const player = state.turn;
+      const opponent = player === 1 ? 2 : 1;
+      const target = state.kingPoints[opponent];
+      const next = applyKingKillPower(state, player);
       setState(next); setKingKillArmed(false); setSelected(null); setDestinations([]); setCapturingPiece(null);
-      setCaptureNotice(`👑 KING KILL! Player ${state.turn} eliminated the opponent King from anywhere on the board.`);
+      setCaptureFlash([{ point: target, player: opponent, isKing: true }]);
+      clearTimeout(captureTimer.current);
+      captureTimer.current = setTimeout(() => setCaptureFlash([]), 3200);
+      announceKingKill(`👑 KING KILL! Player ${player} used the earned special power to eliminate the opponent King at point ${target + 1}. No attacking piece moved.`);
       speakKill(sound); appSound(sound, "win"); return;
     }
     const boardNow = pendingCapture?.board || state.board;
@@ -1416,9 +1487,9 @@ function App() {
         <section className="king-control-bar" aria-label="King power controls">
           <div className="king-control-status">
             <strong>👑 KING POWER</strong>
-            <span>{state.captureTotals?.[state.turn] % 3 || 0}/3 captures · {state.kingKillPower?.[state.turn] || 0} available</span>
+            <span>🔥 {state.killStreak?.[state.turn] || 0} consecutive kills · 👑 {state.kingKillPower?.[state.turn] || 0} power available</span>
           </div>
-          <button className={kingKillArmed ? "power-move-button armed king-control-button" : "power-move-button king-control-button"} onClick={() => setKingKillArmed((v) => !v)} disabled={mode === "online" || !state.kingKillPower?.[state.turn] || winner || thinking || (mode === "ai" && state.turn === 2)}>{kingKillArmed ? "TAP OPPONENT KING 👑" : "👑 KING KILL"}</button>
+          <button className={kingKillArmed ? "power-move-button armed king-control-button" : "power-move-button king-control-button"} onClick={() => setKingKillArmed((v) => !v)} disabled={!state.kingKillPower?.[state.turn] || winner || thinking || (mode === "ai" && state.turn === 2) || (mode === "online" && !canPlayOnline)}>{kingKillArmed ? "TAP OPPONENT KING 👑" : "👑 KING KILL"}</button>
         </section>
       ) : (
         <section className="fun-control-bar">
@@ -1433,6 +1504,7 @@ function App() {
         <button className={powerMoveArmed ? "power-move-button armed" : "power-move-button"} onClick={() => setPowerMoveArmed((armed) => !armed)} disabled={!powerMoves[state.turn] || winner || thinking || (mode === "ai" && state.turn === 2)}>{powerMoveArmed ? "Choose any empty point…" : powerMoves[state.turn] ? "⚡ Use Power Move" : "Power Move Used"}</button>
       </section>}
       {captureNotice && <div className="capture-notice" role="status" aria-live="assertive" style={{ position: "absolute", width: 1, height: 1, padding: 0, margin: -1, overflow: "hidden", clip: "rect(0, 0, 0, 0)", whiteSpace: "nowrap", border: 0 }}>{captureNotice}</div>}
+      {kingKillAnnouncement && <div role="alert" aria-live="assertive" style={{ position: "fixed", zIndex: 10000, top: "14%", left: "50%", transform: "translateX(-50%)", width: "min(92vw, 440px)", padding: "14px 18px", borderRadius: 16, background: "linear-gradient(135deg, #102b4e, #0752a4)", color: "#fff", border: "2px solid #e8cf91", boxShadow: "0 12px 34px rgba(0,0,0,.4)", textAlign: "center", fontWeight: 800, pointerEvents: "none" }}>{kingKillAnnouncement}</div>}
       {mode === "online" && googleUser ? (
         <div className="online-game-layout">
           <section className="online-board-column"><Board
@@ -1449,11 +1521,11 @@ function App() {
             <section className="players-row">
             <div className={`player-card ${state.turn === 1 ? "active" : ""}`}>
               <div className="mini-piece gold" />
-              <div><strong>{mode === "online" && onlineRoom ? (onlineRoom.host_id === onlineUserRef.current?.id ? getOnlineDisplayName(googleUser) : onlineUsers.find((player) => player.user_id === onlineRoom.host_id)?.username || "Opponent") : (mode === "online" ? "You" : "Player 1")}</strong><span>{state.counts[1]} pieces</span></div>
+              <div><strong>{mode === "online" && onlineRoom ? (onlineRoom.host_id === onlineUserRef.current?.id ? getOnlineDisplayName(googleUser) : onlineUsers.find((player) => player.user_id === onlineRoom.host_id)?.username || "Opponent") : (mode === "online" ? "You" : "Player 1")}</strong><span>{state.counts[1]} pieces · 🔥 {state.killStreak?.[1] || 0} streak · 👑 {state.kingKillPower?.[1] || 0} power</span></div>
             </div>
             <div className="turn-pill">{winner ? "Winner" : thinking ? "Thinking…" : `Turn ${state.turn}`}</div>
             <div className={`player-card right ${state.turn === 2 ? "active" : ""}`}>
-              <div><strong>{mode === "ai" ? "Computer" : mode === "online" && onlineRoom ? (onlineRoom.guest_id === onlineUserRef.current?.id ? getOnlineDisplayName(googleUser) : onlineUsers.find((player) => player.user_id === onlineRoom.guest_id)?.username || (onlineRoom.guest_id ? "Opponent" : "Waiting for player…")) : (mode === "online" ? "Opponent" : "Player 2")}</strong><span>{state.counts[2]} pieces</span></div>
+              <div><strong>{mode === "ai" ? "Computer" : mode === "online" && onlineRoom ? (onlineRoom.guest_id === onlineUserRef.current?.id ? getOnlineDisplayName(googleUser) : onlineUsers.find((player) => player.user_id === onlineRoom.guest_id)?.username || (onlineRoom.guest_id ? "Opponent" : "Waiting for player…")) : (mode === "online" ? "Opponent" : "Player 2")}</strong><span>{state.counts[2]} pieces · 🔥 {state.killStreak?.[2] || 0} streak · 👑 {state.kingKillPower?.[2] || 0} power</span></div>
               <div className="mini-piece navy" />
             </div>
           </section>
@@ -1504,11 +1576,11 @@ function App() {
           <section className="players-row">
             <div className={`player-card ${state.turn === 1 ? "active" : ""}`}>
               <div className="mini-piece gold" />
-              <div><strong>Player 1</strong><span>{state.counts[1]} pieces</span></div>
+              <div><strong>Player 1</strong><span>{state.counts[1]} pieces · 🔥 {state.killStreak?.[1] || 0} streak · 👑 {state.kingKillPower?.[1] || 0} power</span></div>
             </div>
             <div className="turn-pill">{winner ? "Winner" : thinking ? "Thinking…" : `Turn ${state.turn}`}</div>
             <div className={`player-card right ${state.turn === 2 ? "active" : ""}`}>
-              <div><strong>{mode === "ai" ? "Computer" : "Player 2"}</strong><span>{state.counts[2]} pieces</span></div>
+              <div><strong>{mode === "ai" ? "Computer" : "Player 2"}</strong><span>{state.counts[2]} pieces · 🔥 {state.killStreak?.[2] || 0} streak · 👑 {state.kingKillPower?.[2] || 0} power</span></div>
               <div className="mini-piece navy" />
             </div>
           </section>

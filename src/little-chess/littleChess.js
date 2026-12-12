@@ -24,7 +24,8 @@ export function createInitialState(variant = "hard") {
     cols: layout.cols, rows: layout.rows, activePoints: layout.activePoints,
     kingPoints: kingsEnabled ? { 1: points[7], 2: points[points.length - count + 7] } : null,
     kingKillPower: kingsEnabled ? { 1: 0, 2: 0 } : null,
-    captureTotals: kingsEnabled ? { 1: 0, 2: 0 } : null
+    captureTotals: kingsEnabled ? { 1: 0, 2: 0 } : null,
+    killStreak: kingsEnabled ? { 1: 0, 2: 0 } : null
   };
 }
 export function rowOf(point, cols = COLS) { return Math.floor(point / cols); }
@@ -108,8 +109,15 @@ export function applyCompleteTurn(state, option) {
   board[option.to] = player;
   const counts = { 1: state.counts[1] - (player === 2 ? captured.length : 0), 2: state.counts[2] - (player === 1 ? captured.length : 0) };
   const captureTotals = state.captureTotals ? { ...state.captureTotals, [player]: state.captureTotals[player] + captured.length } : null;
-  const kingKillPower = state.kingKillPower ? { ...state.kingKillPower, [player]: state.kingKillPower[player] + Math.floor((captureTotals[player] || 0) / 3) - Math.floor((state.captureTotals[player] || 0) / 3) } : null;
-  return { ...state, board, turn: opponent, counts, kingPoints, captureTotals, kingKillPower };
+  const killStreak = state.killStreak ? { ...state.killStreak } : null;
+  const kingKillPower = state.kingKillPower ? { ...state.kingKillPower } : null;
+  if (captured.length && killStreak && kingKillPower) {
+    const previousStreak = killStreak[player] || 0;
+    killStreak[player] = previousStreak + captured.length;
+    killStreak[opponent] = 0;
+    kingKillPower[player] += Math.floor(killStreak[player] / 3) - Math.floor(previousStreak / 3);
+  }
+  return { ...state, board, turn: opponent, counts, kingPoints, captureTotals, kingKillPower, killStreak };
 }
 export function applyKingKillPower(state, player = state.turn) {
   if (!state.kingPoints || !state.kingKillPower || state.kingKillPower[player] < 1) return state;
