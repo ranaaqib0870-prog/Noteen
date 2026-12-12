@@ -1432,7 +1432,7 @@ function App() {
         <div className="fun-score-row"><span>Player 1 bonus: {funBonuses[1]} · Combo: {funCombos[1]}</span><span>Player 2 bonus: {funBonuses[2]} · Combo: {funCombos[2]}</span></div>
         <button className={powerMoveArmed ? "power-move-button armed" : "power-move-button"} onClick={() => setPowerMoveArmed((armed) => !armed)} disabled={!powerMoves[state.turn] || winner || thinking || (mode === "ai" && state.turn === 2)}>{powerMoveArmed ? "Choose any empty point…" : powerMoves[state.turn] ? "⚡ Use Power Move" : "Power Move Used"}</button>
       </section>}
-      {captureNotice && <div className="capture-notice" role="status" aria-live="assertive">{captureNotice}</div>}
+      {captureNotice && <div className="capture-notice" role="status" aria-live="assertive" style={{ position: "absolute", width: 1, height: 1, padding: 0, margin: -1, overflow: "hidden", clip: "rect(0, 0, 0, 0)", whiteSpace: "nowrap", border: 0 }}>{captureNotice}</div>}
       {mode === "online" && googleUser ? (
         <div className="online-game-layout">
           <section className="online-board-column"><Board
