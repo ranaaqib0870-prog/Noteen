@@ -964,9 +964,13 @@ function App() {
           <p className="game-choice-subtitle">دو گیمز میں سے ایک منتخب کریں</p>
         </section>
 
-        {googleUser && !guestMode && <div style={{display:"flex",justifyContent:"center",margin:"0 0 18px"}}>
-          <button className="online-primary-button" onClick={() => setSeeOnlineOpen(true)} style={{minWidth:170,padding:"12px 22px",fontSize:15}}>See Online</button>
-        </div>}
+        {googleUser && !guestMode && <section className="mode-list see-online-list">
+          <button onClick={() => setSeeOnlineOpen(true)}>
+            <span className="mode-icon">●</span>
+            <span><strong>See Online</strong><small>Find online players and invite friends</small></span>
+            <span className="chevron">›</span>
+          </button>
+        </section>}
         {seeOnlineOpen && googleUser && <div className="settings-backdrop" onClick={() => setSeeOnlineOpen(false)}>
           <section className="settings-panel online-room-panel" role="dialog" aria-modal="true" aria-label="Online players" onClick={(e) => e.stopPropagation()}>
             <div className="settings-heading"><h2>Online Players</h2><button className="settings-close" onClick={() => setSeeOnlineOpen(false)} aria-label="Close online players">×</button></div>
