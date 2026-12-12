@@ -746,3 +746,10 @@ html, body, #root {
   .app-header-tools .update-button,.logout-button { min-height:32px; padding:0 7px; font-size:10px; }
   .app-header-tools .settings-gear { width:34px; height:34px; min-width:34px; }
 }
+
+
+/* Keep the See Online action visually consistent with the game selection cards. */
+.see-online-list {
+  width: min(100%, 560px);
+  margin: 0 auto 18px;
+}
