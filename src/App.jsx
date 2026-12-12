@@ -7,7 +7,8 @@ import {
   applyCompleteTurn,
   getWinner,
   chooseAiMove,
-  getCapturesForPiece
+  getCapturesForPiece,
+  applyKingKillPower
 } from "./little-chess/littleChess.js";
 
 const icons = {
@@ -34,6 +35,11 @@ function speakOut(enabled) {
     utterance.volume = 1;
     window.speechSynthesis.speak(utterance);
   } catch {}
+}
+
+function speakKill(enabled) {
+  if (!enabled || typeof window === "undefined" || !("speechSynthesis" in window)) return;
+  try { window.speechSynthesis.cancel(); const utterance = new SpeechSynthesisUtterance("KILL!"); utterance.lang = "en-US"; utterance.rate = 0.82; utterance.pitch = 0.72; utterance.volume = 1; window.speechSynthesis.speak(utterance); } catch {}
 }
 
 function appSound(enabled, type) {
@@ -132,6 +138,7 @@ function App() {
   const [state, setState] = useState(() => createInitialState(gameVariant));
   const [powerMoves, setPowerMoves] = useState({ 1: true, 2: true });
   const [powerMoveArmed, setPowerMoveArmed] = useState(false);
+  const [kingKillArmed, setKingKillArmed] = useState(false);
   const [funChallenge, setFunChallenge] = useState(gameVariant === "fun" ? { player: 1, remaining: 3, text: "Surprise: capture one piece in your next 3 turns!" } : null);
   const [funBonuses, setFunBonuses] = useState({ 1: 0, 2: 0 });
   const [funCombos, setFunCombos] = useState({ 1: 0, 2: 0 });
@@ -247,7 +254,8 @@ function App() {
     if (!points.length) return;
     const opponent = currentState.turn === 1 ? 2 : 1;
     setCaptureFlash(points.map((point) => ({ point, player: opponent })));
-    speakOut(sound);
+    const kingCaptured = currentState.kingPoints && points.includes(currentState.kingPoints[currentState.turn === 1 ? 2 : 1]);
+    if (kingCaptured) speakKill(sound); else speakOut(sound);
     clearTimeout(captureTimer.current);
     captureTimer.current = setTimeout(() => setCaptureFlash([]), Math.max(950, (move.path?.length || 1) * 260 + 500));
   };
@@ -261,6 +269,7 @@ function App() {
     setGameVariant(nextVariant);
     setPowerMoves({ 1: true, 2: true });
     setPowerMoveArmed(false);
+    setKingKillArmed(false);
     setFunChallenge(nextVariant === "fun" ? { player: 1, remaining: 3, text: "Surprise: capture one piece in your next 3 turns!" } : null);
     setFunBonuses({ 1: 0, 2: 0 });
     setFunCombos({ 1: 0, 2: 0 });
@@ -482,7 +491,10 @@ function App() {
       ...hardInitial,
       board: normalizedBoard,
       turn: room.current_turn === room.host_id ? 1 : 2,
-      counts: { 1: Number(boardState.counts?.[1] ?? 15), 2: Number(boardState.counts?.[2] ?? 15) }
+      counts: { 1: Number(boardState.counts?.[1] ?? 15), 2: Number(boardState.counts?.[2] ?? 15) },
+      kingPoints: boardState.kingPoints ?? hardInitial.kingPoints,
+      kingKillPower: boardState.kingKillPower ?? hardInitial.kingKillPower,
+      captureTotals: boardState.captureTotals ?? hardInitial.captureTotals
     });
     setHistory([]);
     setSelected(null);
@@ -588,7 +600,7 @@ function App() {
       const { data, error } = await client.rpc("submit_game_move", {
         p_room_id: onlineRoom.id,
         p_move: { from: move.from, to: move.to, captures: move.captures || (move.captured != null ? [move.captured] : []) },
-        p_board_state: { game: "little-chess", variant: "hard", board: next.board, counts: next.counts },
+        p_board_state: { game: "little-chess", variant: "hard", board: next.board, counts: next.counts, kingPoints: next.kingPoints, kingKillPower: next.kingKillPower, captureTotals: next.captureTotals },
         p_next_turn: nextTurnUser
       });
       if (error) throw error;
@@ -835,6 +847,12 @@ function App() {
     if (screen !== "game" || !isAiTurn || winner) return;
     setThinking(true);
     aiTimer.current = setTimeout(() => {
+      if (state.kingKillPower?.[2] > 0 && state.kingPoints?.[1] != null && Math.random() < 0.5) {
+        setHistory((h) => [...h, state]);
+        const kingNext = applyKingKillPower(state, 2);
+        setState(kingNext); setKingKillArmed(false); setThinking(false); speakKill(sound); appSound(sound, "win");
+        return;
+      }
       const regularMove = chooseAiMove(state, difficulty);
       const activePoints = state.activePoints || Array.from({ length: state.board.length }, (_, index) => index);
       const legalOptions = getCompleteTurnOptions(state, 2);
@@ -955,6 +973,12 @@ function App() {
 
   const handlePoint = (point) => {
     if (winner || thinking || isAiTurn || (mode === "online" && !canPlayOnline)) return;
+    if (kingKillArmed && mode !== "online" && state.kingKillPower?.[state.turn] > 0 && state.kingPoints?.[state.turn === 1 ? 2 : 1] === point) {
+      setHistory((h) => [...h, state]);
+      const next = applyKingKillPower(state, state.turn);
+      setState(next); setKingKillArmed(false); setSelected(null); setDestinations([]); setCapturingPiece(null);
+      speakKill(sound); appSound(sound, "win"); return;
+    }
     const boardNow = pendingCapture?.board || state.board;
     const piece = boardNow[point];
     const activeFrom = pendingCapture?.current ?? selected;
@@ -1383,6 +1407,11 @@ function App() {
         </header>
 
 
+      {state.variant !== "fun" && <section className="fun-mode-panel" style={{marginBottom:12}}>
+        <div><strong>👑 King Power</strong><span>Captures: {state.captureTotals?.[state.turn] % 3 || 0}/3 · Available: {state.kingKillPower?.[state.turn] || 0}</span></div>
+        <button className={kingKillArmed ? "power-move-button armed" : "power-move-button"} onClick={() => setKingKillArmed((v) => !v)} disabled={mode === "online" || !state.kingKillPower?.[state.turn] || winner || thinking || (mode === "ai" && state.turn === 2)}>{kingKillArmed ? "Tap opponent King 👑" : "👑 KING KILL"}</button>
+        {mode === "online" && <small style={{opacity:.75}}>King capture is active online; special power is currently local-play only.</small>}
+      </section>}
       {state.variant === "fun" && mode !== "online" && <section className="fun-mode-panel">
         <div><strong>✨ Surprise Challenge</strong><span>{funChallenge ? (funChallenge.player === state.turn ? funChallenge.text + " (" + funChallenge.remaining + " turns left)" : "Opponent challenge: " + funChallenge.remaining + " turns left") : "Challenge complete!"}</span></div>
         <div className="fun-score-row"><span>Player 1 bonus: {funBonuses[1]} · Combo: {funCombos[1]}</span><span>Player 2 bonus: {funBonuses[2]} · Combo: {funCombos[2]}</span></div>
@@ -1641,8 +1670,9 @@ function Board({ state, selected, destinations, capturingPiece, captureFlash, la
                 else onSwipe(from, target);
               }}
               onPointerCancel={() => { dragFrom.current = null; setDraggingPiece(null); }}
-              aria-label={`Point ${point + 1}${piece ? `, player ${piece} piece` : ", empty"}${canMove ? ", valid move" : ""}`}            >
+              aria-label={`Point ${point + 1}${piece ? `, player ${piece} ${state.kingPoints?.[piece] === point ? "King" : "piece"}` : ", empty"}${canMove ? ", valid move" : ""}`}            >
               {piece && !isAnimatedDestination && draggingPiece?.from !== point && <span className="piece"><i /></span>}
+              {piece && state.kingPoints?.[piece] === point && <span aria-label="King" style={{position:"absolute",zIndex:4,left:"50%",top:"-48%",transform:"translateX(-50%)",fontSize:"clamp(13px, 3.6vw, 20px)",lineHeight:1,textShadow:"0 1px 3px rgba(0,0,0,.8)",pointerEvents:"none"}}>👑</span>}
               {piece === 0 && canMove && <span className="move-dot" />}
             </button>
           );
