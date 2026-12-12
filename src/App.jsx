@@ -448,6 +448,8 @@ function App() {
         if (error) throw error;
         applyOnlineRoom(data);
         await watchOnlineRoom(data);
+        setMode("online");
+        setScreen("game");
       }
       const { error } = await client.from("game_invites").update({ status: accept ? "accepted" : "declined" }).eq("id", invite.id).eq("status", "pending");
       if (error) throw error;
@@ -494,7 +496,7 @@ function App() {
 
   useEffect(() => {
     if (screen === "game" && mode === "online" && googleUser) setOnlineListOpen(true);
-    if (screen !== "game" || mode !== "online" || !googleUser) { setOnlineUsers([]); setOnlineInvites([]); return; }
+    if (!(googleUser && (screen === "games" || (screen === "game" && mode === "online")))) { setOnlineUsers([]); setOnlineInvites([]); return; }
     let active = true;
     let presenceChannel = null;
     let inviteChannel = null;
@@ -881,7 +883,7 @@ function App() {
   if (screen === "auth") {
     return (
       <main className="app-shell menu-screen signup-screen">
-        <header className="topbar"><button className="icon-button" onClick={() => setScreen("welcome")} aria-label="Back">{icons.back}</button><div><h1>Account</h1><p>ایک بار لاگ اِن کریں</p></div><button className="update-button" onClick={handleAppUpdate} disabled={appUpdating}>{appUpdating ? "Updating…" : "↻ Update"}</button></header>
+        <header className="topbar"><button className="icon-button" onClick={() => setScreen("welcome")} aria-label="Back">{icons.back}</button><div><h1>Account</h1><p>ایک بار لاگ اِن کریں</p></div></header>
         <section className="signup-card">
           <div className="signup-emblem">NT</div><h2>Login / Sign Up</h2>
           <p>Google یا Facebook سے اپنا اکاؤنٹ استعمال کریں۔ اس کے بعد آپ براہِ راست Games صفحے پر پہنچ جائیں گے۔</p>
@@ -923,6 +925,35 @@ function App() {
           <h2>Select a Game</h2>
           <p className="game-choice-subtitle">دو گیمز میں سے ایک منتخب کریں</p>
         </section>
+        {googleUser && !guestMode && <section className="online-room-panel online-lobby-panel post-login-online-panel">
+          <div className="online-panel-heading">Online Multiplayer</div>
+          <div className="online-account-line">Signed in: {googleUser.email || getOnlineDisplayName(googleUser)}</div>
+          <div className="online-users-panel">
+            <strong>Online Players</strong>
+            {onlineUsers.filter((player) => player.user_id !== googleUser.id).length === 0
+              ? <p>No other players are online right now. Keep this page open while friends sign in.</p>
+              : onlineUsers.filter((player) => player.user_id !== googleUser.id).map((player) => <div className="online-user-row" key={player.user_id}>
+                <span>● {player.username}</span>
+                <button className="online-secondary-button" onClick={() => sendLittleChessInvite(player)} disabled={onlineBusy}>Send Invitation</button>
+              </div>)}
+          </div>
+          {onlineInvites.length > 0 && <div className="online-invites-panel">
+            <strong>Received Invitations</strong>
+            {onlineInvites.map((invite) => <div className="online-invite-row" key={invite.id}>
+              <span>{invite.sender_name || "A player"} invited you</span>
+              <div>
+                <button className="online-primary-button" onClick={() => respondToLittleChessInvite(invite, true)} disabled={onlineBusy}>Accept</button>
+                <button className="online-secondary-button" onClick={() => respondToLittleChessInvite(invite, false)} disabled={onlineBusy}>Decline</button>
+              </div>
+            </div>)}
+          </div>}
+          <div className="online-room-actions">
+            <button className="online-primary-button" onClick={() => startGame("online")} disabled={onlineBusy}>
+              {onlineBusy ? "Please wait…" : "Play Online — Create Room Automatically"}
+            </button>
+          </div>
+          {onlineStatus && <div role="status" className="online-status-message">{onlineStatus}</div>}
+        </section>}
         <section className="mode-list game-choice-list">
           <button className="game-choice-card" onClick={() => setScreen("no-teen-modes")}>
             <span className="game-board-icon" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /><i /><i /></span>
