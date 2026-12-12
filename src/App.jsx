@@ -24,23 +24,8 @@ function isCaptureMove(move) {
   return Boolean(move && ((Array.isArray(move.captures) && move.captures.length > 0) || move.captured != null || (move.piecesCaptured || 0) > 0));
 }
 
-function speakOut(enabled) {
-  if (!enabled || typeof window === "undefined" || !("speechSynthesis" in window)) return;
-  try {
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance("Out! Out!");
-    utterance.lang = "en-US";
-    utterance.rate = 0.92;
-    utterance.pitch = 1.05;
-    utterance.volume = 1;
-    window.speechSynthesis.speak(utterance);
-  } catch {}
-}
+const APPLAUSE_AUDIO_URL = "https://commons.wikimedia.org/wiki/Special:Redirect/file/Sound_Effects_-_Applause_after_a_concert.ogg";
 
-function speakKill(enabled) {
-  if (!enabled || typeof window === "undefined" || !("speechSynthesis" in window)) return;
-  try { window.speechSynthesis.cancel(); const utterance = new SpeechSynthesisUtterance("KILL!"); utterance.lang = "en-US"; utterance.rate = 0.82; utterance.pitch = 0.72; utterance.volume = 1; window.speechSynthesis.speak(utterance); } catch {}
-}
 
 function appSound(enabled, type) {
   if (!enabled) return;
@@ -160,7 +145,11 @@ function App() {
   const [kingKillAnnouncement, setKingKillAnnouncement] = useState("");
   const [kingDeathEffect, setKingDeathEffect] = useState(null);
   const [captureCelebration, setCaptureCelebration] = useState(null);
+  const [captureLock, setCaptureLock] = useState(false);
   const captureCelebrationTimer = useRef(null);
+  const captureTextTimerRef = useRef(null);
+  const captureAudioStopTimer = useRef(null);
+  const captureAudioRef = useRef(null);
   const kingDeathTimer = useRef(null);
   const previousKingPointsRef = useRef(state.kingPoints);
   const kingKillAnnouncementTimer = useRef(null);
@@ -304,48 +293,101 @@ function App() {
     previousKingPointsRef.current = current;
   }, [state.kingPoints, lastMove?.animationId]);
 
-  const playCaptureCelebration = (count) => {
+  const playCaptureCelebration = (count, isKing = false) => {
     clearTimeout(captureCelebrationTimer.current);
-    setCaptureCelebration({ count, id: Date.now() });
-    captureCelebrationTimer.current = setTimeout(() => setCaptureCelebration(null), count > 1 ? 4200 : 2600);
+    clearTimeout(captureTextTimerRef.current);
+    clearTimeout(captureAudioStopTimer.current);
+    if (captureAudioRef.current) {
+      captureAudioRef.current.pause();
+      captureAudioRef.current = null;
+    }
+    const label = isKing ? "KING KILL!" : count >= 3 ? "TRIPLE KILL!" : count === 2 ? "DOUBLE KILL!" : "KILL!";
+    setCaptureCelebration({ label, id: Date.now() });
+    setCaptureLock(true);
+
+    let audioDone = !sound;
+    let voiceDone = !sound || typeof window === "undefined" || !("speechSynthesis" in window);
+    let textDone = false;
+    let released = false;
+    const releaseIfReady = () => {
+      if (released || !audioDone || !voiceDone || !textDone) return;
+      released = true;
+      clearTimeout(captureCelebrationTimer.current);
+      clearTimeout(captureTextTimerRef.current);
+      clearTimeout(captureAudioStopTimer.current);
+      setCaptureCelebration(null);
+      setCaptureLock(false);
+      if (captureAudioRef.current) captureAudioRef.current = null;
+    };
+
+    // The text remains visible while the real applause recording plays.
+    captureTextTimerRef.current = setTimeout(() => {
+      textDone = true;
+      setCaptureCelebration(null);
+      releaseIfReady();
+    }, sound ? 3800 : 2600);
+
+    // Failsafe prevents a blocked mobile audio/voice event from freezing the turn.
+    captureCelebrationTimer.current = setTimeout(() => {
+      audioDone = true;
+      voiceDone = true;
+      textDone = true;
+      if (captureAudioRef.current) {
+        captureAudioRef.current.pause();
+        captureAudioRef.current = null;
+      }
+      setCaptureCelebration(null);
+      releaseIfReady();
+    }, sound ? 5200 : 3000);
+
     if (sound) {
       try {
-        const AC = window.AudioContext || window.webkitAudioContext, ctx = new AC(), now = ctx.currentTime;
-        const duration = 1.7, length = Math.floor(ctx.sampleRate * duration);
-        const buffer = ctx.createBuffer(1, length, ctx.sampleRate), data = buffer.getChannelData(0);
-        for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * (Math.random() < .5 ? .85 : .3);
-        const noise = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
-        noise.buffer = buffer; filter.type = "highpass"; filter.frequency.value = 650;
-        gain.gain.setValueAtTime(.0001, now);
-        for (let i = 0; i < 18; i++) {
-          const t = now + i * .085, peak = .025 + Math.random() * .045;
-          gain.gain.setValueAtTime(.0001, t); gain.gain.linearRampToValueAtTime(peak, t + .012); gain.gain.exponentialRampToValueAtTime(.0001, t + .07);
-        }
-        noise.connect(filter); filter.connect(gain); gain.connect(ctx.destination); noise.start(now); noise.stop(now + duration);
-        const cheer = ctx.createOscillator(), cheerGain = ctx.createGain();
-        cheer.type = "sawtooth"; cheer.frequency.setValueAtTime(390, now + .08); cheer.frequency.linearRampToValueAtTime(610, now + .55); cheer.frequency.linearRampToValueAtTime(480, now + 1.2);
-        cheerGain.gain.setValueAtTime(.0001, now); cheerGain.gain.linearRampToValueAtTime(.025, now + .15); cheerGain.gain.exponentialRampToValueAtTime(.0001, now + 1.35);
-        cheer.connect(cheerGain); cheerGain.connect(ctx.destination); cheer.start(now); cheer.stop(now + 1.4);
-        setTimeout(() => { if (ctx.state !== "closed") ctx.close().catch(() => {}); }, 1900);
-      } catch {}
-    }
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        const audio = new Audio(APPLAUSE_AUDIO_URL);
+        captureAudioRef.current = audio;
+        audio.preload = "auto";
+        audio.volume = 0.78;
+        audio.onended = () => { audioDone = true; releaseIfReady(); };
+        audio.onerror = () => { audioDone = true; releaseIfReady(); };
+        captureAudioStopTimer.current = setTimeout(() => {
+          audio.pause();
+          try { audio.currentTime = 0; } catch {}
+          audioDone = true;
+          releaseIfReady();
+        }, 3800);
+        const playback = audio.play();
+        if (playback?.catch) playback.catch(() => {
+          clearTimeout(captureAudioStopTimer.current);
+          audioDone = true;
+          releaseIfReady();
+        });
+      } catch {
+        audioDone = true;
+      }
+
       try {
         window.speechSynthesis.cancel();
-        const phrase = count >= 3 ? "Triple kill! Fantastic! Super! Good job!" : count === 2 ? "Double kill! Fantastic! Good job!" : "Good job!";
-        const voice = new SpeechSynthesisUtterance(phrase);
-        voice.lang = "en-US"; voice.rate = 1.08; voice.pitch = 1.18; voice.volume = 1;
+        const voice = new SpeechSynthesisUtterance(label);
+        voice.lang = "en-US";
+        voice.rate = 0.88;
+        voice.pitch = 0.78;
+        voice.volume = 1;
+        voice.onend = () => { voiceDone = true; releaseIfReady(); };
+        voice.onerror = () => { voiceDone = true; releaseIfReady(); };
         window.speechSynthesis.speak(voice);
-      } catch {}
+      } catch {
+        voiceDone = true;
+      }
     }
+    releaseIfReady();
   };
 
   const showCapturedPieces = (move, currentState) => {
     const points = move.captures || (move.captured != null ? [move.captured] : []);
     if (!points.length) return;
-    playCaptureCelebration(points.length);
     const opponent = currentState.turn === 1 ? 2 : 1;
     const kingPoint = currentState.kingPoints?.[opponent];
+    const kingCaptured = points.includes(kingPoint);
+    playCaptureCelebration(points.length, kingCaptured);
     setCaptureFlash(points.map((point) => ({ point, player: opponent, isKing: point === kingPoint })));
     const route = [move.from, ...(move.path || [move.to])];
     const details = points.map((point, index) => {
@@ -355,7 +397,6 @@ function App() {
     });
     const mover = currentState.turn === 1 ? "Gold" : "Navy";
     const victim = opponent === 1 ? "Gold" : "Navy";
-    const kingCaptured = points.includes(kingPoint);
     setCaptureNotice(kingCaptured
       ? `👑 KING CAPTURED! ${mover} took the ${victim} King by ${details.join(", ")}.`
       : `${mover} captured ${victim} piece at ${details.join("; ")}.`);
@@ -367,7 +408,6 @@ function App() {
     }
     clearTimeout(captureNoticeTimer.current);
     captureNoticeTimer.current = setTimeout(() => setCaptureNotice(""), 5200);
-    if (kingCaptured) speakKill(sound); else speakOut(sound);
     clearTimeout(captureTimer.current);
     captureTimer.current = setTimeout(() => setCaptureFlash([]), Math.max(2200, (move.path?.length || 1) * 850 + 650));
   };
@@ -396,6 +436,12 @@ function App() {
     setDestinations([]);
     setCapturingPiece(null);
     setCaptureFlash([]);
+    setCaptureCelebration(null);
+    setCaptureLock(false);
+    if (captureAudioRef.current) { captureAudioRef.current.pause(); captureAudioRef.current = null; }
+    clearTimeout(captureCelebrationTimer.current);
+    clearTimeout(captureTextTimerRef.current);
+    clearTimeout(captureAudioStopTimer.current);
     setLastMove(null);
     clearTimeout(captureTimer.current);
     setThinking(false);
@@ -784,6 +830,10 @@ function App() {
     clearTimeout(aiTimer.current);
     clearTimeout(captureTimer.current);
     clearTimeout(captureCelebrationTimer.current);
+    clearTimeout(captureTextTimerRef.current);
+    clearTimeout(captureAudioStopTimer.current);
+    if (captureAudioRef.current) captureAudioRef.current.pause();
+    if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
     clearTimeout(kingDeathTimer.current);
     if (roomChannelRef.current && supabaseRef.current) supabaseRef.current.removeChannel(roomChannelRef.current);
     if (presenceChannelRef.current && supabaseRef.current) supabaseRef.current.removeChannel(presenceChannelRef.current);
@@ -1009,7 +1059,7 @@ function App() {
   }, [screen, musicOn, musicStyle]);
 
   useEffect(() => {
-    if (screen !== "game" || !isAiTurn || winner) return;
+    if (screen !== "game" || !isAiTurn || winner || captureLock) return;
     setThinking(true);
     aiTimer.current = setTimeout(() => {
       if (state.kingKillPower?.[2] > 0 && state.kingPoints?.[1] != null && Math.random() < 0.5) {
@@ -1020,7 +1070,7 @@ function App() {
         announceKingKill(`👑 COMPUTER KING KILL! Computer used its earned special power to eliminate your King at point ${kingTarget + 1}. No attacking piece moved.`);
         clearTimeout(captureTimer.current);
         captureTimer.current = setTimeout(() => setCaptureFlash([]), 3200);
-        setState(kingNext); setKingKillArmed(false); setThinking(false); setCaptureNotice("👑 KING KILL! Computer eliminated your King from anywhere on the board."); speakKill(sound); appSound(sound, "win");
+        setState(kingNext); setKingKillArmed(false); setThinking(false); setCaptureNotice("👑 KING KILL! Computer eliminated your King from anywhere on the board."); playCaptureCelebration(1, true); appSound(sound, "win");
         return;
       }
       const regularMove = chooseAiMove(state, difficulty);
@@ -1053,10 +1103,10 @@ function App() {
       }
       setState(next);
       setThinking(false);
-      appSound(sound, isCaptureMove(move) ? "capture" : "move");
+      if (!isCaptureMove(move)) appSound(sound, "move");
       if (getWinner(next)) appSound(sound, "win");
     }, difficulty === "easy" ? 1700 + Math.random() * 700 : difficulty === "medium" ? 2200 + Math.random() * 900 : 2700 + Math.random() * 1100);
-  }, [state, isAiTurn, screen, difficulty, winner, sound, powerMoves, funChallenge, funCombos]);
+  }, [state, isAiTurn, screen, difficulty, winner, sound, powerMoves, funChallenge, funCombos, captureLock]);
 
   const availableMoves = useMemo(() => {
     if (selected == null || pendingCapture) return [];
@@ -1095,7 +1145,7 @@ function App() {
     setSelected(null);
     setDestinations([]);
     setCapturingPiece(null);
-    appSound(sound, isCaptureMove(move) ? "capture" : "move");
+    if (!isCaptureMove(move)) appSound(sound, "move");
     if (getWinner(next)) appSound(sound, "win");
   };
 
@@ -1121,7 +1171,7 @@ function App() {
       setCapturingPiece(to);
       // Do not reveal the number or locations of further possible captures.
       setDestinations([]);
-      appSound(sound, "capture");
+      // Captures use the real applause recording instead of a synthetic capture beep.
       return true;
     }
     finishHumanTurn(move, sourceState);
@@ -1146,7 +1196,7 @@ function App() {
   }, [availableMoves, pendingCapture, selected]);
 
   const handlePoint = (point) => {
-    if (winner || kingDeathEffect || thinking || isAiTurn || (mode === "online" && !canPlayOnline)) return;
+    if (winner || kingDeathEffect || thinking || captureLock || isAiTurn || (mode === "online" && !canPlayOnline)) return;
     if (kingKillArmed && state.kingKillPower?.[state.turn] > 0 && state.kingPoints?.[state.turn === 1 ? 2 : 1] === point) {
       if (mode === "online") { commitOnlineKingKill(); return; }
       setHistory((h) => [...h, state]);
@@ -1159,7 +1209,7 @@ function App() {
       clearTimeout(captureTimer.current);
       captureTimer.current = setTimeout(() => setCaptureFlash([]), 3200);
       announceKingKill(`👑 KING KILL! Player ${player} used the earned special power to eliminate the opponent King at point ${target + 1}. No attacking piece moved.`);
-      speakKill(sound); appSound(sound, "win"); return;
+      playCaptureCelebration(1, true); appSound(sound, "win"); return;
     }
     const boardNow = pendingCapture?.board || state.board;
     const piece = boardNow[point];
@@ -1189,7 +1239,7 @@ function App() {
   };
 
   const handleSwipe = (from, to) => {
-    if (winner || kingDeathEffect || thinking || isAiTurn || from === to || (mode === "online" && !canPlayOnline)) return;
+    if (winner || kingDeathEffect || thinking || captureLock || isAiTurn || from === to || (mode === "online" && !canPlayOnline)) return;
     if (pendingCapture) {
       if (from !== pendingCapture.current) return;
       performCaptureStep(from, to, pendingCapture);
@@ -1823,12 +1873,7 @@ function Board({ state, selected, destinations, capturingPiece, captureFlash, la
             <span className="king-death-caption">👑 KING DESTROYED</span>
           </div>;
         })()}
-        {captureCelebration && <div key={captureCelebration.id} className={`capture-celebration count-${Math.min(captureCelebration.count, 3)}`} aria-live="polite">
-          <span className="celebration-confetti">✦　✧　✦</span>
-          <strong>{captureCelebration.count >= 3 ? "TRIPLE KILL!" : captureCelebration.count === 2 ? "DOUBLE KILL!" : "NICE KILL!"}</strong>
-          <span className="celebration-words"><i>SUPER!</i><i>FANTASTIC!</i><i>GOOD JOB!</i></span>
-          <span className="celebration-claps">👏　👏　👏</span>
-        </div>}
+        {captureCelebration && <div key={captureCelebration.id} className="kill-callout" aria-live="assertive">{captureCelebration.label}</div>}
         {state.board.map((piece, point) => {
           if (!activePointSet.has(point)) return null;
           const pos = xy(point);
