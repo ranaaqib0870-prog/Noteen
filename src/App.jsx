@@ -206,7 +206,7 @@ function App() {
             if (error) throw error;
           }
         } else if (onlineRoom.status === "waiting" && onlineRoom.host_id === onlineUserRef.current?.id && !onlineRoom.guest_id) {
-          const { error } = await client.rpc("cancel_waiting_game_room", { p_room_id: onlineRoom.id });
+          const { error } = await client.rpc("cancel_waiting_little_chess_room", { p_room_id: onlineRoom.id });
           if (error) throw error;
         }
         if (roomChannelRef.current) {
