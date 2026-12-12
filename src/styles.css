@@ -852,15 +852,18 @@ html, body, #root {
 }
 
 
-/* Page-only correction: preserve the original Little Chess board dimensions. */
+/* Page-only fit: keep the complete original board (including its outer frame)
+   inside the available play area; retain its inline game-mode aspect ratio. */
 .game-screen:not(.online-expanded) > .board-wrap {
-  flex: 0 0 auto;
+  flex: 1 1 0;
   min-height: 0;
+  overflow: visible;
+  align-self: stretch;
 }
 .game-screen:not(.online-expanded) > .board-wrap .wood-board {
-  width: min(88vw, 430px);
-  height: auto;
+  height: 100%;
+  width: auto;
   max-width: 88vw;
-  max-height: none;
-  aspect-ratio: 72 / 100;
+  max-height: 100%;
+  flex: 0 1 auto;
 }
