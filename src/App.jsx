@@ -962,3 +962,526 @@ function App() {
           <h2>Select a Game</h2>
           <p className="game-choice-subtitle">دو گیمز میں سے ایک منتخب کریں</p>
         </section>
+        <section className="mode-list game-choice-list">
+          <button className="game-choice-card" onClick={() => setScreen("no-teen-modes")}>
+            <span className="game-board-icon" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /><i /><i /></span>
+            <span><strong>NO TEEN — نو ترین</strong><small>Classic Nine Men's Morris</small></span>
+            <span className="chevron">›</span>
+          </button>
+          <button className="game-choice-card" onClick={() => setScreen("modes")}>
+            <span className="chess-choice-icon" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><path d="M24 5.5a7 7 0 1 0 0 14 7 7 0 0 0 0-14ZM18.5 20.5c-1.1 4.2-2.7 7.2-5.8 10.2l-2.2 2.1v3.1h27v-3.1l-2.2-2.1c-3.1-3-4.7-6-5.8-10.2h-11ZM9 39v3.5h30V39H9Z"/></svg></span>
+            <span><strong>Little Chess — لٹل شطرنج</strong><small>Play with a friend or computer</small></span>
+            <span className="chevron">›</span>
+          </button>
+        </section>
+      </main>
+    );
+  }
+
+  if (screen === "modes") {
+    return (
+      <main className="app-shell menu-screen">
+        <header className="topbar">
+          <div className="brand-mark">LC</div>
+          <div>
+            <h1>Little Chess</h1>
+            <p>لٹل شطرنج</p>
+          </div>
+          <button className="icon-button" onClick={() => setSound((v) => !v)} aria-label="Toggle sound">
+            {sound ? icons.sound : icons.mute}
+          </button>
+          <div className="app-header-tools">
+            <button className="icon-button settings-gear" onClick={() => setSettingsOpen(true)} aria-label="Settings">⚙</button>
+            {googleUser && <button className="logout-button" onClick={signOutSharedAccount}>Logout</button>}
+            <button className="update-button" onClick={handleAppUpdate} disabled={appUpdating}>{appUpdating ? "Updating…" : "↻ Update"}</button>
+          </div>
+        </header>
+
+        <section className="mode-hero">
+          <div className="hero-board" aria-hidden="true">
+            {Array.from({ length: 30 }).map((_, i) => (
+              <span key={i} className={i < 15 ? "gold-piece" : "navy-piece"} />
+            ))}
+          </div>
+          <p className="eyebrow">CHILDHOOD CLASSIC</p>
+          <h2>Choose a game mode</h2>
+        </section>
+
+        <section className="mode-list">
+          {!guestMode && <button onClick={() => startGame("online")}>
+            <span className="mode-icon">↗</span>
+            <span><strong>Play Online</strong><small>Automatically create a room or join with a room code</small></span>
+            <span className="chevron">›</span>
+          </button>}
+          <button onClick={() => startGame("local")}>
+            <span className="mode-icon">2P</span>
+            <span><strong>Local 2 Players</strong><small>Play on the same device</small></span>
+            <span className="chevron">›</span>
+          </button>
+          <button onClick={() => startGame("ai")}>
+            <span className="mode-icon">AI</span>
+            <span><strong>Play vs Computer</strong><small>Easy, Medium or Hard</small></span>
+            <span className="chevron">›</span>
+          </button>
+          <button onClick={() => setScreen("rules")}>
+            <span className="mode-icon">؟</span>
+            <span><strong>Rules & Help</strong><small>English & Urdu</small></span>
+            <span className="chevron">›</span>
+          </button>
+        </section>
+      </main>
+    );
+  }
+
+  if (screen === "no-teen-modes") {
+    if (!sharedAuthReady) {
+      return (
+        <main className="app-shell menu-screen signup-screen">
+          <header className="topbar"><div className="brand-mark">NT</div><div><h1>NO TEEN</h1><p>نو ترین</p></div><button className="update-button" onClick={handleAppUpdate} disabled={appUpdating} aria-label="Check for app updates">{appUpdating ? "Updating…" : "↻ Update"}</button>
+        </header>
+          <section className="signup-card"><div className="signup-emblem">NT</div><h2>Welcome to NO TEEN</h2><p>اپنے Google اکاؤنٹ سے رجسٹر ہوں اور کھیل شروع کریں۔</p><div className="signup-loading">اکاؤنٹ چیک ہو رہا ہے…</div></section>
+        </main>
+      );
+    }
+    return (
+      <main className="app-shell menu-screen">
+        {settingsOpen && <div className="settings-backdrop" onClick={() => setSettingsOpen(false)}>
+          <section className="settings-panel" role="dialog" aria-modal="true" aria-label="Sound settings" onClick={(e) => e.stopPropagation()}>
+            <div className="settings-heading"><h2>⚙ Settings</h2><button className="settings-close" onClick={() => setSettingsOpen(false)}>×</button></div>
+            <label className="setting-row"><span><strong>Background Music</strong><small>Soft continuous game melody</small></span><input type="checkbox" checked={musicOn} onChange={(e) => setMusicOn(e.target.checked)} /></label>
+            <label className="setting-row"><span><strong>Sound Effects</strong><small>Moves, captures and game events</small></span><input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} /></label>
+            <label className="setting-row"><span><strong>Touch Sounds</strong><small>Button taps and typing-style clicks</small></span><input type="checkbox" checked={touchOn} onChange={(e) => setTouchOn(e.target.checked)} /></label>
+            <label className="setting-track"><span><strong>Music Style</strong><small>Choose your background melody</small></span><select value={musicStyle} onChange={(e) => setMusicStyle(e.target.value)}><option value="piano">Soft Piano</option><option value="ambient">Calm Ambient</option><option value="classic">Classic Melody</option></select></label>
+          </section>
+        </div>}
+        <header className="topbar">
+          <button className="icon-button" onClick={() => setScreen("games")} aria-label="Back">{icons.back}</button>
+          <div><h1>NO TEEN</h1><p>نو ترین</p></div>
+          <div className="signup-user-chip">
+            {googleUser?.user_metadata?.avatar_url && <img src={googleUser.user_metadata.avatar_url} alt="" />}
+            <span>{googleUser?.user_metadata?.full_name || googleUser?.user_metadata?.name || googleUser?.email?.split("@")[0] || "Guest"}</span>
+          </div>
+          <div className="app-header-tools">
+            <button className="icon-button settings-gear" onClick={() => setSettingsOpen(true)} aria-label="Settings">⚙</button>
+            {googleUser && <button className="logout-button" onClick={signOutSharedAccount}>Logout</button>}
+            <button className="update-button" onClick={handleAppUpdate} disabled={appUpdating}>{appUpdating ? "Updating…" : "↻ Update"}</button>
+          </div>
+        </header>
+        <section className="mode-hero">
+          <div className="hero-board game-choice-art" aria-hidden="true">
+            <span className="gold-piece" /><span className="navy-piece" /><span className="gold-piece" /><span className="navy-piece" />
+          </div>
+          <p className="eyebrow">NO TEEN</p>
+          <h2>Choose a game mode</h2>
+        </section>
+        <section className="mode-list">
+          {!guestMode && <button onClick={() => { if (!googleUser) { try { window.sessionStorage.setItem("no-teen-pending-online", "no-teen"); } catch {} setScreen("auth"); return; } setNoTeenMode("online"); setScreen("no-teen-game"); }}>
+            <span className="mode-icon">↗</span>
+            <span><strong>Play Online</strong><small>Find online players and invite friends</small></span>
+            <span className="chevron">›</span>
+          </button>}
+          <button onClick={() => { setNoTeenMode("cpu"); setScreen("no-teen-game"); }}>
+            <span className="mode-icon">AI</span>
+            <span><strong>Play with Computer</strong><small>Play against the computer</small></span>
+            <span className="chevron">›</span>
+          </button>
+          <button onClick={() => { setNoTeenMode("local"); setScreen("no-teen-game"); }}>
+            <span className="mode-icon">2P</span>
+            <span><strong>Two Players</strong><small>Play on the same device</small></span>
+            <span className="chevron">›</span>
+          </button>
+        </section>
+      </main>
+    );
+  }
+
+  if (screen === "no-teen-game") {
+    return (
+      <main className={`app-shell game-screen ${mode === "online" && googleUser ? "online-expanded" : ""}`}>
+        {settingsOpen && <div className="settings-backdrop" onClick={() => setSettingsOpen(false)}>
+          <section className="settings-panel" role="dialog" aria-modal="true" aria-label="Sound settings" onClick={(e) => e.stopPropagation()}>
+            <div className="settings-heading"><h2>⚙ Settings</h2><button className="settings-close" onClick={() => setSettingsOpen(false)}>×</button></div>
+            <label className="setting-row"><span><strong>Background Music</strong><small>Soft continuous game melody</small></span><input type="checkbox" checked={musicOn} onChange={(e) => setMusicOn(e.target.checked)} /></label>
+            <label className="setting-row"><span><strong>Sound Effects</strong><small>Moves, captures and game events</small></span><input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} /></label>
+            <label className="setting-row"><span><strong>Touch Sounds</strong><small>Button taps and typing-style clicks</small></span><input type="checkbox" checked={touchOn} onChange={(e) => setTouchOn(e.target.checked)} /></label>
+            <label className="setting-track"><span><strong>Music Style</strong><small>Choose your background melody</small></span><select value={musicStyle} onChange={(e) => setMusicStyle(e.target.value)}><option value="piano">Soft Piano</option><option value="ambient">Calm Ambient</option><option value="classic">Classic Melody</option></select></label>
+          </section>
+        </div>}
+        <header className="topbar game-topbar">
+          <button className="icon-button" onClick={() => setScreen("no-teen-modes")} aria-label="Back">{icons.back}</button>
+          <div className="game-title"><h1>NO TEEN</h1><p>نو ترین</p></div>
+          <div style={{display:"flex",alignItems:"center",gap:8}}>
+            <button className="icon-button" onClick={() => setScreen("games")} aria-label="Home">⌂</button>
+          </div>
+          <div className="app-header-tools">
+            <button className="icon-button settings-gear" onClick={() => setSettingsOpen(true)} aria-label="Settings">⚙</button>
+            {googleUser && <button className="logout-button" onClick={signOutSharedAccount}>Logout</button>}
+            <button className="update-button" onClick={handleAppUpdate} disabled={appUpdating}>{appUpdating ? "Updating…" : "↻ Update"}</button>
+          </div>
+        </header>
+        {sharedAuthReady ? (
+          <iframe key={`${noTeenMode}-${iframeBuildId}`} title="NO TEEN classic game" src={`/no-teen.html?mode=${noTeenMode}&build=${iframeBuildId}${guestMode ? "&guest=1" : ""}`} style={{width:"100%",height:"calc(100dvh - 88px)",border:0,borderRadius:16,background:"#101a19"}} />
+        ) : (
+          <div style={{padding:20,color:"#f4ead5",textAlign:"center"}}>Checking shared sign-in…</div>
+        )}
+      </main>
+    );
+  }
+
+  if (screen === "rules") {
+    return (
+      <main className="app-shell rules-screen">
+        <header className="topbar">
+          <button className="icon-button" onClick={() => setScreen("modes")} aria-label="Back">{icons.back}</button>
+          <div><h1>Rules & Help</h1><p>قواعد اور رہنمائی</p></div>
+          <button className="language-button" onClick={() => setLanguage((v) => v === "en" ? "ur" : "en")}>            {language === "en" ? "اردو" : "English"}
+          </button>
+        <button className="update-button" onClick={handleAppUpdate} disabled={appUpdating} aria-label="Check for app updates">{appUpdating ? "Updating…" : "↻ Update"}</button>
+        </header>
+        {language === "en" ? (
+          <article className="rules-card">
+            <h2>How to play</h2>
+            <ol>
+              <li><strong>Move:</strong> Select a piece, then choose a highlighted adjacent point connected by a line.</li>
+              <li><strong>Capture:</strong> Jump over an adjacent opponent piece onto the empty point immediately beyond it.</li>
+              <li><strong>Multi-jump:</strong> If another jump is possible, you may choose to continue or press Finish Turn after any capture.</li>
+              <li><strong>Win:</strong> Capture every opponent piece or leave the opponent without any legal move.</li>
+            </ol>
+          </article>
+        ) : (
+          <article className="rules-card urdu">
+            <h2>کیسے کھیلیں</h2>
+            <ol>
+              <li><strong>حرکت:</strong> اپنی گولی چُنیں، پھر لکیر سے جڑی روشن اگلی جگہ پر جائیں۔</li>
+              <li><strong>کپچر:</strong> مخالف گولی کے اوپر سے اس کے فوراً بعد خالی جگہ پر جائیں۔</li>
+              <li><strong>متواتر کُود:</strong> اگر مزید کُود ممکن ہو تو آپ چاہیں تو جاری رکھیں، یا کسی بھی کٹائی کے بعد باری ختم کریں۔</li>
+              <li><strong>جیت:</strong> مخالف کی تمام گولیاں ہٹا دیں یا اسے کوئی قانونی حرکت نہ دینے دیں۔</li>
+            </ol>
+          </article>
+        )}
+      </main>
+    );
+  }
+
+  return (
+    <main className="app-shell game-screen">
+      {settingsOpen && <div className="settings-backdrop" onClick={() => setSettingsOpen(false)}>
+        <section className="settings-panel" role="dialog" aria-modal="true" aria-label="Sound settings" onClick={(e) => e.stopPropagation()}>
+          <div className="settings-heading"><h2>⚙ Settings</h2><button className="settings-close" onClick={() => setSettingsOpen(false)}>×</button></div>
+          <label className="setting-row"><span><strong>Background Music</strong><small>Soft continuous game melody</small></span><input type="checkbox" checked={musicOn} onChange={(e) => setMusicOn(e.target.checked)} /></label>
+          <label className="setting-row"><span><strong>Sound Effects</strong><small>Moves, captures and game events</small></span><input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} /></label>
+          <label className="setting-row"><span><strong>Touch Sounds</strong><small>Button taps and typing-style clicks</small></span><input type="checkbox" checked={touchOn} onChange={(e) => setTouchOn(e.target.checked)} /></label>
+          <label className="setting-track"><span><strong>Music Style</strong><small>Choose your background melody</small></span><select value={musicStyle} onChange={(e) => setMusicStyle(e.target.value)}><option value="piano">Soft Piano</option><option value="ambient">Calm Ambient</option><option value="classic">Classic Melody</option></select></label>
+        </section>
+      </div>}
+      <header className="topbar game-topbar">
+        <button className="icon-button" onClick={() => setScreen("games")} aria-label="Home">{icons.back}</button>
+        <div className="game-title"><h1>Little Chess</h1><p>لٹل شطرنج</p></div>
+        <div className="app-header-tools">
+          <button className="icon-button settings-gear" onClick={() => setSettingsOpen(true)} aria-label="Settings">⚙</button>
+          {googleUser && <button className="logout-button" onClick={signOutSharedAccount}>Logout</button>}
+          <button className="icon-button" onClick={() => setSound((v) => !v)} aria-label="Toggle sound">
+            {sound ? icons.sound : icons.mute}
+          </button>
+          <button className="update-button" onClick={handleAppUpdate} disabled={appUpdating} aria-label="Check for app updates">{appUpdating ? "Updating…" : "↻ Update"}</button>
+        </div>
+        </header>
+
+      {mode === "ai" && (
+        <div className="difficulty-row">
+          {["easy", "medium", "hard"].map((level) => (
+            <button key={level} className={difficulty === level ? "active" : ""} onClick={() => setDifficulty(level)}>
+              {level}
+            </button>
+          ))}
+        </div>
+      )}
+
+
+      {mode === "online" && googleUser ? (
+        <div className="online-game-layout">
+          <section className="online-board-column"><Board
+          state={pendingCapture ? { ...state, board: pendingCapture.board } : state}
+          selected={selected}
+          destinations={destinations}
+          capturingPiece={capturingPiece}
+          captureFlash={captureFlash}
+          lastMove={lastMove}
+          onPoint={handlePoint}
+          onSwipe={handleSwipe}
+        /></section>
+          <aside className="online-side-panel">
+            <section className="players-row">
+            <div className={`player-card ${state.turn === 1 ? "active" : ""}`}>
+              <div className="mini-piece gold" />
+              <div><strong>{mode === "online" && onlineRoom ? (onlineRoom.host_id === onlineUserRef.current?.id ? getOnlineDisplayName(googleUser) : onlineUsers.find((player) => player.user_id === onlineRoom.host_id)?.username || "Opponent") : (mode === "online" ? "You" : "Player 1")}</strong><span>{state.counts[1]} pieces</span></div>
+            </div>
+            <div className="turn-pill">{winner ? "Winner" : thinking ? "Thinking…" : `Turn ${state.turn}`}</div>
+            <div className={`player-card right ${state.turn === 2 ? "active" : ""}`}>
+              <div><strong>{mode === "ai" ? "Computer" : mode === "online" && onlineRoom ? (onlineRoom.guest_id === onlineUserRef.current?.id ? getOnlineDisplayName(googleUser) : onlineUsers.find((player) => player.user_id === onlineRoom.guest_id)?.username || (onlineRoom.guest_id ? "Opponent" : "Waiting for player…")) : (mode === "online" ? "Opponent" : "Player 2")}</strong><span>{state.counts[2]} pieces</span></div>
+              <div className="mini-piece navy" />
+            </div>
+          </section>
+                  {mode === "online" && googleUser && (
+        <section className="online-room-panel online-lobby-panel">
+          <div className="online-panel-heading">Play Online</div>
+          <div className="online-account-line">Signed in: {googleUser.email || googleUser.user_metadata?.full_name || "Google account"}</div>
+          <div className="online-panel-heading">Online players — invite a player</div>
+          {<div className="online-users-panel">
+            <strong>Online players</strong>
+            {onlineUsers.filter((player) => player.user_id !== googleUser.id).length === 0 ? <p>No other Little Chess players are online right now.</p> : onlineUsers.filter((player) => player.user_id !== googleUser.id).map((player) => <div className="online-user-row" key={player.user_id}><span>● {player.username}</span><button className="online-secondary-button" onClick={() => sendLittleChessInvite(player)} disabled={onlineBusy || onlineRoom?.status === "playing"}>Invite</button></div>)}
+          </div>}
+          {onlineInvites.length > 0 && <div className="online-invites-panel"><strong>Game invitations</strong>{onlineInvites.map((invite) => <div className="online-invite-row" key={invite.id}><span>{invite.sender_name || "A player"} invited you</span><div><button className="online-primary-button" onClick={() => respondToLittleChessInvite(invite, true)} disabled={onlineBusy}>Accept</button><button className="online-secondary-button" onClick={() => respondToLittleChessInvite(invite, false)} disabled={onlineBusy}>Decline</button></div></div>)}</div>}
+          {!onlineRoom ? (
+            <div className="online-room-actions">
+              <button className="online-primary-button" onClick={createOnlineRoom} disabled={onlineBusy}>
+                {onlineBusy ? "Please wait…" : "Create Room"}
+              </button>
+              <input className="online-room-code-input" aria-label="Room code" value={roomCodeInput} onChange={(event) => setRoomCodeInput(event.target.value.toUpperCase().slice(0, 6))} placeholder="Enter 6-character room code" maxLength={6} />
+              <button className="online-secondary-button" onClick={joinOnlineRoom} disabled={onlineBusy}>Join Room</button>
+            </div>
+          ) : (
+            <div className="online-room-info">
+              <div>Room code: <strong>{onlineRoom.room_code}</strong></div>
+              <div>{onlineStatus}</div>
+              {onlineRoom.status === "waiting" && <button className="online-secondary-button" onClick={() => navigator.clipboard?.writeText(onlineRoom.room_code)}>Copy Room Code</button>}
+            </div>
+          )}
+          {onlineRoom?.status === "playing" && <div className="online-status-message">{canPlayOnline ? "Your move" : "Waiting for opponent…"}</div>}
+          {onlineStatus && <div role="status" className="online-status-message">{onlineStatus}</div>}
+        </section>
+      )}
+
+            {pendingCapture?.canContinue && (
+            <div className="capture-finish-row">
+              <button className="secondary" onClick={finishPendingCapture}>Finish Turn</button>
+            </div>
+          )}
+          <div className="game-actions">
+            <button onClick={undo} disabled={mode === "online" || !history.length}><span>{icons.undo}</span><small>Undo</small></button>
+            <button onClick={() => restart()} disabled={mode === "online"}><span>{icons.restart}</span><small>Restart</small></button>
+            <button onClick={() => setScreen("rules")}><span>{icons.rules}</span><small>Rules</small></button>
+          </div>
+          </aside>
+        </div>
+      ) : mode !== "online" ? (
+        <>
+          <section className="players-row">
+            <div className={`player-card ${state.turn === 1 ? "active" : ""}`}>
+              <div className="mini-piece gold" />
+              <div><strong>Player 1</strong><span>{state.counts[1]} pieces</span></div>
+            </div>
+            <div className="turn-pill">{winner ? "Winner" : thinking ? "Thinking…" : `Turn ${state.turn}`}</div>
+            <div className={`player-card right ${state.turn === 2 ? "active" : ""}`}>
+              <div><strong>{mode === "ai" ? "Computer" : "Player 2"}</strong><span>{state.counts[2]} pieces</span></div>
+              <div className="mini-piece navy" />
+            </div>
+          </section>
+          <Board
+          state={pendingCapture ? { ...state, board: pendingCapture.board } : state}
+          selected={selected}
+          destinations={destinations}
+          capturingPiece={capturingPiece}
+          captureFlash={captureFlash}
+          lastMove={lastMove}
+          onPoint={handlePoint}
+          onSwipe={handleSwipe}
+        />
+          {pendingCapture?.canContinue && (
+            <div className="capture-finish-row">
+              <button className="secondary" onClick={finishPendingCapture}>Finish Turn</button>
+            </div>
+          )}
+          <div className="game-actions">
+            <button onClick={undo} disabled={mode === "online" || !history.length}><span>{icons.undo}</span><small>Undo</small></button>
+            <button onClick={() => restart()} disabled={mode === "online"}><span>{icons.restart}</span><small>Restart</small></button>
+            <button onClick={() => setScreen("rules")}><span>{icons.rules}</span><small>Rules</small></button>
+          </div>
+        </>
+      ) : null}
+
+
+      {winner && (
+        <div className="winner-overlay">
+          <div className="winner-card">
+            <div className="winner-crown">♛</div>
+            <p>{winner === 1 ? "Golden Player Wins!" : mode === "ai" ? "Computer Wins!" : "Navy Player Wins!"}</p>
+            <h2>{winner === 1 ? "Player 1" : mode === "ai" ? "Computer" : "Player 2"} won</h2>
+            <button onClick={() => restart()}>Play Again</button>
+            <button className="secondary" onClick={() => setScreen("modes")}>Game Modes</button>
+          </div>
+        </div>
+      )}
+    </main>
+  );
+}
+
+function Board({ state, selected, destinations, capturingPiece, captureFlash, lastMove, onPoint, onSwipe }) {
+  const dragFrom = useRef(null);
+  const boardRef = useRef(null);
+  const skipClick = useRef(false);
+  const [draggingPiece, setDraggingPiece] = useState(null);
+  const boardPadding = 8;
+  const width = 100;
+  const height = 100;
+  const [movingPiece, setMovingPiece] = useState(null);
+  const [moveTrail, setMoveTrail] = useState([]);
+  const animationTimers = useRef([]);
+
+  const xy = (point) => {
+    const row = Math.floor(point / COLS);
+    const col = point % COLS;
+    return {
+      x: boardPadding + col * ((width - boardPadding * 2) / (COLS - 1)),
+      y: boardPadding + row * ((height - boardPadding * 2) / (ROWS - 1))
+    };
+  };
+
+  useEffect(() => {
+    animationTimers.current.forEach((timer) => clearTimeout(timer));
+    animationTimers.current = [];
+    if (!lastMove) {
+      setMovingPiece(null);
+      setMoveTrail([]);
+      return;
+    }
+    const route = [lastMove.from, ...(lastMove.path || [lastMove.to])];
+    const points = route.map((point) => xy(point));
+    setMoveTrail(points);
+    setMovingPiece({ player: lastMove.player, x: points[0].x, y: points[0].y });
+
+    points.slice(1).forEach((point, index) => {
+      const timer = window.setTimeout(() => {
+        setMovingPiece({ player: lastMove.player, x: point.x, y: point.y });
+        if (index === points.length - 2) {
+          const finishTimer = window.setTimeout(() => {
+            setMovingPiece(null);
+            setMoveTrail([]);
+          }, 230);
+          animationTimers.current.push(finishTimer);
+        }
+      }, (index + 1) * 260);
+      animationTimers.current.push(timer);
+    });
+    return () => animationTimers.current.forEach((timer) => clearTimeout(timer));
+  }, [lastMove?.animationId]);
+
+  const pointAt = (clientX, clientY) => {
+    const rect = boardRef.current?.getBoundingClientRect();
+    if (!rect) return null;
+    const x = ((clientX - rect.left) / rect.width) * 100;
+    const y = ((clientY - rect.top) / rect.height) * 100;
+    let nearest = null, best = Infinity;
+    for (let point = 0; point < ROWS * COLS; point++) {
+      const p = xy(point);
+      const distance = Math.hypot(x - p.x, y - p.y);
+      if (distance < best) { best = distance; nearest = point; }
+    }
+    return best <= 12 ? nearest : null;
+  };
+
+  const pieceStyle = (player) => player === 1 ? {
+    background: "radial-gradient(circle at 34% 25%, #ffffff 0 8%, #f5ecd9 30%, #ded0b6 62%, #aa9676 100%)",
+    border: "1px solid #fffaf0"
+  } : {
+    background: "radial-gradient(circle at 34% 25%, #987451 0 8%, #65472f 38%, #3e2b1d 72%, #24180f 100%)",
+    border: "1px solid #c7a77c"
+  };
+
+  return (
+    <div className="board-wrap">
+      <div className="wood-board" ref={boardRef}>
+        <svg className="board-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          {Array.from({ length: ROWS }, (_, row) =>
+            Array.from({ length: COLS }, (_, col) => {
+              const from = row * COLS + col;
+              const start = xy(from);
+              return [
+                col < COLS - 1 ? <line key={`h-${from}`} x1={start.x} y1={start.y} x2={xy(from + 1).x} y2={xy(from + 1).y} /> : null,
+                row < ROWS - 1 ? <line key={`v-${from}`} x1={start.x} y1={start.y} x2={xy(from + COLS).x} y2={xy(from + COLS).y} /> : null,
+                row < ROWS - 1 && col < COLS - 1 ? <line key={`d1-${from}`} x1={start.x} y1={start.y} x2={xy(from + COLS + 1).x} y2={xy(from + COLS + 1).y} /> : null,
+                row < ROWS - 1 && col > 0 ? <line key={`d2-${from}`} x1={start.x} y1={start.y} x2={xy(from + COLS - 1).x} y2={xy(from + COLS - 1).y} /> : null
+              ];
+            })
+          )}
+        </svg>
+        {state.board.map((piece, point) => {
+          const pos = xy(point);
+          const canMove = destinations.includes(point);
+          const isAnimatedDestination = movingPiece?.to === point;
+          return (
+            <button
+              key={point}
+              className={[
+                "board-point",
+                piece ? `has-piece player-${piece}` : "",
+                selected === point ? "selected" : "",
+                capturingPiece === point ? "capturing" : "",
+                canMove ? "valid-move" : ""
+              ].join(" ")}
+              style={{ left: `${pos.x}%`, top: `${pos.y}%`, touchAction: "none" }}
+              onClick={() => { if (skipClick.current) { skipClick.current = false; return; } if (dragFrom.current == null) onPoint(point); }}
+              onPointerDown={(event) => {
+                if (piece === state.turn && event.isPrimary) {
+                  event.preventDefault();
+                  event.currentTarget.setPointerCapture?.(event.pointerId);
+                  dragFrom.current = point;
+                  setDraggingPiece({ from: point, player: piece, x: pos.x, y: pos.y });
+                }
+              }}
+              onPointerMove={(event) => {
+                if (dragFrom.current == null) return;
+                const rect = boardRef.current?.getBoundingClientRect();
+                if (!rect) return;
+                setDraggingPiece((current) => current ? { ...current, x: ((event.clientX - rect.left) / rect.width) * 100, y: ((event.clientY - rect.top) / rect.height) * 100 } : current);
+              }}
+              onPointerUp={(event) => {
+                const from = dragFrom.current;
+                if (from == null) return;
+                const target = pointAt(event.clientX, event.clientY);
+                dragFrom.current = null;
+                setDraggingPiece(null);
+                skipClick.current = true;
+                if (target == null || target === from) onPoint(from);
+                else onSwipe(from, target);
+              }}
+              onPointerCancel={() => { dragFrom.current = null; setDraggingPiece(null); }}
+              aria-label={`Point ${point + 1}${piece ? `, player ${piece} piece` : ", empty"}${canMove ? ", valid move" : ""}`}            >
+              {piece && !isAnimatedDestination && draggingPiece?.from !== point && <span className="piece"><i /></span>}
+              {piece === 0 && canMove && <span className="move-dot" />}
+            </button>
+          );
+        })}
+        {moveTrail.length > 1 && (
+          <svg className="move-trail" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            <polyline points={moveTrail.map((point) => `${point.x},${point.y}`).join(" ")} />
+            {moveTrail.slice(1).map((point, index) => (
+              <circle key={`trail-${index}`} cx={point.x} cy={point.y} r="1.45" />
+            ))}
+          </svg>
+        )}
+        {captureFlash.map(({ point, player }) => {
+          const pos = xy(point);
+          return <span key={point} className={`captured-piece player-${player}`} style={{ left: `${pos.x}%`, top: `${pos.y}%` }} aria-label={`Player ${player} piece captured`}><i /><b>×</b><em className="capture-spark">✦</em></span>;
+        })}
+        {draggingPiece && (
+          <span className="moving-piece dragging-piece" style={{ left: `${draggingPiece.x}%`, top: `${draggingPiece.y}%`, transition: "none", ...pieceStyle(draggingPiece.player) }} aria-hidden="true"><i /></span>
+        )}
+        {!draggingPiece && movingPiece && (
+          <span
+            className="moving-piece"
+            style={{
+              left: `${movingPiece.x}%`,
+              top: `${movingPiece.y}%`,
+              transition: "left 230ms ease-in-out, top 230ms ease-in-out",
+              ...pieceStyle(movingPiece.player)
+            }}
+            aria-hidden="true"
+          ><i /></span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default App;
