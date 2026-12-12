@@ -208,6 +208,7 @@ function App() {
       setScreen("auth");
       return;
     }
+    if (nextMode === "online") autoRoomAttemptRef.current = "";
     restart(nextMode);
     setOnlineRoom(null);
     setOnlineStatus(nextMode === "online" ? "Create a room or join with a room code." : "");
@@ -448,6 +449,7 @@ function App() {
         if (error) throw error;
         applyOnlineRoom(data);
         await watchOnlineRoom(data);
+        autoRoomAttemptRef.current = onlineUserRef.current?.id || googleUser?.id || "";
         setMode("online");
         setScreen("game");
       }
@@ -937,16 +939,16 @@ function App() {
                 <button className="online-secondary-button" onClick={() => sendLittleChessInvite(player)} disabled={onlineBusy}>Send Invitation</button>
               </div>)}
           </div>
-          {onlineInvites.length > 0 && <div className="online-invites-panel">
+          <div className="online-invites-panel">
             <strong>Received Invitations</strong>
-            {onlineInvites.map((invite) => <div className="online-invite-row" key={invite.id}>
+            {onlineInvites.length === 0 ? <p>No pending invitations right now.</p> : onlineInvites.map((invite) => <div className="online-invite-row" key={invite.id}>
               <span>{invite.sender_name || "A player"} invited you</span>
               <div>
                 <button className="online-primary-button" onClick={() => respondToLittleChessInvite(invite, true)} disabled={onlineBusy}>Accept</button>
                 <button className="online-secondary-button" onClick={() => respondToLittleChessInvite(invite, false)} disabled={onlineBusy}>Decline</button>
               </div>
             </div>)}
-          </div>}
+          </div>
           <div className="online-room-actions">
             <button className="online-primary-button" onClick={() => startGame("online")} disabled={onlineBusy}>
               {onlineBusy ? "Please wait…" : "Play Online — Create Room Automatically"}
