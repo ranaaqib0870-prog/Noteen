@@ -156,6 +156,8 @@ function App() {
   const [capturingPiece, setCapturingPiece] = useState(null);
   const [thinking, setThinking] = useState(false);
   const [captureFlash, setCaptureFlash] = useState([]);
+  const [captureNotice, setCaptureNotice] = useState("");
+  const captureNoticeTimer = useRef(null);
   const [lastMove, setLastMove] = useState(null);
   const captureTimer = useRef(null);
   const aiTimer = useRef(null);
@@ -253,11 +255,25 @@ function App() {
     const points = move.captures || (move.captured != null ? [move.captured] : []);
     if (!points.length) return;
     const opponent = currentState.turn === 1 ? 2 : 1;
-    setCaptureFlash(points.map((point) => ({ point, player: opponent })));
-    const kingCaptured = currentState.kingPoints && points.includes(currentState.kingPoints[currentState.turn === 1 ? 2 : 1]);
+    const kingPoint = currentState.kingPoints?.[opponent];
+    setCaptureFlash(points.map((point) => ({ point, player: opponent, isKing: point === kingPoint })));
+    const route = [move.from, ...(move.path || [move.to])];
+    const details = points.map((point, index) => {
+      const from = route[index] ?? move.from;
+      const to = route[index + 1] ?? move.to;
+      return `point ${point + 1} (jump ${from + 1} → ${to + 1})`;
+    });
+    const mover = currentState.turn === 1 ? "Gold" : "Navy";
+    const victim = opponent === 1 ? "Gold" : "Navy";
+    const kingCaptured = points.includes(kingPoint);
+    setCaptureNotice(kingCaptured
+      ? `👑 KING CAPTURED! ${mover} took the ${victim} King by ${details.join(", ")}.`
+      : `${mover} captured ${victim} piece at ${details.join("; ")}.`);
+    clearTimeout(captureNoticeTimer.current);
+    captureNoticeTimer.current = setTimeout(() => setCaptureNotice(""), 5200);
     if (kingCaptured) speakKill(sound); else speakOut(sound);
     clearTimeout(captureTimer.current);
-    captureTimer.current = setTimeout(() => setCaptureFlash([]), Math.max(950, (move.path?.length || 1) * 260 + 500));
+    captureTimer.current = setTimeout(() => setCaptureFlash([]), Math.max(2200, (move.path?.length || 1) * 850 + 650));
   };
 
   const winner = getWinner(state);
@@ -850,7 +866,7 @@ function App() {
       if (state.kingKillPower?.[2] > 0 && state.kingPoints?.[1] != null && Math.random() < 0.5) {
         setHistory((h) => [...h, state]);
         const kingNext = applyKingKillPower(state, 2);
-        setState(kingNext); setKingKillArmed(false); setThinking(false); speakKill(sound); appSound(sound, "win");
+        setState(kingNext); setKingKillArmed(false); setThinking(false); setCaptureNotice("👑 KING KILL! Computer eliminated your King from anywhere on the board."); speakKill(sound); appSound(sound, "win");
         return;
       }
       const regularMove = chooseAiMove(state, difficulty);
@@ -979,6 +995,7 @@ function App() {
       setHistory((h) => [...h, state]);
       const next = applyKingKillPower(state, state.turn);
       setState(next); setKingKillArmed(false); setSelected(null); setDestinations([]); setCapturingPiece(null);
+      setCaptureNotice(`👑 KING KILL! Player ${state.turn} eliminated the opponent King from anywhere on the board.`);
       speakKill(sound); appSound(sound, "win"); return;
     }
     const boardNow = pendingCapture?.board || state.board;
@@ -1419,6 +1436,7 @@ function App() {
         <div className="fun-score-row"><span>Player 1 bonus: {funBonuses[1]} · Combo: {funCombos[1]}</span><span>Player 2 bonus: {funBonuses[2]} · Combo: {funCombos[2]}</span></div>
         <button className={powerMoveArmed ? "power-move-button armed" : "power-move-button"} onClick={() => setPowerMoveArmed((armed) => !armed)} disabled={!powerMoves[state.turn] || winner || thinking || (mode === "ai" && state.turn === 2)}>{powerMoveArmed ? "Choose any empty point…" : powerMoves[state.turn] ? "⚡ Use Power Move" : "Power Move Used"}</button>
       </section>}
+      {captureNotice && <div className="capture-notice" role="status" aria-live="assertive">{captureNotice}</div>}
       {mode === "online" && googleUser ? (
         <div className="online-game-layout">
           <section className="online-board-column"><Board
@@ -1573,19 +1591,19 @@ function Board({ state, selected, destinations, capturingPiece, captureFlash, la
     const route = [lastMove.from, ...(lastMove.path || [lastMove.to])];
     const points = route.map((point) => xy(point));
     setMoveTrail(points);
-    setMovingPiece({ player: lastMove.player, x: points[0].x, y: points[0].y });
+    setMovingPiece({ player: lastMove.player, isKing: state.kingPoints?.[lastMove.player] === lastMove.to, x: points[0].x, y: points[0].y });
 
     points.slice(1).forEach((point, index) => {
       const timer = window.setTimeout(() => {
-        setMovingPiece({ player: lastMove.player, x: point.x, y: point.y });
+        setMovingPiece({ player: lastMove.player, isKing: state.kingPoints?.[lastMove.player] === lastMove.to, x: point.x, y: point.y });
         if (index === points.length - 2) {
           const finishTimer = window.setTimeout(() => {
             setMovingPiece(null);
             setMoveTrail([]);
-          }, 230);
+          }, 520);
           animationTimers.current.push(finishTimer);
         }
-      }, (index + 1) * 260);
+      }, (index + 1) * 820);
       animationTimers.current.push(timer);
     });
     return () => animationTimers.current.forEach((timer) => clearTimeout(timer));
@@ -1673,8 +1691,11 @@ function Board({ state, selected, destinations, capturingPiece, captureFlash, la
               }}
               onPointerCancel={() => { dragFrom.current = null; setDraggingPiece(null); }}
               aria-label={`Point ${point + 1}${piece ? `, player ${piece} ${state.kingPoints?.[piece] === point ? "King" : "piece"}` : ", empty"}${canMove ? ", valid move" : ""}`}            >
-              {piece && !isAnimatedDestination && draggingPiece?.from !== point && <span className="piece"><i /></span>}
-              {piece && state.kingPoints?.[piece] === point && <span aria-label="King" style={{position:"absolute",zIndex:4,left:"50%",top:"-48%",transform:"translateX(-50%)",fontSize:"clamp(13px, 3.6vw, 20px)",lineHeight:1,textShadow:"0 1px 3px rgba(0,0,0,.8)",pointerEvents:"none"}}>👑</span>}
+              {piece && !isAnimatedDestination && draggingPiece?.from !== point && (
+                state.kingPoints?.[piece] === point
+                  ? <span className={`king-piece player-${piece}`} aria-label="King"><svg viewBox="0 0 48 44" aria-hidden="true"><path d="M5 34 2 12l11 8 11-17 11 17 11-8-3 22H5Zm1 4h36v4H6z" fill="currentColor" stroke="rgba(255,255,255,.72)" strokeWidth="1.2" strokeLinejoin="round"/><circle cx="2.5" cy="10" r="2.5" fill="currentColor"/><circle cx="24" cy="3" r="2.5" fill="currentColor"/><circle cx="45.5" cy="10" r="2.5" fill="currentColor"/></svg></span>
+                  : <span className="piece"><i /></span>
+              )}
               {piece === 0 && canMove && <span className="move-dot" />}
             </button>
           );
@@ -1687,12 +1708,12 @@ function Board({ state, selected, destinations, capturingPiece, captureFlash, la
             ))}
           </svg>
         )}
-        {captureFlash.map(({ point, player }) => {
+        {captureFlash.map(({ point, player, isKing }) => {
           const pos = xy(point);
-          return <span key={point} className={`captured-piece player-${player}`} style={{ left: `${pos.x}%`, top: `${pos.y}%` }} aria-label={`Player ${player} piece captured`}><i /><b>×</b><em className="capture-spark">✦</em></span>;
+          return <span key={point} className={`captured-piece player-${player} ${isKing ? "captured-king" : ""}`} style={{ left: `${pos.x}%`, top: `${pos.y}%` }} aria-label={isKing ? `Player ${player} King captured` : `Player ${player} piece captured`}>{isKing ? <svg viewBox="0 0 48 44" aria-hidden="true"><path d="M5 34 2 12l11 8 11-17 11 17 11-8-3 22H5Zm1 4h36v4H6z" fill="currentColor" stroke="rgba(255,255,255,.72)" strokeWidth="1.2" strokeLinejoin="round"/></svg> : <i />}<b>×</b><em className="capture-spark">✦</em></span>;
         })}
         {draggingPiece && (
-          <span className="moving-piece dragging-piece" style={{ left: `${draggingPiece.x}%`, top: `${draggingPiece.y}%`, transition: "none", ...pieceStyle(draggingPiece.player) }} aria-hidden="true"><i /></span>
+          <span className={`moving-piece dragging-piece ${state.kingPoints?.[draggingPiece.player] === draggingPiece.from ? `king-piece player-${draggingPiece.player}` : ""}`} style={{ left: `${draggingPiece.x}%`, top: `${draggingPiece.y}%`, transition: "none", ...pieceStyle(draggingPiece.player) }} aria-hidden="true">{state.kingPoints?.[draggingPiece.player] === draggingPiece.from ? <svg viewBox="0 0 48 44"><path d="M5 34 2 12l11 8 11-17 11 17 11-8-3 22H5Zm1 4h36v4H6z" fill="currentColor"/></svg> : <i />}</span>
         )}
         {!draggingPiece && movingPiece && (
           <span
@@ -1704,7 +1725,7 @@ function Board({ state, selected, destinations, capturingPiece, captureFlash, la
               ...pieceStyle(movingPiece.player)
             }}
             aria-hidden="true"
-          ><i /></span>
+          >{movingPiece.isKing ? <svg viewBox="0 0 48 44"><path d="M5 34 2 12l11 8 11-17 11 17 11-8-3 22H5Zm1 4h36v4H6z" fill="currentColor"/></svg> : <i />}</span>
         )}
       </div>
     </div>
