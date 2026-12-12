@@ -154,6 +154,7 @@ function App() {
   const [onlineInvites, setOnlineInvites] = useState([]);
   const [unreadInviteCount, setUnreadInviteCount] = useState(0);
   const [invitationBellOpen, setInvitationBellOpen] = useState(false);
+  const [seeOnlineOpen, setSeeOnlineOpen] = useState(false);
   const supabaseRef = useRef(null);
   const onlineUserRef = useRef(null);
   const roomChannelRef = useRef(null);
@@ -962,6 +963,25 @@ function App() {
           <h2>Select a Game</h2>
           <p className="game-choice-subtitle">دو گیمز میں سے ایک منتخب کریں</p>
         </section>
+
+        {googleUser && !guestMode && <div style={{display:"flex",justifyContent:"center",margin:"0 0 18px"}}>
+          <button className="online-primary-button" onClick={() => setSeeOnlineOpen(true)} style={{minWidth:170,padding:"12px 22px",fontSize:15}}>See Online</button>
+        </div>}
+        {seeOnlineOpen && googleUser && <div className="settings-backdrop" onClick={() => setSeeOnlineOpen(false)}>
+          <section className="settings-panel online-room-panel" role="dialog" aria-modal="true" aria-label="Online players" onClick={(e) => e.stopPropagation()}>
+            <div className="settings-heading"><h2>Online Players</h2><button className="settings-close" onClick={() => setSeeOnlineOpen(false)} aria-label="Close online players">×</button></div>
+            <p style={{margin:"0 0 12px",opacity:.8,fontSize:13}}>See who is online and send an invitation to play.</p>
+            <div className="online-users-panel">
+              {onlineUsers.filter((player) => player.user_id !== googleUser.id).length === 0
+                ? <p>No other players are online right now. Ask your friends to sign in and keep this page open.</p>
+                : onlineUsers.filter((player) => player.user_id !== googleUser.id).map((player) => <div className="online-user-row" key={player.user_id}>
+                  <span>● {player.username}</span>
+                  <button className="online-secondary-button" onClick={() => sendLittleChessInvite(player)} disabled={onlineBusy}>{onlineBusy ? "Sending…" : "Invite"}</button>
+                </div>)}
+            </div>
+            {onlineStatus && <div role="status" className="online-status-message">{onlineStatus}</div>}
+          </section>
+        </div>}
         <section className="mode-list game-choice-list">
           <button className="game-choice-card" onClick={() => setScreen("no-teen-modes")}>
             <span className="game-board-icon" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /><i /><i /></span>
