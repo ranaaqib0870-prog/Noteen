@@ -850,3 +850,17 @@ html, body, #root {
   .game-screen.online-expanded .online-side-panel { min-height: 0; overflow-y: auto; }
   .game-screen.online-expanded .online-board-column .wood-board { height: 100%; width: auto; max-width: 88vw; max-height: 100%; }
 }
+
+
+/* Page-only correction: preserve the original Little Chess board dimensions. */
+.game-screen:not(.online-expanded) > .board-wrap {
+  flex: 0 0 auto;
+  min-height: 0;
+}
+.game-screen:not(.online-expanded) > .board-wrap .wood-board {
+  width: min(88vw, 430px);
+  height: auto;
+  max-width: 88vw;
+  max-height: none;
+  aspect-ratio: 72 / 100;
+}
