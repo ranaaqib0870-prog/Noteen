@@ -874,7 +874,7 @@ function App() {
     return (
       <main className="app-shell menu-screen signup-screen">
         <header className="topbar signup-topbar">
-          <div className="brand-mark" aria-label={googleUser ? getOnlineDisplayName(googleUser) : "NO TEEN"}>{googleUser ? (getOnlineDisplayName(googleUser).trim().charAt(0).toUpperCase() || "U") : "NT"}</div>
+          <div className="brand-mark">NT</div>
           <div><h1>NO TEEN Games</h1><p>نو ترین گیمز</p></div>
           <button className="update-button" onClick={handleAppUpdate} disabled={appUpdating}>{appUpdating ? "Updating…" : "↻ Update"}</button>
         </header>
@@ -934,7 +934,7 @@ function App() {
           </section>
         </div>}
         <header className="topbar">
-          <div className="brand-mark">NT</div>
+          <div className="brand-mark" aria-label={googleUser ? getOnlineDisplayName(googleUser) : "NO TEEN"}>{googleUser ? (getOnlineDisplayName(googleUser).trim().charAt(0).toUpperCase() || "U") : "NT"}</div>
           <div><h1>NO TEEN Games</h1><p>نو ترین گیمز</p></div>
           <div className="app-header-tools">
             <button className="icon-button settings-gear" onClick={() => setSettingsOpen(true)} aria-label="Settings">⚙</button>
