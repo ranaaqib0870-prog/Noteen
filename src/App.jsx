@@ -159,6 +159,8 @@ function App() {
   const [captureNotice, setCaptureNotice] = useState("");
   const [kingKillAnnouncement, setKingKillAnnouncement] = useState("");
   const [kingDeathEffect, setKingDeathEffect] = useState(null);
+  const [captureCelebration, setCaptureCelebration] = useState(null);
+  const captureCelebrationTimer = useRef(null);
   const kingDeathTimer = useRef(null);
   const previousKingPointsRef = useRef(state.kingPoints);
   const kingKillAnnouncementTimer = useRef(null);
@@ -302,9 +304,46 @@ function App() {
     previousKingPointsRef.current = current;
   }, [state.kingPoints, lastMove?.animationId]);
 
+  const playCaptureCelebration = (count) => {
+    clearTimeout(captureCelebrationTimer.current);
+    setCaptureCelebration({ count, id: Date.now() });
+    captureCelebrationTimer.current = setTimeout(() => setCaptureCelebration(null), count > 1 ? 4200 : 2600);
+    if (sound) {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext, ctx = new AC(), now = ctx.currentTime;
+        const duration = 1.7, length = Math.floor(ctx.sampleRate * duration);
+        const buffer = ctx.createBuffer(1, length, ctx.sampleRate), data = buffer.getChannelData(0);
+        for (let i = 0; i < length; i++) data[i] = (Math.random() * 2 - 1) * (Math.random() < .5 ? .85 : .3);
+        const noise = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), gain = ctx.createGain();
+        noise.buffer = buffer; filter.type = "highpass"; filter.frequency.value = 650;
+        gain.gain.setValueAtTime(.0001, now);
+        for (let i = 0; i < 18; i++) {
+          const t = now + i * .085, peak = .025 + Math.random() * .045;
+          gain.gain.setValueAtTime(.0001, t); gain.gain.linearRampToValueAtTime(peak, t + .012); gain.gain.exponentialRampToValueAtTime(.0001, t + .07);
+        }
+        noise.connect(filter); filter.connect(gain); gain.connect(ctx.destination); noise.start(now); noise.stop(now + duration);
+        const cheer = ctx.createOscillator(), cheerGain = ctx.createGain();
+        cheer.type = "sawtooth"; cheer.frequency.setValueAtTime(390, now + .08); cheer.frequency.linearRampToValueAtTime(610, now + .55); cheer.frequency.linearRampToValueAtTime(480, now + 1.2);
+        cheerGain.gain.setValueAtTime(.0001, now); cheerGain.gain.linearRampToValueAtTime(.025, now + .15); cheerGain.gain.exponentialRampToValueAtTime(.0001, now + 1.35);
+        cheer.connect(cheerGain); cheerGain.connect(ctx.destination); cheer.start(now); cheer.stop(now + 1.4);
+        setTimeout(() => { if (ctx.state !== "closed") ctx.close().catch(() => {}); }, 1900);
+      } catch {}
+    }
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      try {
+        window.speechSynthesis.cancel();
+        const phrase = count >= 3 ? "Triple kill! Fantastic! Super! Good job!" : count === 2 ? "Double kill! Fantastic! Good job!" : "Good job!";
+        const voice = new SpeechSynthesisUtterance(phrase);
+        voice.lang = "en-US"; voice.rate = 1.08; voice.pitch = 1.18; voice.volume = 1;
+        window.speechSynthesis.speak(voice);
+      } catch {}
+    }
+  };
+
   const showCapturedPieces = (move, currentState) => {
     const points = move.captures || (move.captured != null ? [move.captured] : []);
     if (!points.length) return;
+    playCaptureCelebration(points.length);
     const opponent = currentState.turn === 1 ? 2 : 1;
     const kingPoint = currentState.kingPoints?.[opponent];
     setCaptureFlash(points.map((point) => ({ point, player: opponent, isKing: point === kingPoint })));
@@ -744,6 +783,7 @@ function App() {
   useEffect(() => () => {
     clearTimeout(aiTimer.current);
     clearTimeout(captureTimer.current);
+    clearTimeout(captureCelebrationTimer.current);
     clearTimeout(kingDeathTimer.current);
     if (roomChannelRef.current && supabaseRef.current) supabaseRef.current.removeChannel(roomChannelRef.current);
     if (presenceChannelRef.current && supabaseRef.current) supabaseRef.current.removeChannel(presenceChannelRef.current);
@@ -1567,6 +1607,7 @@ function App() {
           captureFlash={captureFlash}
           lastMove={lastMove}
           kingDeathEffect={kingDeathEffect}
+          captureCelebration={captureCelebration}
           onPoint={handlePoint}
           onSwipe={handleSwipe}
         /></section>
@@ -1645,6 +1686,7 @@ function App() {
           captureFlash={captureFlash}
           lastMove={lastMove}
           kingDeathEffect={kingDeathEffect}
+          captureCelebration={captureCelebration}
           onPoint={handlePoint}
           onSwipe={handleSwipe}
         />
@@ -1677,7 +1719,7 @@ function App() {
   );
 }
 
-function Board({ state, selected, destinations, capturingPiece, captureFlash, lastMove, kingDeathEffect, onPoint, onSwipe }) {
+function Board({ state, selected, destinations, capturingPiece, captureFlash, lastMove, kingDeathEffect, captureCelebration, onPoint, onSwipe }) {
   const dragFrom = useRef(null);
   const boardRef = useRef(null);
   const skipClick = useRef(false);
@@ -1781,6 +1823,12 @@ function Board({ state, selected, destinations, capturingPiece, captureFlash, la
             <span className="king-death-caption">👑 KING DESTROYED</span>
           </div>;
         })()}
+        {captureCelebration && <div key={captureCelebration.id} className={`capture-celebration count-${Math.min(captureCelebration.count, 3)}`} aria-live="polite">
+          <span className="celebration-confetti">✦　✧　✦</span>
+          <strong>{captureCelebration.count >= 3 ? "TRIPLE KILL!" : captureCelebration.count === 2 ? "DOUBLE KILL!" : "NICE KILL!"}</strong>
+          <span className="celebration-words"><i>SUPER!</i><i>FANTASTIC!</i><i>GOOD JOB!</i></span>
+          <span className="celebration-claps">👏　👏　👏</span>
+        </div>}
         {state.board.map((piece, point) => {
           if (!activePointSet.has(point)) return null;
           const pos = xy(point);
