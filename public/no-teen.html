@@ -223,6 +223,33 @@ async function ensureOnlineUser(){
 function onlineMessage(t){roomInfo.textContent=t;}
 function onlinePlayer(){return onlineRoom?.host_id===onlineUser?.id?'W':'B';}
 function stopRoomChannel(){if(roomChannel){supabase.removeChannel(roomChannel);roomChannel=null;}}
+async function closeOnlineGameForExit(){
+ if(mode.value==='online'&&onlineRoom&&onlineUser&&supabase){
+  if(onlineRoom.status==='playing'){
+   const opponentId=onlineRoom.host_id===onlineUser.id?onlineRoom.guest_id:onlineRoom.host_id;
+   if(opponentId){
+    const {error}=await supabase.rpc('finish_game_room',{p_room_id:onlineRoom.id,p_winner_id:opponentId});
+    if(error)throw error;
+   }
+  }else if(onlineRoom.status==='waiting'&&onlineRoom.host_id===onlineUser.id&&onlineRoom.guest_id==null){
+   const {error}=await supabase.rpc('cancel_waiting_game_room',{p_room_id:onlineRoom.id});
+   if(error)throw error;
+  }
+ }
+ stopRoomChannel();
+ if(presenceChannel&&supabase){await supabase.removeChannel(presenceChannel);presenceChannel=null;}
+ if(inviteChannel&&supabase){await supabase.removeChannel(inviteChannel);inviteChannel=null;}
+ onlineRoom=null;
+}
+window.addEventListener('message',async(event)=>{
+ if(event.origin!==location.origin||event.source!==window.parent||event.data?.type!=='NO_TEEN_EXIT_REQUEST')return;
+ try{
+  await closeOnlineGameForExit();
+  window.parent.postMessage({type:'NO_TEEN_EXIT_COMPLETE',ok:true},location.origin);
+ }catch(error){
+  window.parent.postMessage({type:'NO_TEEN_EXIT_COMPLETE',ok:false,error:error?.message||'آن لائن گیم بند نہیں ہو سکی۔'},location.origin);
+ }
+});
 function applyRoomSnapshot(r){
  if(!r||!onlineRoom)return;
  onlineRoom=r;updateRoomPlayerNames();
