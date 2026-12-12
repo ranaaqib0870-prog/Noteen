@@ -158,6 +158,9 @@ function App() {
   const [captureFlash, setCaptureFlash] = useState([]);
   const [captureNotice, setCaptureNotice] = useState("");
   const [kingKillAnnouncement, setKingKillAnnouncement] = useState("");
+  const [kingDeathEffect, setKingDeathEffect] = useState(null);
+  const kingDeathTimer = useRef(null);
+  const previousKingPointsRef = useRef(state.kingPoints);
   const kingKillAnnouncementTimer = useRef(null);
   const captureNoticeTimer = useRef(null);
   const [lastMove, setLastMove] = useState(null);
@@ -258,6 +261,46 @@ function App() {
     clearTimeout(kingKillAnnouncementTimer.current);
     kingKillAnnouncementTimer.current = setTimeout(() => setKingKillAnnouncement(""), 7000);
   };
+  const startKingDeathEffect = ({ target, victim, attackerFrom = null, attackerTo = null, kind = "strike" }) => {
+    clearTimeout(kingDeathTimer.current);
+    setKingDeathEffect({ target, victim, attackerFrom, attackerTo, kind, id: Date.now() });
+    if (sound) {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext, ctx = new AC(), now = ctx.currentTime;
+        const boom = ctx.createOscillator(), gain = ctx.createGain();
+        boom.type = "sawtooth"; boom.frequency.setValueAtTime(140, now); boom.frequency.exponentialRampToValueAtTime(32, now + 1.05);
+        gain.gain.setValueAtTime(.23, now); gain.gain.exponentialRampToValueAtTime(.001, now + 1.15);
+        boom.connect(gain); gain.connect(ctx.destination); boom.start(); boom.stop(now + 1.2);
+        const ring = ctx.createOscillator(), ringGain = ctx.createGain();
+        ring.type = "triangle"; ring.frequency.setValueAtTime(720, now); ring.frequency.exponentialRampToValueAtTime(85, now + .9);
+        ringGain.gain.setValueAtTime(.12, now); ringGain.gain.exponentialRampToValueAtTime(.001, now + .95);
+        ring.connect(ringGain); ringGain.connect(ctx.destination); ring.start(); ring.stop(now + 1);
+        setTimeout(() => { if (ctx.state !== "closed") ctx.close().catch(() => {}); }, 1300);
+      } catch {}
+    }
+    kingDeathTimer.current = setTimeout(() => setKingDeathEffect(null), 3900);
+  };
+  useEffect(() => {
+    const previous = previousKingPointsRef.current;
+    const current = state.kingPoints;
+    if (previous && current) {
+      for (const victim of [1, 2]) {
+        if (previous[victim] != null && current[victim] == null) {
+          const target = previous[victim], captures = lastMove?.captures || [];
+          const index = captures.indexOf(target);
+          const route = lastMove ? [lastMove.from, ...(lastMove.path || [lastMove.to])] : [];
+          const physicalStrike = index >= 0 && route.length > 1;
+          startKingDeathEffect({
+            target, victim,
+            attackerFrom: physicalStrike ? route[index] ?? lastMove.from : null,
+            attackerTo: physicalStrike ? route[index + 1] ?? lastMove.to : null,
+            kind: physicalStrike ? "strike" : "power"
+          });
+        }
+      }
+    }
+    previousKingPointsRef.current = current;
+  }, [state.kingPoints, lastMove?.animationId]);
 
   const showCapturedPieces = (move, currentState) => {
     const points = move.captures || (move.captured != null ? [move.captured] : []);
@@ -291,6 +334,7 @@ function App() {
   };
 
   const winner = getWinner(state);
+  const visibleWinner = winner && !kingDeathEffect ? winner : null;
   const isAiTurn = mode === "ai" && state.turn === 2;
   const canPlayOnline = mode !== "online" || (onlineRoom?.status === "playing" && onlineRoom.current_turn === onlineUserRef.current?.id && !onlineBusy);
 
@@ -1054,7 +1098,7 @@ function App() {
   }, [availableMoves, pendingCapture, selected]);
 
   const handlePoint = (point) => {
-    if (winner || thinking || isAiTurn || (mode === "online" && !canPlayOnline)) return;
+    if (winner || kingDeathEffect || thinking || isAiTurn || (mode === "online" && !canPlayOnline)) return;
     if (kingKillArmed && state.kingKillPower?.[state.turn] > 0 && state.kingPoints?.[state.turn === 1 ? 2 : 1] === point) {
       if (mode === "online") { commitOnlineKingKill(); return; }
       setHistory((h) => [...h, state]);
@@ -1097,7 +1141,7 @@ function App() {
   };
 
   const handleSwipe = (from, to) => {
-    if (winner || thinking || isAiTurn || from === to || (mode === "online" && !canPlayOnline)) return;
+    if (winner || kingDeathEffect || thinking || isAiTurn || from === to || (mode === "online" && !canPlayOnline)) return;
     if (pendingCapture) {
       if (from !== pendingCapture.current) return;
       performCaptureStep(from, to, pendingCapture);
@@ -1514,6 +1558,7 @@ function App() {
           capturingPiece={capturingPiece}
           captureFlash={captureFlash}
           lastMove={lastMove}
+          kingDeathEffect={kingDeathEffect}
           onPoint={handlePoint}
           onSwipe={handleSwipe}
         /></section>
@@ -1523,7 +1568,7 @@ function App() {
               <div className="mini-piece gold" />
               <div><strong>{mode === "online" && onlineRoom ? (onlineRoom.host_id === onlineUserRef.current?.id ? getOnlineDisplayName(googleUser) : onlineUsers.find((player) => player.user_id === onlineRoom.host_id)?.username || "Opponent") : (mode === "online" ? "You" : "Player 1")}</strong><span>{state.counts[1]} pieces · 🔥 {state.killStreak?.[1] || 0} streak · 👑 {state.kingKillPower?.[1] || 0} power</span></div>
             </div>
-            <div className="turn-pill">{winner ? "Winner" : thinking ? "Thinking…" : `Turn ${state.turn}`}</div>
+            <div className="turn-pill">{visibleWinner ? "Winner" : thinking ? "Thinking…" : `P${state.turn} TURN`}</div>
             <div className={`player-card right ${state.turn === 2 ? "active" : ""}`}>
               <div><strong>{mode === "ai" ? "Computer" : mode === "online" && onlineRoom ? (onlineRoom.guest_id === onlineUserRef.current?.id ? getOnlineDisplayName(googleUser) : onlineUsers.find((player) => player.user_id === onlineRoom.guest_id)?.username || (onlineRoom.guest_id ? "Opponent" : "Waiting for player…")) : (mode === "online" ? "Opponent" : "Player 2")}</strong><span>{state.counts[2]} pieces · 🔥 {state.killStreak?.[2] || 0} streak · 👑 {state.kingKillPower?.[2] || 0} power</span></div>
               <div className="mini-piece navy" />
@@ -1578,7 +1623,7 @@ function App() {
               <div className="mini-piece gold" />
               <div><strong>Player 1</strong><span>{state.counts[1]} pieces · 🔥 {state.killStreak?.[1] || 0} streak · 👑 {state.kingKillPower?.[1] || 0} power</span></div>
             </div>
-            <div className="turn-pill">{winner ? "Winner" : thinking ? "Thinking…" : `Turn ${state.turn}`}</div>
+            <div className="turn-pill">{visibleWinner ? "Winner" : thinking ? "Thinking…" : `P${state.turn} TURN`}</div>
             <div className={`player-card right ${state.turn === 2 ? "active" : ""}`}>
               <div><strong>{mode === "ai" ? "Computer" : "Player 2"}</strong><span>{state.counts[2]} pieces · 🔥 {state.killStreak?.[2] || 0} streak · 👑 {state.kingKillPower?.[2] || 0} power</span></div>
               <div className="mini-piece navy" />
@@ -1591,6 +1636,7 @@ function App() {
           capturingPiece={capturingPiece}
           captureFlash={captureFlash}
           lastMove={lastMove}
+          kingDeathEffect={kingDeathEffect}
           onPoint={handlePoint}
           onSwipe={handleSwipe}
         />
@@ -1608,12 +1654,12 @@ function App() {
       ) : null}
 
 
-      {winner && (
+      {visibleWinner && (
         <div className="winner-overlay">
           <div className="winner-card">
             <div className="winner-crown">♛</div>
-            <p>{winner === 1 ? "Golden Player Wins!" : mode === "ai" ? "Computer Wins!" : "Navy Player Wins!"}</p>
-            <h2>{winner === 1 ? "Player 1" : mode === "ai" ? "Computer" : "Player 2"} won</h2>
+            <p>{visibleWinner === 1 ? "Golden Player Wins!" : mode === "ai" ? "Computer Wins!" : "Navy Player Wins!"}</p>
+            <h2>{visibleWinner === 1 ? "Player 1" : mode === "ai" ? "Computer" : "Player 2"} won</h2>
             <button onClick={() => restart()}>Play Again</button>
             <button className="secondary" onClick={() => setScreen("modes")}>Game Modes</button>
           </div>
@@ -1623,7 +1669,7 @@ function App() {
   );
 }
 
-function Board({ state, selected, destinations, capturingPiece, captureFlash, lastMove, onPoint, onSwipe }) {
+function Board({ state, selected, destinations, capturingPiece, captureFlash, lastMove, kingDeathEffect, onPoint, onSwipe }) {
   const dragFrom = useRef(null);
   const boardRef = useRef(null);
   const skipClick = useRef(false);
@@ -1716,6 +1762,17 @@ function Board({ state, selected, destinations, capturingPiece, captureFlash, la
             })
           )}
         </svg>
+        {kingDeathEffect && (() => {
+          const targetPos = xy(kingDeathEffect.target);
+          const fromPos = kingDeathEffect.attackerFrom != null ? xy(kingDeathEffect.attackerFrom) : null;
+          const toPos = kingDeathEffect.attackerTo != null ? xy(kingDeathEffect.attackerTo) : null;
+          return <div key={kingDeathEffect.id} className={`king-death-overlay ${kingDeathEffect.kind === "power" ? "power" : "strike"}`} aria-hidden="true">
+            {fromPos && toPos && <svg className="king-death-projectile" viewBox="0 0 100 100" preserveAspectRatio="none"><line x1={fromPos.x} y1={fromPos.y} x2={toPos.x} y2={toPos.y} /><path d={`M ${toPos.x - 2.5} ${toPos.y - 1.2} L ${toPos.x + 2.5} ${toPos.y} L ${toPos.x - 2.5} ${toPos.y + 1.2} Z`} /></svg>}
+            <span className="king-death-energy-net" />
+            <span className="king-death-target" style={{ left: `${targetPos.x}%`, top: `${targetPos.y}%` }} />
+            <span className="king-death-caption">👑 KING DESTROYED</span>
+          </div>;
+        })()}
         {state.board.map((piece, point) => {
           if (!activePointSet.has(point)) return null;
           const pos = xy(point);
