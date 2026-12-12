@@ -167,7 +167,7 @@ function App() {
 
   // Keep Android/browser Back inside an active NO TEEN game until the player confirms.
   useEffect(() => {
-    if (screen !== "no-teen-game") return;
+    if (screen !== "no-teen-game" && screen !== "game") return;
     const addGuard = () => window.history.pushState({ noTeenGameGuard: true }, "", window.location.href);
     addGuard();
     const onPopState = () => {
@@ -178,6 +178,36 @@ function App() {
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
   }, [screen]);
+
+  const confirmLittleChessExit = async () => {
+    if (exitConfirmBusy) return;
+    setExitConfirmBusy(true);
+    setExitConfirmError("");
+    try {
+      if (mode === "online" && onlineRoom && googleUser) {
+        const client = await getOnlineClient();
+        if (onlineRoom.status === "playing") {
+          const opponentId = onlineRoom.host_id === onlineUserRef.current?.id ? onlineRoom.guest_id : onlineRoom.host_id;
+          if (opponentId) {
+            const { error } = await client.rpc("finish_game_room", { p_room_id: onlineRoom.id, p_winner_id: opponentId });
+            if (error) throw error;
+          }
+        } else if (onlineRoom.status === "waiting" && onlineRoom.host_id === onlineUserRef.current?.id && !onlineRoom.guest_id) {
+          const { error } = await client.rpc("cancel_waiting_game_room", { p_room_id: onlineRoom.id });
+          if (error) throw error;
+        }
+        if (roomChannelRef.current) {
+          await client.removeChannel(roomChannelRef.current);
+          roomChannelRef.current = null;
+        }
+      }
+      setOnlineRoom(null);
+      setExitConfirmOpen(false);
+      setScreen("modes");
+    } catch (error) {
+      setExitConfirmError(error.message || "Could not close the game. Please try again.");
+    } finally { setExitConfirmBusy(false); }
+  };
 
   const confirmNoTeenExit = async () => {
     if (exitConfirmBusy) return;
@@ -1244,6 +1274,17 @@ function App() {
 
   return (
     <main className="app-shell game-screen">
+      {exitConfirmOpen && <div className="settings-backdrop" style={{zIndex:10000}} onClick={() => { if (!exitConfirmBusy) setExitConfirmOpen(false); }}>
+        <section className="settings-panel" role="dialog" aria-modal="true" aria-labelledby="littleChessExitTitle" onClick={(e) => e.stopPropagation()}>
+          <div className="settings-heading"><h2 id="littleChessExitTitle">Exit Game?</h2></div>
+          <p style={{lineHeight:1.6,margin:"12px 0 18px"}}>Are you sure you want to exit and close the game?</p>
+          {exitConfirmError && <p role="alert" style={{color:"#ffb4a9",fontSize:13}}>{exitConfirmError}</p>}
+          <div style={{display:"flex",gap:10}}>
+            <button className="online-secondary-button" style={{flex:1}} onClick={() => { setExitConfirmOpen(false); setExitConfirmError(""); }} disabled={exitConfirmBusy}>No</button>
+            <button className="online-primary-button" style={{flex:1}} onClick={confirmLittleChessExit} disabled={exitConfirmBusy}>{exitConfirmBusy ? "Closing…" : "Yes"}</button>
+          </div>
+        </section>
+      </div>}
       {settingsOpen && <div className="settings-backdrop" onClick={() => setSettingsOpen(false)}>
         <section className="settings-panel" role="dialog" aria-modal="true" aria-label="Sound settings" onClick={(e) => e.stopPropagation()}>
           <div className="settings-heading"><h2>⚙ Settings</h2><button className="settings-close" onClick={() => setSettingsOpen(false)}>×</button></div>
@@ -1254,7 +1295,7 @@ function App() {
         </section>
       </div>}
       <header className="topbar game-topbar">
-        <button className="icon-button" onClick={() => setScreen("games")} aria-label="Home">{icons.back}</button>
+        <button className="icon-button" onClick={() => { setExitConfirmError(""); setExitConfirmOpen(true); }} aria-label="Back">{icons.back}</button>
         <div className="game-title"><h1>Little Chess</h1><p>لٹل شطرنج</p></div>
         <div className="app-header-tools">
           <button className="icon-button settings-gear" onClick={() => setSettingsOpen(true)} aria-label="Settings">⚙</button>
