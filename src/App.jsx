@@ -144,6 +144,8 @@ function App() {
   const [onlineBusy, setOnlineBusy] = useState(false);
   const [onlineUsers, setOnlineUsers] = useState([]);
   const [onlineInvites, setOnlineInvites] = useState([]);
+  const [unreadInviteCount, setUnreadInviteCount] = useState(0);
+  const [invitationBellOpen, setInvitationBellOpen] = useState(false);
   const supabaseRef = useRef(null);
   const onlineUserRef = useRef(null);
   const roomChannelRef = useRef(null);
@@ -267,6 +269,8 @@ function App() {
       setGuestMode(false);
       setOnlineUsers([]);
       setOnlineInvites([]);
+      setUnreadInviteCount(0);
+      setInvitationBellOpen(false);
       setOnlineRoom(null);
       setOnlineStatus("");
       try { ["no-teen-pending-online", "no-teen-game-auth-return", "no-teen-guest-mode"].forEach((key) => window.sessionStorage.removeItem(key)); } catch {}
@@ -456,6 +460,7 @@ function App() {
       const { error } = await client.from("game_invites").update({ status: accept ? "accepted" : "declined" }).eq("id", invite.id).eq("status", "pending");
       if (error) throw error;
       setOnlineInvites((items) => items.filter((item) => item.id !== invite.id));
+       setUnreadInviteCount((count) => Math.min(count, Math.max(0, onlineInvites.length - 1)));
       if (accept) setOnlineStatus("You joined " + (invite.sender_name || "the player") + "'s room.");
     } catch (error) { setOnlineStatus(error.message || "Could not respond to the invitation."); }
     finally { setOnlineBusy(false); }
@@ -522,6 +527,7 @@ function App() {
         if (error) throw error;
         if (!active) return;
         setOnlineInvites(data || []);
+         setUnreadInviteCount((data || []).length);
         // Each effect instance gets its own topic. A stale async effect must
         // never attach Postgres callbacks to a channel already subscribed by
         // a newer lobby instance.
@@ -529,7 +535,10 @@ function App() {
         inviteChannel = client.channel(inviteTopic);
         inviteChannel
           .on("postgres_changes", { event: "INSERT", schema: "public", table: "game_invites", filter: "recipient_id=eq." + user.id }, (payload) => {
-            if (active && payload.new?.status === "pending") setOnlineInvites((items) => items.some((item) => item.id === payload.new.id) ? items : [payload.new, ...items]);
+            if (active && payload.new?.status === "pending") {
+               setOnlineInvites((items) => items.some((item) => item.id === payload.new.id) ? items : [payload.new, ...items]);
+               setUnreadInviteCount((count) => count + 1);
+             }
           })
           .subscribe((status) => { if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") setOnlineStatus("Invitation notifications are temporarily unavailable."); });
         inviteChannelRef.current = inviteChannel;
@@ -921,7 +930,19 @@ function App() {
           <div><h1>NO TEEN Games</h1><p>نو ترین گیمز</p></div>
           <div className="app-header-tools">
             <button className="icon-button settings-gear" onClick={() => setSettingsOpen(true)} aria-label="Settings">⚙</button>
-            {googleUser && <button className="logout-button" onClick={signOutSharedAccount}>Logout</button>}
+            {googleUser && <>
+              <div style={{position:"relative"}}>
+                <button className="icon-button" onClick={() => { setInvitationBellOpen((open) => !open); setUnreadInviteCount(0); }} aria-label="Invitations" title="Invitations" style={{position:"relative",fontSize:21}}>
+                  🔔
+                  {unreadInviteCount > 0 && <span style={{position:"absolute",top:0,right:0,minWidth:17,height:17,padding:"0 4px",borderRadius:99,background:"#c83d42",color:"white",fontSize:10,fontWeight:800,lineHeight:"17px",textAlign:"center"}}>{unreadInviteCount > 9 ? "9+" : unreadInviteCount}</span>}
+                </button>
+                {invitationBellOpen && <section role="dialog" aria-label="Game invitations" style={{position:"absolute",right:0,top:"calc(100% + 10px)",zIndex:30,width:"min(88vw, 340px)",padding:14,borderRadius:14,border:"1px solid rgba(218,190,130,.45)",background:"#172b2b",boxShadow:"0 12px 32px rgba(0,0,0,.38)",color:"#f7ecd5"}}>
+                  <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,marginBottom:10}}><strong>Game Invitations</strong><button className="settings-close" onClick={() => setInvitationBellOpen(false)} aria-label="Close invitations">×</button></div>
+                  {onlineInvites.length === 0 ? <p style={{margin:0,fontSize:13,opacity:.8}}>No pending invitations.</p> : onlineInvites.map((invite) => <div className="online-invite-row" key={invite.id} style={{display:"grid",gap:8,padding:"9px 0",borderTop:"1px solid rgba(255,255,255,.12)"}}><span>{invite.sender_name || "A player"} invited you</span><div style={{display:"flex",gap:8}}><button className="online-primary-button" onClick={() => { setInvitationBellOpen(false); respondToLittleChessInvite(invite, true); }} disabled={onlineBusy}>Accept</button><button className="online-secondary-button" onClick={() => respondToLittleChessInvite(invite, false)} disabled={onlineBusy}>Decline</button></div></div>)}
+                </section>}
+              </div>
+              <button className="logout-button" onClick={signOutSharedAccount}>Logout</button>
+            </>}
             <button className="update-button" onClick={handleAppUpdate} disabled={appUpdating} aria-label="Check for app updates">{appUpdating ? "Updating…" : "↻ Update"}</button>
           </div>
         </header>
