@@ -158,6 +158,7 @@ function App() {
   const captureTimer = useRef(null);
   const aiTimer = useRef(null);
   const [onlineRoom, setOnlineRoom] = useState(null);
+  const onlineRoomIdRef = useRef(null);
   const [onlineStatus, setOnlineStatus] = useState("");
   const [roomCodeInput, setRoomCodeInput] = useState("");
   const [onlineBusy, setOnlineBusy] = useState(false);
@@ -213,6 +214,7 @@ function App() {
         }
       }
       setOnlineRoom(null);
+      onlineRoomIdRef.current = null;
       setExitConfirmOpen(false);
       setScreen("modes");
     } catch (error) {
@@ -481,6 +483,7 @@ function App() {
     if (nextMode === "online") autoRoomAttemptRef.current = "";
     restart(nextMode);
     setOnlineRoom(null);
+      onlineRoomIdRef.current = null;
     setOnlineStatus(nextMode === "online" ? "Create a room or join with a room code." : "");
     setRoomCodeInput("");
     setScreen("game");
@@ -540,6 +543,7 @@ function App() {
       setUnreadInviteCount(0);
       setInvitationBellOpen(false);
       setOnlineRoom(null);
+      onlineRoomIdRef.current = null;
       setOnlineStatus("");
       try { ["no-teen-pending-online", "no-teen-game-auth-return", "no-teen-guest-mode"].forEach((key) => window.sessionStorage.removeItem(key)); } catch {}
       setScreen("welcome");
@@ -632,10 +636,11 @@ function App() {
     const incomingBoard = Array.isArray(boardState.board) ? boardState.board : null;
     const previousCount = state.board.filter(Boolean).length;
     const incomingCount = incomingBoard ? incomingBoard.filter(Boolean).length : previousCount;
-    if (onlineRoom?.id === room.id && incomingBoard && incomingCount < previousCount) {
+    if (onlineRoomIdRef.current === room.id && incomingBoard && incomingCount < previousCount) {
       const action = boardState.lastAction;
       if (action?.type === "move" && action.captures?.length) showCapturedPieces(action, state);
     }
+    onlineRoomIdRef.current = room.id;
     setOnlineRoom(room);
     setGameVariant(variant);
     let normalizedBoard = incomingBoard ? [...incomingBoard] : [...variantInitial.board];
