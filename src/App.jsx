@@ -938,8 +938,10 @@ function App() {
     nextBoard[to] = sourceState.turn;
     const path = [...(original?.path || []), to];
     const captures = [...(original?.captures || []), step.captured];
-    const continuation = getCapturesForPiece({ ...sourceState, board: nextBoard }, to);
     const move = { from: original?.from ?? from, to, captured: captures[0], captures, path, piecesCaptured: captures.length };
+    const opponent = sourceState.turn === 1 ? 2 : 1;
+    const kingWasCaptured = sourceState.kingPoints?.[opponent] === step.captured;
+    const continuation = kingWasCaptured ? [] : getCapturesForPiece({ ...sourceState, board: nextBoard }, to);
     if (continuation.length) {
       const nextPending = { originalState: sourceState, board: nextBoard, from: move.from, current: to, path, captures, canContinue: true };
       setPendingCapture(nextPending);
