@@ -936,3 +936,19 @@ body:has(.game-screen) {
 @keyframes king-energy-wrap{0%{opacity:0;transform:rotate(-12deg) scale(.55)}24%{opacity:.92;transform:rotate(18deg) scale(1.08)}68%{opacity:.76;transform:rotate(170deg) scale(1.18)}100%{opacity:0;transform:rotate(360deg) scale(1.35)}}
 @keyframes king-target-blast{0%{opacity:0;transform:translate(-50%,-50%) scale(.1)}18%{opacity:1;transform:translate(-50%,-50%) scale(2.5)}48%{opacity:.92;transform:translate(-50%,-50%) scale(5.8)}100%{opacity:0;transform:translate(-50%,-50%) scale(8.5)}}
 @keyframes king-caption-hit{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}18%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}32%{transform:translate(-50%,-50%) scale(1)}82%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(.92)}}
+
+/* Multi-capture celebration overlay; floats above board without changing geometry. */
+.capture-celebration{position:absolute;z-index:24;left:50%;top:49%;transform:translate(-50%,-50%);width:min(88%,330px);display:flex;flex-direction:column;align-items:center;gap:9px;padding:15px 12px;border:2px solid rgba(255,226,145,.9);border-radius:19px;background:linear-gradient(145deg,rgba(8,23,49,.96),rgba(18,37,61,.94));box-shadow:0 0 28px rgba(255,190,76,.45),inset 0 0 20px rgba(255,255,255,.06);pointer-events:none;animation:multi-kill-pop 4.15s ease both}
+.capture-celebration strong{font-size:clamp(19px,5vw,28px);font-weight:1000;letter-spacing:.08em;color:#ffe7a0;text-shadow:0 0 12px rgba(255,172,48,.8);animation:multi-kill-title .55s cubic-bezier(.2,.9,.2,1.2) both}
+.celebration-confetti{font-size:23px;color:#ffd36f;letter-spacing:.3em;animation:celebrate-sparkle .8s ease-in-out infinite alternate}
+.celebration-words{display:flex;flex-direction:column;align-items:center;gap:5px}
+.celebration-words i{font-style:normal;font-size:clamp(14px,3.7vw,19px);font-weight:950;letter-spacing:.13em;color:white;text-shadow:0 2px 8px #000;opacity:0;animation:cheer-word .72s ease both}
+.celebration-words i:nth-child(1){animation-delay:.25s;color:#ffe49b}
+.celebration-words i:nth-child(2){animation-delay:1.02s;color:#fff}
+.celebration-words i:nth-child(3){animation-delay:1.8s;color:#b9f4d2}
+.celebration-claps{font-size:clamp(21px,5vw,29px);letter-spacing:.12em;animation:clap-bounce .28s ease-in-out infinite alternate}
+@keyframes multi-kill-pop{0%{opacity:0;scale:.65}8%{opacity:1;scale:1.04}16%{scale:1}82%{opacity:1}100%{opacity:0;scale:.96}}
+@keyframes multi-kill-title{0%{transform:scale(.35) rotate(-8deg)}70%{transform:scale(1.14) rotate(2deg)}100%{transform:scale(1)}}
+@keyframes cheer-word{0%{opacity:0;transform:translateY(12px) scale(.8)}20%,80%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-8px) scale(.94)}}
+@keyframes celebrate-sparkle{from{transform:scale(.9) rotate(-5deg);opacity:.7}to{transform:scale(1.12) rotate(5deg);opacity:1}}
+@keyframes clap-bounce{from{transform:scale(.92)}to{transform:scale(1.1)}}
