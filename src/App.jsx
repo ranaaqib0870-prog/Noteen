@@ -1307,16 +1307,6 @@ function App() {
         </div>
         </header>
 
-      {mode === "ai" && (
-        <div className="difficulty-row">
-          {["easy", "medium", "hard"].map((level) => (
-            <button key={level} className={difficulty === level ? "active" : ""} onClick={() => setDifficulty(level)}>
-              {level}
-            </button>
-          ))}
-        </div>
-      )}
-
 
       {mode === "online" && googleUser ? (
         <div className="online-game-layout">

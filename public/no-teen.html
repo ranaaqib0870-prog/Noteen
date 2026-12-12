@@ -47,6 +47,7 @@ body.online-auth-pending #roomControls{display:none!important}
 <div class="wrap">
 <header class="head"><div class="sub">نو ترین — روایتی نو مہروں کا کھیل</div><div class="head-tools"><button type="button" class="secondary head-tool" id="ntSettingsBtn" aria-haspopup="dialog">⚙️ Settings</button><button type="button" class="secondary head-tool" id="ntUpdateBtn">↻ Update</button></div></header>
 <div class="settings-backdrop" id="ntSettings" hidden><section class="settings-card" role="dialog" aria-modal="true" aria-labelledby="ntSettingsTitle"><div class="settings-title"><strong id="ntSettingsTitle">Game Settings</strong><button type="button" class="secondary settings-close" id="ntSettingsClose" aria-label="Close settings">×</button></div><label class="settings-option"><span>Background Music</span><input id="ntMusic" type="checkbox"></label><label class="settings-option"><span>Sound Effects</span><input id="ntEffects" type="checkbox"></label><label class="settings-option"><span>Touch Sounds</span><input id="ntTouch" type="checkbox"></label><label class="settings-option"><span>Music Style</span><select id="ntMusicStyle"><option value="piano">Piano</option><option value="ambient">Ambient</option><option value="classic">Classic</option></select></label><button type="button" id="ntSaveSettings" class="settings-save">Save Settings</button></section></div>
+<div id="cpuDifficulty" style="display:none;max-width:520px;margin:0 auto 14px;padding:10px;border:1px solid rgba(230,200,135,.35);border-radius:14px;background:#142746;text-align:center"><div style="color:var(--gold);font-weight:800;margin-bottom:8px">Computer Difficulty</div><div style="display:flex;gap:8px"><button type="button" class="secondary" data-difficulty="easy" style="flex:1">Easy</button><button type="button" class="secondary" data-difficulty="medium" style="flex:1">Medium</button><button type="button" class="secondary" data-difficulty="hard" style="flex:1">Hard</button></div></div>
 <div class="layout">
 <section class="boardbox">
 <svg id="board" viewBox="0 0 600 600" role="group" aria-label="نو ترین کھیل کا بورڈ">
@@ -100,11 +101,17 @@ const adj=[[1,7],[0,2,9],[1,3],[2,4,11],[3,5],[4,6,13],[5,7],[6,0,15],[9,15],[8,
 const points=document.getElementById('points'), boardSvg=document.getElementById('board'), status=document.getElementById('status'), mode=document.getElementById('mode');
 const onlinePanel=document.getElementById('onlinePanel'), roomInfo=document.getElementById('roomInfo');
 const requestedMode=new URLSearchParams(location.search).get('mode');
+let cpuDifficulty='medium';
+const cpuDifficultyBox=document.getElementById('cpuDifficulty');
+function setCpuDifficulty(level){cpuDifficulty=['easy','medium','hard'].includes(level)?level:'medium';document.querySelectorAll('[data-difficulty]').forEach(btn=>{const active=btn.dataset.difficulty===cpuDifficulty;btn.classList.toggle('active',active);btn.style.background=active?'linear-gradient(135deg,#f1d58e,#bd9250)':'#20395d';btn.style.color=active?'#1a211b':'var(--cream)';});}
+document.querySelectorAll('[data-difficulty]').forEach(btn=>btn.addEventListener('click',()=>setCpuDifficulty(btn.dataset.difficulty)));
 const guestMode=new URLSearchParams(location.search).get('guest')==='1';
 if(guestMode){document.querySelector('#mode option[value="online"]')?.remove();}
 mode.value=['cpu','local','online'].includes(requestedMode)?requestedMode:'cpu';
 if(guestMode&&mode.value==='online')mode.value='cpu';
 onlinePanel.style.display=mode.value==='online'?'block':'none';
+cpuDifficultyBox.style.display=mode.value==='cpu'?'block':'none';
+setCpuDifficulty(new URLSearchParams(location.search).get('difficulty')||'medium');
 const seeOnlineBtn=document.getElementById('seeOnlineBtn');
 seeOnlineBtn.style.display=mode.value==='online'?'block':'none';
 seeOnlineBtn.addEventListener('click',()=>{const box=document.getElementById('onlineUsersBox');const visible=box.style.display!=='none';box.style.display=visible?'none':'block';seeOnlineBtn.textContent=visible?'آن لائن کھلاڑی دیکھیں':'آن لائن کھلاڑی چھپائیں';});
@@ -317,7 +324,7 @@ async function sendGameInvite(target){
   await ensureOnlineUser();await startOnlinePresence();
   if(onlineRoom?.status==='playing')throw new Error('آپ پہلے ہی ایک میچ کھیل رہے ہیں۔');
   if(!onlineRoom||onlineRoom.status!=='waiting'||onlineRoom.host_id!==onlineUser.id){
-   const {data,error}=await supabase.rpc('create_game_room',{p_piece_count:9,p_difficulty:'easy'});
+   const {data,error}=await supabase.rpc('create_game_room',{p_piece_count:9,p_difficulty:cpuDifficulty});
    if(error)throw error;
    onlineRoom=data;setup();mode.value='online';onlineRoom=data;updateRoomPlayerNames();await watchRoom(data);
   }
@@ -359,7 +366,7 @@ async function createOnlineRoom(){
  try{
   document.getElementById('onlineUsersBox').style.display='block';
   onlineMessage('روم بنایا جا رہا ہے…');await ensureOnlineUser();await startOnlinePresence();renderOnlineUsers();
-  const {data,error}=await supabase.rpc('create_game_room',{p_piece_count:9,p_difficulty:'easy'});
+  const {data,error}=await supabase.rpc('create_game_room',{p_piece_count:9,p_difficulty:cpuDifficulty});
   if(error)throw error;
   onlineRoom=data;setup();mode.value='online';onlineRoom=data;updateRoomPlayerNames();
   onlineMessage('روم کوڈ: '+data.room_code+' — یہ کوڈ دوست کو بھیجیں۔ دوسرے کھلاڑی کا انتظار ہے۔');
@@ -626,7 +633,7 @@ function tap(i){if(over||(mode.value==='cpu'&&turn==='B')||(mode.value==='online
 function finishTurn(){selected=null;let prev=turn;turn=other(turn);if(placed.W===9&&placed.B===9){if(count(turn)<3||!hasMove(turn)){over=true;say(`${prev==='W'?'سفید':'کالا'} جیت گیا! نیا کھیل دبائیں۔`);draw();if(mode.value==='online')syncOnlineMove('finish');return;}}
  draw();say(mode.value==='online'?(turn===onlinePlayer()?'آپ کی باری ہے۔':'مخالف کھلاڑی کی باری ہے۔'):`${turn==='W'?'سفید':'کالے'} کی باری ہے۔ ${placed[turn]<9?'خالی جگہ پر مہرہ رکھیں۔':'اپنا مہرہ منتخب کرکے چلائیں۔'}`);
  if(mode.value==='online')syncOnlineMove('turn');
- if(mode.value==='cpu'&&turn==='B'&&!over)setTimeout(cpu,1100);
+ if(mode.value==='cpu'&&turn==='B'&&!over)setTimeout(cpu,cpuDifficulty==='easy'?1800:cpuDifficulty==='medium'?1300:900);
 }
 function hasMove(c){if(count(c)<=3)return board.includes(null);return board.some((v,i)=>v===c&&adj[i].some(n=>board[n]===null))}
 function cpu(){
@@ -636,8 +643,14 @@ function cpu(){
  else{for(let i=0;i<24;i++)if(board[i]==='B')for(let j=0;j<24;j++)if(board[j]===null&&(count('B')===3||adj[i].includes(j)))moves.push({from:i,to:j});}
  if(!moves.length){over=true;say('سفید جیت گیا! کمپیوٹر کی کوئی چال نہیں۔');return;}
  // Prefer a move that makes a mill, otherwise block an immediate white mill, else random.
- let chosen=moves.find(m=>{board[m.to]='B';let yes=inMill(m.to,'B');board[m.to]=null;return yes;});
- if(!chosen)chosen=moves.find(m=>{board[m.to]='W';let yes=inMill(m.to,'W');board[m.to]=null;return yes;});
+ let chosen=null;
+ if(cpuDifficulty!=='easy'){
+  chosen=moves.find(m=>{board[m.to]='B';let yes=inMill(m.to,'B');board[m.to]=null;return yes;});
+  if(!chosen)chosen=moves.find(m=>{board[m.to]='W';let yes=inMill(m.to,'W');board[m.to]=null;return yes;});
+ }
+ if(!chosen&&cpuDifficulty==='hard'){
+  chosen=moves.find(m=>{if(m.from!==null)board[m.from]=null;board[m.to]='B';const createsTwo= mills.some(line=>line.includes(m.to)&&line.filter(p=>board[p]==='B').length===2&&line.filter(p=>board[p]===null).length===1);if(m.from!==null)board[m.from]='B';board[m.to]=null;return createsTwo;});
+ }
  if(!chosen)chosen=moves[Math.floor(Math.random()*moves.length)];
  if(chosen.from!==null)board[chosen.from]=null;board[chosen.to]='B';placed.B=Math.max(placed.B,Math.min(9,placed.B+ (chosen.from===null?1:0)));
  if(chosen.from!==null)showMoveEffect(chosen.from,chosen.to,'B');
@@ -646,7 +659,7 @@ function cpu(){
 }
 document.getElementById('new').addEventListener('click',setup);
 document.getElementById('undo').addEventListener('click',restore);
-mode.addEventListener('change',()=>{setup();onlinePanel.style.display=mode.value==='online'?'block':'none';seeOnlineBtn.style.display=mode.value==='online'?'block':'none';document.body.classList.toggle('online-auth-pending',mode.value==='online'&&!onlineUser);if(mode.value==='online'){say('آن لائن کھیل کے لیے Google سے لاگ اِن کریں۔');initializeOnlineAuth().catch(e=>onlineMessage(e.message||'لاگ اِن چیک نہیں ہو سکا۔'));}else{onlineRoom=null;stopRoomChannel();}});
+mode.addEventListener('change',()=>{setup();onlinePanel.style.display=mode.value==='online'?'block':'none';cpuDifficultyBox.style.display=mode.value==='cpu'?'block':'none';seeOnlineBtn.style.display=mode.value==='online'?'block':'none';document.body.classList.toggle('online-auth-pending',mode.value==='online'&&!onlineUser);if(mode.value==='online'){say('آن لائن کھیل کے لیے Google سے لاگ اِن کریں۔');initializeOnlineAuth().catch(e=>onlineMessage(e.message||'لاگ اِن چیک نہیں ہو سکا۔'));}else{onlineRoom=null;stopRoomChannel();}});
 const ntSettings=document.getElementById('ntSettings');
 const ntAudioDefaults={musicOn:true,effectsOn:true,touchOn:true,musicStyle:'piano'};
 function readNtAudioSettings(){try{return {...ntAudioDefaults,...JSON.parse(localStorage.getItem('game-audio-settings')||'{}')};}catch{return {...ntAudioDefaults};}}
