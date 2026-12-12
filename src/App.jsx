@@ -841,7 +841,7 @@ function App() {
       const aiPowerOptions = state.variant === "fun" && powerMoves[2]
         ? activePoints.flatMap((from) => state.board[from] === 2 ? activePoints.filter((to) => state.board[to] === 0 && !legalOptions.some((option) => option.from === from && option.to === to)).map((to) => ({ from, to, captured: null, path: [to], powerMove: true })) : [])
         : [];
-      const move = aiPowerOptions.length && Math.random() < 0.18 ? aiPowerOptions[Math.floor(Math.random() * aiPowerOptions.length)] : regularMove;
+      const move = aiPowerOptions.length && (!regularMove || Math.random() < 0.18) ? aiPowerOptions[Math.floor(Math.random() * aiPowerOptions.length)] : regularMove;
       if (!move) {
         setThinking(false);
         return;
