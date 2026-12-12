@@ -334,11 +334,15 @@ function App() {
   };
 
   const winner = getWinner(state);
-  const visibleWinner = winner && !kingDeathEffect ? winner : null;
+  const kingDeathPending = [1, 2].some((player) => previousKingPointsRef.current?.[player] != null && state.kingPoints?.[player] == null);
+  const visibleWinner = winner && !kingDeathEffect && !kingDeathPending ? winner : null;
   const isAiTurn = mode === "ai" && state.turn === 2;
   const canPlayOnline = mode !== "online" || (onlineRoom?.status === "playing" && onlineRoom.current_turn === onlineUserRef.current?.id && !onlineBusy);
 
   const restart = (nextMode = mode, nextVariant = gameVariant) => {
+    clearTimeout(kingDeathTimer.current);
+    setKingDeathEffect(null);
+    previousKingPointsRef.current = createInitialState(nextVariant).kingPoints;
     setState(createInitialState(nextVariant));
     setGameVariant(nextVariant);
     setPowerMoves({ 1: true, 2: true });
@@ -740,6 +744,7 @@ function App() {
   useEffect(() => () => {
     clearTimeout(aiTimer.current);
     clearTimeout(captureTimer.current);
+    clearTimeout(kingDeathTimer.current);
     if (roomChannelRef.current && supabaseRef.current) supabaseRef.current.removeChannel(roomChannelRef.current);
     if (presenceChannelRef.current && supabaseRef.current) supabaseRef.current.removeChannel(presenceChannelRef.current);
     if (inviteChannelRef.current && supabaseRef.current) supabaseRef.current.removeChannel(inviteChannelRef.current);
