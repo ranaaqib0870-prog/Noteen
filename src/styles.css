@@ -773,3 +773,80 @@ html, body, #root {
 .power-move-button.armed { background:linear-gradient(135deg,#f4d88f,#c39145); color:#17233b; border-color:#ffe5a8; }
 .power-move-button:disabled { opacity:.5; cursor:not-allowed; }
 @media(max-width:420px) { .variant-picker { gap:7px; } .variant-card { padding:10px 8px; } .variant-card strong { font-size:13px; } .variant-card span { font-size:10px; } .variant-card small { font-size:9px; } }
+
+
+/* Little Chess: keep the play area inside the device viewport. */
+.game-screen {
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding-top: max(6px, env(safe-area-inset-top));
+  padding-bottom: max(6px, env(safe-area-inset-bottom));
+}
+.game-screen > .game-topbar { flex: 0 0 auto; }
+.game-screen > .fun-mode-panel { flex: 0 0 auto; margin-top: 5px !important; margin-bottom: 5px !important; padding: 8px 10px; gap: 6px; }
+.game-screen > .capture-notice { flex: 0 0 auto; }
+.game-screen > .players-row { flex: 0 0 auto; min-height: 52px; }
+.game-screen:not(.online-expanded) > .board-wrap { flex: 1 1 auto; min-height: 0; }
+.game-screen:not(.online-expanded) > .board-wrap .wood-board { height: 100%; width: auto; max-width: 88vw; max-height: 100%; aspect-ratio: 4 / 6; }
+.game-screen > .game-actions { flex: 0 0 54px; height: 54px; margin-top: 4px; margin-bottom: 0; }
+.game-screen > .capture-finish-row { flex: 0 0 auto; }
+.capture-notice {
+  width: min(100%, 560px);
+  margin: 3px auto 5px;
+  padding: 8px 11px;
+  border: 1px solid rgba(245, 202, 104, .62);
+  border-radius: 11px;
+  background: linear-gradient(135deg, rgba(103, 54, 23, .96), rgba(39, 28, 24, .98));
+  color: #fff0c5;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.45;
+  text-align: center;
+  box-shadow: 0 4px 14px rgba(0,0,0,.25);
+}
+/* A real crown-shaped piece, colored to match each player's pieces. */
+.king-piece {
+  width: 88%;
+  height: 88%;
+  display: grid;
+  place-items: center;
+  color: #c79a43;
+  background: transparent !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  filter: drop-shadow(0 3px 3px rgba(0,0,0,.55));
+  pointer-events: none;
+}
+.king-piece svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.king-piece.player-1 { color: #c89b42; }
+.king-piece.player-2 { color: #1688e8; }
+.moving-piece.king-piece { width: clamp(36px, 11.5%, 50px); height: auto; aspect-ratio: 48 / 44; }
+.captured-piece.captured-king { background: transparent !important; border: 0 !important; box-shadow: none !important; color: #c89b42; }
+.captured-piece.captured-king.player-2 { color: #1688e8; }
+.captured-piece.captured-king svg { width: 88%; height: 88%; filter: drop-shadow(0 3px 3px rgba(0,0,0,.55)); }
+.captured-piece { animation-duration: 1.9s; }
+.captured-piece b { z-index: 2; }
+.move-trail polyline { stroke-width: 1.2; opacity: .95; }
+.move-trail circle { r: 1.8; }
+.moving-piece { transition: left 760ms cubic-bezier(.2,.75,.25,1), top 760ms cubic-bezier(.2,.75,.25,1); }
+@media (max-height: 760px) {
+  .game-screen > .players-row { min-height: 46px; }
+  .game-screen > .game-actions { flex-basis: 48px; height: 48px; }
+  .game-screen > .fun-mode-panel { padding: 6px 8px; }
+  .capture-notice { font-size: 11px; padding: 6px 8px; }
+}
+.game-screen.online-expanded { height: 100dvh; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+.game-screen.online-expanded > .online-game-layout { flex: 1 1 auto; min-height: 0; overflow: hidden; }
+.online-game-layout > .online-board-column { min-height: 0; overflow: hidden; display: flex; align-items: center; justify-content: center; }
+.online-board-column .wood-board { height: 100%; width: auto; max-width: 100%; max-height: 100%; aspect-ratio: 4 / 6; }
+.online-side-panel { min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+@media (max-width: 700px) {
+  .game-screen.online-expanded .online-game-layout { display: grid; grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); height: 100%; }
+  .game-screen.online-expanded .online-board-column { min-height: 0; }
+  .game-screen.online-expanded .online-side-panel { min-height: 0; overflow-y: auto; }
+  .game-screen.online-expanded .online-board-column .wood-board { height: 100%; width: auto; max-width: 88vw; max-height: 100%; }
+}
