@@ -775,10 +775,20 @@ html, body, #root {
 @media(max-width:420px) { .variant-picker { gap:7px; } .variant-card { padding:10px 8px; } .variant-card strong { font-size:13px; } .variant-card span { font-size:10px; } .variant-card small { font-size:9px; } }
 
 
-/* Little Chess: keep the play area inside the device viewport. */
-.game-screen {
-  height: 100dvh;
+/* Little Chess: lock the game to the small viewport so mobile browser chrome
+   cannot resize the play area and create page-level vertical scrolling. */
+html:has(.game-screen),
+body:has(.game-screen) {
+  height: 100%;
   min-height: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+.game-screen {
+  height: 100svh;
+  min-height: 0;
+  max-height: 100svh;
+  box-sizing: border-box;
   overflow: hidden;
   display: flex;
   flex-direction: column;
