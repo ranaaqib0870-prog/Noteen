@@ -115,3 +115,25 @@ test("player may stop a multi-capture chain after choosing only one capture", ()
   assert.equal(afterOneChosenCapture.counts[2], 2);
   assert.equal(afterOneChosenCapture.turn, 2);
 });
+
+test("Hard Mode has 15 pieces per player and 31 playable points", () => {
+  const state = createInitialState("hard");
+  assert.equal(state.counts[1], 15);
+  assert.equal(state.counts[2], 15);
+  assert.equal(state.activePoints.length, 31);
+  assert.equal(state.board.filter((piece) => piece === 1).length, 15);
+  assert.equal(state.board.filter((piece) => piece === 2).length, 15);
+  assert.equal(state.activePoints.includes(17), true);
+  assert.equal(state.activePoints.includes(15), false);
+});
+
+test("Fun Mode has 12 pieces per player and 25 playable points", () => {
+  const state = createInitialState("fun");
+  assert.equal(state.counts[1], 12);
+  assert.equal(state.counts[2], 12);
+  assert.equal(state.activePoints.length, 25);
+  assert.equal(state.board.length, 25);
+  assert.equal(state.board.filter((piece) => piece === 1).length, 12);
+  assert.equal(state.board.filter((piece) => piece === 2).length, 12);
+  assert.equal(state.board.filter((piece) => piece === 0).length, 1);
+});
