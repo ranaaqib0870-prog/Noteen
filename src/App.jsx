@@ -984,11 +984,6 @@ function App() {
               </div>
             </div>)}
           </div>
-          <div className="online-room-actions">
-            <button className="online-primary-button" onClick={() => startGame("online")} disabled={onlineBusy}>
-              {onlineBusy ? "Please wait…" : "Play Online — Create Room Automatically"}
-            </button>
-          </div>
           {onlineStatus && <div role="status" className="online-status-message">{onlineStatus}</div>}
         </section>}
         <section className="mode-list game-choice-list">
@@ -1039,7 +1034,7 @@ function App() {
         <section className="mode-list">
           {!guestMode && <button onClick={() => startGame("online")}>
             <span className="mode-icon">↗</span>
-            <span><strong>Play Online</strong><small>Play with a friend using a room code</small></span>
+            <span><strong>Play Online</strong><small>Automatically create a room or join with a room code</small></span>
             <span className="chevron">›</span>
           </button>}
           <button onClick={() => startGame("local")}>
