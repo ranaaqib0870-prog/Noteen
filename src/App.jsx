@@ -934,7 +934,7 @@ function App() {
           </section>
         </div>}
         <header className="topbar">
-          <div className="brand-mark">NT</div>
+          <div className="brand-mark" aria-label={googleUser ? getOnlineDisplayName(googleUser) : "NO TEEN"}>{googleUser ? (getOnlineDisplayName(googleUser).trim().charAt(0).toUpperCase() || "U") : "NT"}</div>
           <div><h1>NO TEEN Games</h1><p>نو ترین گیمز</p></div>
           <div className="app-header-tools">
             <button className="icon-button settings-gear" onClick={() => setSettingsOpen(true)} aria-label="Settings">⚙</button>
@@ -962,30 +962,6 @@ function App() {
           <h2>Select a Game</h2>
           <p className="game-choice-subtitle">دو گیمز میں سے ایک منتخب کریں</p>
         </section>
-        {googleUser && !guestMode && <section className="online-room-panel online-lobby-panel post-login-online-panel">
-          <div className="online-panel-heading">Online Multiplayer</div>
-          <div className="online-account-line">Signed in: {googleUser.email || getOnlineDisplayName(googleUser)}</div>
-          <div className="online-users-panel">
-            <strong>Online Players</strong>
-            {onlineUsers.filter((player) => player.user_id !== googleUser.id).length === 0
-              ? <p>No other players are online right now. Keep this page open while friends sign in.</p>
-              : onlineUsers.filter((player) => player.user_id !== googleUser.id).map((player) => <div className="online-user-row" key={player.user_id}>
-                <span>● {player.username}</span>
-                <button className="online-secondary-button" onClick={() => sendLittleChessInvite(player)} disabled={onlineBusy}>Send Invitation</button>
-              </div>)}
-          </div>
-          <div className="online-invites-panel">
-            <strong>Received Invitations</strong>
-            {onlineInvites.length === 0 ? <p>No pending invitations right now.</p> : onlineInvites.map((invite) => <div className="online-invite-row" key={invite.id}>
-              <span>{invite.sender_name || "A player"} invited you</span>
-              <div>
-                <button className="online-primary-button" onClick={() => respondToLittleChessInvite(invite, true)} disabled={onlineBusy}>Accept</button>
-                <button className="online-secondary-button" onClick={() => respondToLittleChessInvite(invite, false)} disabled={onlineBusy}>Decline</button>
-              </div>
-            </div>)}
-          </div>
-          {onlineStatus && <div role="status" className="online-status-message">{onlineStatus}</div>}
-        </section>}
         <section className="mode-list game-choice-list">
           <button className="game-choice-card" onClick={() => setScreen("no-teen-modes")}>
             <span className="game-board-icon" aria-hidden="true"><i /><i /><i /><i /><i /><i /><i /><i /><i /></span>
