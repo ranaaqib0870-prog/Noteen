@@ -71,9 +71,11 @@ function App() {
   const requestedMode = initialParams.get("mode");
   const isLittleChessMode = requestedGame === "little-chess" && ["local", "ai", "online"].includes(requestedMode);
   const isNoTeenMode = requestedGame === "no-teen" && ["local", "cpu", "online"].includes(requestedMode);
+  const updateReturn = (() => { try { const value = JSON.parse(window.sessionStorage.getItem("no-teen-update-return") || "null"); return value && typeof value === "object" ? value : null; } catch { return null; } })();
   const onlineReturn = initialParams.get("online") === "1" || (requestedGame === "little-chess" && requestedMode === "online") || pendingGameReturn === "little-chess-online";
   const noTeenOnlineReturn = (requestedGame === "no-teen" && requestedMode === "online") || pendingGameReturn === "no-teen-online";
-  const initialScreen = noTeenOnlineReturn ? "no-teen-game"
+  const validScreens = ["welcome", "auth", "games", "modes", "no-teen-modes", "game", "no-teen-game", "rules"];
+  const initialScreen = validScreens.includes(updateReturn?.screen) ? updateReturn.screen : noTeenOnlineReturn ? "no-teen-game"
     : onlineReturn ? "game"
     : pendingNoTeenSignupReturn === "1" ? "games"
     : isNoTeenMode ? "no-teen-game"
@@ -81,13 +83,13 @@ function App() {
     : requestedGame === "no-teen" ? "no-teen-modes"
     : requestedGame === "little-chess" ? "modes" : "welcome";
   const [screen, setScreen] = useState(initialScreen);
-  const [mode, setMode] = useState(onlineReturn ? "online" : isLittleChessMode ? requestedMode : "local");
+  const [mode, setMode] = useState(["local", "ai", "online"].includes(updateReturn?.mode) ? updateReturn.mode : onlineReturn ? "online" : isLittleChessMode ? requestedMode : "local");
   const [googleUser, setGoogleUser] = useState(null);
   const [guestMode, setGuestMode] = useState(() => { try { return window.sessionStorage.getItem("no-teen-guest-mode") === "1"; } catch { return false; } });
   const [onlineListOpen, setOnlineListOpen] = useState(true);
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState("");
-  const [noTeenMode, setNoTeenMode] = useState(noTeenOnlineReturn ? "online" : isNoTeenMode ? requestedMode : "cpu");
+  const [noTeenMode, setNoTeenMode] = useState(["cpu", "local", "online"].includes(updateReturn?.noTeenMode) ? updateReturn.noTeenMode : noTeenOnlineReturn ? "online" : isNoTeenMode ? requestedMode : "cpu");
   const savedAudioSettings = (() => { try { return JSON.parse(localStorage.getItem("game-audio-settings") || "null"); } catch { return null; } })();
   const [sharedAuthReady, setSharedAuthReady] = useState(false);
   const [appUpdating, setAppUpdating] = useState(false);
@@ -97,6 +99,7 @@ function App() {
     if (appUpdating) return;
     setAppUpdating(true);
     try {
+      try { window.sessionStorage.setItem("no-teen-update-return", JSON.stringify({ screen, mode, noTeenMode })); } catch {}
       const checkUrl = new URL(window.location.href);
       checkUrl.searchParams.set("__update_check", String(Date.now()));
       const response = await fetch(checkUrl.pathname + checkUrl.search, { cache: "no-store", headers: { "Cache-Control": "no-cache" } });
@@ -109,6 +112,11 @@ function App() {
       window.alert("Update check failed. Please check your internet connection and try again.");
     }
   };
+  useEffect(() => {
+    if (!updateReturn) return;
+    try { window.sessionStorage.removeItem("no-teen-update-return"); } catch {}
+  }, []);
+
   useEffect(() => {
     if (!pendingGameReturn) return;
     try { window.sessionStorage.removeItem("no-teen-game-auth-return"); } catch {}
