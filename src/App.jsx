@@ -464,10 +464,23 @@ function App() {
     }
     setOnlineRoom(room);
     const hardInitial = createInitialState("hard");
+    let normalizedBoard = incomingBoard ? [...incomingBoard] : [...hardInitial.board];
+    // Older rooms were created with all 35 grid points. Move pieces off the four
+    // newly inactive corners into the four extra middle-row points, once only.
+    if (incomingBoard && incomingBoard.length === 35 && boardState.variant !== "hard") {
+      const cornerRemap = [[0, 15], [4, 16], [30, 18], [34, 19]];
+      for (const [from, preferredTo] of cornerRemap) {
+        const piece = normalizedBoard[from];
+        if (!piece) continue;
+        normalizedBoard[from] = 0;
+        const target = normalizedBoard[preferredTo] === 0 ? preferredTo : [15, 16, 18, 19, 17].find((point) => normalizedBoard[point] === 0);
+        if (target != null) normalizedBoard[target] = piece;
+      }
+    }
     setGameVariant("hard");
     setState({
       ...hardInitial,
-      board: incomingBoard || hardInitial.board,
+      board: normalizedBoard,
       turn: room.current_turn === room.host_id ? 1 : 2,
       counts: { 1: Number(boardState.counts?.[1] ?? 15), 2: Number(boardState.counts?.[2] ?? 15) }
     });
