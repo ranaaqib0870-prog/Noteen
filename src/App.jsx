@@ -520,8 +520,14 @@ function App() {
         });
         const { data, error } = await client.from("game_invites").select("id,sender_id,room_id,room_code,sender_name,created_at").eq("recipient_id", user.id).eq("status", "pending").order("created_at", { ascending: false }).limit(10);
         if (error) throw error;
-        if (active) setOnlineInvites(data || []);
-        inviteChannel = client.channel("little-chess-invites-" + user.id)
+        if (!active) return;
+        setOnlineInvites(data || []);
+        // Each effect instance gets its own topic. A stale async effect must
+        // never attach Postgres callbacks to a channel already subscribed by
+        // a newer lobby instance.
+        const inviteTopic = "little-chess-invites-" + user.id + "-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+        inviteChannel = client.channel(inviteTopic);
+        inviteChannel
           .on("postgres_changes", { event: "INSERT", schema: "public", table: "game_invites", filter: "recipient_id=eq." + user.id }, (payload) => {
             if (active && payload.new?.status === "pending") setOnlineInvites((items) => items.some((item) => item.id === payload.new.id) ? items : [payload.new, ...items]);
           })
