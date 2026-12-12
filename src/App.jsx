@@ -248,7 +248,7 @@ function App() {
     try {
       const client = await getOnlineClientWithoutAuth();
       window.sessionStorage.setItem("no-teen-game-auth-return", "little-chess-online");
-      const redirectTo = "https://little-chess-no-teen.vercel.app/?online=1";
+      const redirectTo = `${window.location.origin}/?online=1`;
       const { error } = await client.auth.signInWithOAuth({ provider: "google", options: { redirectTo } });
       if (error) {
         window.sessionStorage.removeItem("no-teen-game-auth-return");
@@ -294,7 +294,7 @@ function App() {
     try {
       const client = await getOnlineClientWithoutAuth();
       const pending = window.sessionStorage.getItem("no-teen-pending-online");
-      const redirectTo = "https://little-chess-no-teen.vercel.app/";
+      const redirectTo = `${window.location.origin}/`;
       const { error } = await client.auth.signInWithOAuth({ provider, options: { redirectTo } });
       if (error) throw error;
       if (pending) window.sessionStorage.setItem("no-teen-pending-online", pending);
@@ -313,7 +313,7 @@ function App() {
       const { data, error } = await client.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: "https://little-chess-no-teen.vercel.app/?game=no-teen&mode=online",
+          redirectTo: `${window.location.origin}/?game=no-teen&mode=online`,
           skipBrowserRedirect: true
         }
       });
