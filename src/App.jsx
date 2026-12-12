@@ -217,6 +217,7 @@ function App() {
       setOnlineRoom(null);
       onlineRoomIdRef.current = null;
       onlineGameStateRef.current = null;
+      onlineGameStateRef.current = null;
       setExitConfirmOpen(false);
       setScreen("modes");
     } catch (error) {
@@ -475,7 +476,6 @@ function App() {
   }, [sharedAuthReady, googleUser, screen, mode, noTeenMode]);
 
   const startGame = (nextMode) => {
-    if (nextMode === "online" && gameVariant === "fun") { window.alert("Fun Mode is available for Computer and Two Players. Online rooms currently use Hard Mode."); return; }
     if (nextMode === "online" && guestMode) return;
     if (nextMode === "online" && !googleUser) {
       try { window.sessionStorage.setItem("no-teen-pending-online", "little-chess"); } catch {}
