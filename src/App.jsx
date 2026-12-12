@@ -159,6 +159,7 @@ function App() {
   const aiTimer = useRef(null);
   const [onlineRoom, setOnlineRoom] = useState(null);
   const onlineRoomIdRef = useRef(null);
+  const onlineGameStateRef = useRef(null);
   const [onlineStatus, setOnlineStatus] = useState("");
   const [roomCodeInput, setRoomCodeInput] = useState("");
   const [onlineBusy, setOnlineBusy] = useState(false);
@@ -215,6 +216,7 @@ function App() {
       }
       setOnlineRoom(null);
       onlineRoomIdRef.current = null;
+      onlineGameStateRef.current = null;
       setExitConfirmOpen(false);
       setScreen("modes");
     } catch (error) {
@@ -634,11 +636,12 @@ function App() {
     const variant = boardState.variant === "fun" ? "fun" : "hard";
     const variantInitial = createInitialState(variant);
     const incomingBoard = Array.isArray(boardState.board) ? boardState.board : null;
-    const previousCount = state.board.filter(Boolean).length;
+    const previousOnlineState = onlineGameStateRef.current;
+    const previousCount = previousOnlineState?.board?.filter(Boolean).length ?? 0;
     const incomingCount = incomingBoard ? incomingBoard.filter(Boolean).length : previousCount;
-    if (onlineRoomIdRef.current === room.id && incomingBoard && incomingCount < previousCount) {
+    if (onlineRoomIdRef.current === room.id && previousOnlineState && incomingBoard && incomingCount < previousCount) {
       const action = boardState.lastAction;
-      if (action?.type === "move" && action.captures?.length) showCapturedPieces(action, state);
+      if (action?.type === "move" && action.captures?.length) showCapturedPieces(action, previousOnlineState);
     }
     onlineRoomIdRef.current = room.id;
     setOnlineRoom(room);
@@ -657,7 +660,7 @@ function App() {
     }
     setPowerMoveArmed(false);
     setKingKillArmed(false);
-    setState({
+    const nextOnlineState = {
       ...variantInitial, board: normalizedBoard,
       turn: room.current_turn === room.host_id ? 1 : 2,
       counts: { 1: Number(boardState.counts?.[1] ?? variantInitial.counts[1]), 2: Number(boardState.counts?.[2] ?? variantInitial.counts[2]) },
@@ -665,7 +668,9 @@ function App() {
       kingKillPower: boardState.kingKillPower ?? variantInitial.kingKillPower,
       captureTotals: boardState.captureTotals ?? variantInitial.captureTotals,
       killStreak: boardState.killStreak ?? variantInitial.killStreak
-    });
+    };
+    onlineGameStateRef.current = nextOnlineState;
+    setState(nextOnlineState);
     setPowerMoves(boardState.powerMoves ?? { 1: true, 2: true });
     setFunChallenge(boardState.funChallenge ?? (variant === "fun" ? { player: 1, remaining: 3, text: "Surprise: capture one piece in your next 3 turns!" } : null));
     setFunBonuses(boardState.funBonuses ?? { 1: 0, 2: 0 });
