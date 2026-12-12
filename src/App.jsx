@@ -1149,7 +1149,7 @@ function App() {
         </header>
 
         <section className="mode-hero">
-          <div className="hero-board" aria-hidden="true">
+          <div className="hero-board little-chess-hero" aria-hidden="true">
             {Array.from({ length: 30 }).map((_, i) => (
               <span key={i} className={i < 15 ? "gold-piece" : "navy-piece"} />
             ))}
@@ -1578,10 +1578,10 @@ function Board({ state, selected, destinations, capturingPiece, captureFlash, la
               const from = row * COLS + col;
               const start = xy(from);
               return [
-                col < layoutCols - 1 && activePointSet.has(from + 1) ? <line key={`h-${from}`} x1={start.x} y1={start.y} x2={xy(from + 1).x} y2={xy(from + 1).y} /> : null,
-                row < layoutRows - 1 && activePointSet.has(from + layoutCols) ? <line key={`v-${from}`} x1={start.x} y1={start.y} x2={xy(from + layoutCols).x} y2={xy(from + layoutCols).y} /> : null,
-                row < layoutRows - 1 && col < layoutCols - 1 && activePointSet.has(from + layoutCols + 1) ? <line key={`d1-${from}`} x1={start.x} y1={start.y} x2={xy(from + layoutCols + 1).x} y2={xy(from + layoutCols + 1).y} /> : null,
-                row < layoutRows - 1 && col > 0 && activePointSet.has(from + layoutCols - 1) ? <line key={`d2-${from}`} x1={start.x} y1={start.y} x2={xy(from + layoutCols - 1).x} y2={xy(from + layoutCols - 1).y} /> : null
+                activePointSet.has(from) && col < layoutCols - 1 && activePointSet.has(from + 1) ? <line key={`h-${from}`} x1={start.x} y1={start.y} x2={xy(from + 1).x} y2={xy(from + 1).y} /> : null,
+                activePointSet.has(from) && row < layoutRows - 1 && activePointSet.has(from + layoutCols) ? <line key={`v-${from}`} x1={start.x} y1={start.y} x2={xy(from + layoutCols).x} y2={xy(from + layoutCols).y} /> : null,
+                activePointSet.has(from) && row < layoutRows - 1 && col < layoutCols - 1 && activePointSet.has(from + layoutCols + 1) ? <line key={`d1-${from}`} x1={start.x} y1={start.y} x2={xy(from + layoutCols + 1).x} y2={xy(from + layoutCols + 1).y} /> : null,
+                activePointSet.has(from) && row < layoutRows - 1 && col > 0 && activePointSet.has(from + layoutCols - 1) ? <line key={`d2-${from}`} x1={start.x} y1={start.y} x2={xy(from + layoutCols - 1).x} y2={xy(from + layoutCols - 1).y} /> : null
               ];
             })
           )}
