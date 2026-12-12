@@ -147,6 +147,7 @@ function App() {
   const [captureCelebration, setCaptureCelebration] = useState(null);
   const [captureLock, setCaptureLock] = useState(false);
   const captureCelebrationTimer = useRef(null);
+  const captureTextTimerRef = useRef(null);
   const captureAudioStopTimer = useRef(null);
   const captureAudioRef = useRef(null);
   const kingDeathTimer = useRef(null);
@@ -294,39 +295,50 @@ function App() {
 
   const playCaptureCelebration = (count, isKing = false) => {
     clearTimeout(captureCelebrationTimer.current);
+    clearTimeout(captureTextTimerRef.current);
     clearTimeout(captureAudioStopTimer.current);
     if (captureAudioRef.current) {
       captureAudioRef.current.pause();
       captureAudioRef.current = null;
     }
     const label = isKing ? "KING KILL!" : count >= 3 ? "TRIPLE KILL!" : count === 2 ? "DOUBLE KILL!" : "KILL!";
-    const phrase = label;
     setCaptureCelebration({ label, id: Date.now() });
     setCaptureLock(true);
 
     let audioDone = !sound;
     let voiceDone = !sound || typeof window === "undefined" || !("speechSynthesis" in window);
+    let textDone = false;
     let released = false;
     const releaseIfReady = () => {
-      if (released || !audioDone || !voiceDone) return;
+      if (released || !audioDone || !voiceDone || !textDone) return;
       released = true;
       clearTimeout(captureCelebrationTimer.current);
+      clearTimeout(captureTextTimerRef.current);
       clearTimeout(captureAudioStopTimer.current);
       setCaptureCelebration(null);
       setCaptureLock(false);
       if (captureAudioRef.current) captureAudioRef.current = null;
     };
 
+    // The text remains visible while the real applause recording plays.
+    captureTextTimerRef.current = setTimeout(() => {
+      textDone = true;
+      setCaptureCelebration(null);
+      releaseIfReady();
+    }, sound ? 3800 : 2600);
+
     // Failsafe prevents a blocked mobile audio/voice event from freezing the turn.
     captureCelebrationTimer.current = setTimeout(() => {
       audioDone = true;
       voiceDone = true;
+      textDone = true;
       if (captureAudioRef.current) {
         captureAudioRef.current.pause();
         captureAudioRef.current = null;
       }
+      setCaptureCelebration(null);
       releaseIfReady();
-    }, sound ? 5200 : 2600);
+    }, sound ? 5200 : 3000);
 
     if (sound) {
       try {
@@ -338,7 +350,7 @@ function App() {
         audio.onerror = () => { audioDone = true; releaseIfReady(); };
         captureAudioStopTimer.current = setTimeout(() => {
           audio.pause();
-          audio.currentTime = 0;
+          try { audio.currentTime = 0; } catch {}
           audioDone = true;
           releaseIfReady();
         }, 3800);
@@ -354,7 +366,7 @@ function App() {
 
       try {
         window.speechSynthesis.cancel();
-        const voice = new SpeechSynthesisUtterance(phrase);
+        const voice = new SpeechSynthesisUtterance(label);
         voice.lang = "en-US";
         voice.rate = 0.88;
         voice.pitch = 0.78;
@@ -365,12 +377,6 @@ function App() {
       } catch {
         voiceDone = true;
       }
-    } else {
-      captureCelebrationTimer.current = setTimeout(() => {
-        audioDone = true;
-        voiceDone = true;
-        releaseIfReady();
-      }, 2600);
     }
     releaseIfReady();
   };
@@ -434,6 +440,7 @@ function App() {
     setCaptureLock(false);
     if (captureAudioRef.current) { captureAudioRef.current.pause(); captureAudioRef.current = null; }
     clearTimeout(captureCelebrationTimer.current);
+    clearTimeout(captureTextTimerRef.current);
     clearTimeout(captureAudioStopTimer.current);
     setLastMove(null);
     clearTimeout(captureTimer.current);
@@ -823,6 +830,7 @@ function App() {
     clearTimeout(aiTimer.current);
     clearTimeout(captureTimer.current);
     clearTimeout(captureCelebrationTimer.current);
+    clearTimeout(captureTextTimerRef.current);
     clearTimeout(captureAudioStopTimer.current);
     if (captureAudioRef.current) captureAudioRef.current.pause();
     if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
@@ -1095,7 +1103,7 @@ function App() {
       }
       setState(next);
       setThinking(false);
-      appSound(sound, isCaptureMove(move) ? "capture" : "move");
+      if (!isCaptureMove(move)) appSound(sound, "move");
       if (getWinner(next)) appSound(sound, "win");
     }, difficulty === "easy" ? 1700 + Math.random() * 700 : difficulty === "medium" ? 2200 + Math.random() * 900 : 2700 + Math.random() * 1100);
   }, [state, isAiTurn, screen, difficulty, winner, sound, powerMoves, funChallenge, funCombos, captureLock]);
@@ -1137,7 +1145,7 @@ function App() {
     setSelected(null);
     setDestinations([]);
     setCapturingPiece(null);
-    appSound(sound, isCaptureMove(move) ? "capture" : "move");
+    if (!isCaptureMove(move)) appSound(sound, "move");
     if (getWinner(next)) appSound(sound, "win");
   };
 
@@ -1163,7 +1171,7 @@ function App() {
       setCapturingPiece(to);
       // Do not reveal the number or locations of further possible captures.
       setDestinations([]);
-      appSound(sound, "capture");
+      // Captures use the real applause recording instead of a synthetic capture beep.
       return true;
     }
     finishHumanTurn(move, sourceState);
