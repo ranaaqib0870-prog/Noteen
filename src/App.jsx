@@ -637,9 +637,10 @@ function App() {
     const variantInitial = createInitialState(variant);
     const incomingBoard = Array.isArray(boardState.board) ? boardState.board : null;
     const previousOnlineState = onlineGameStateRef.current;
+    const sameRoom = onlineRoomIdRef.current === room.id;
     const previousCount = previousOnlineState?.board?.filter(Boolean).length ?? 0;
     const incomingCount = incomingBoard ? incomingBoard.filter(Boolean).length : previousCount;
-    if (onlineRoomIdRef.current === room.id && previousOnlineState && incomingBoard && incomingCount < previousCount) {
+    if (sameRoom && previousOnlineState && incomingBoard && incomingCount < previousCount) {
       const action = boardState.lastAction;
       if (action?.type === "move" && action.captures?.length) showCapturedPieces(action, previousOnlineState);
     }
@@ -687,7 +688,12 @@ function App() {
     setHistory([]);
     setSelected(null);
     setDestinations([]);
-    setLastMove(null);
+    if (boardState.lastAction?.type === "move") {
+      setLastMove({ ...boardState.lastAction, animationId: Date.now() });
+      if (sameRoom && !(boardState.lastAction.captures || []).length) appSound(sound, "move");
+    } else {
+      setLastMove(null);
+    }
     if (room.status === "waiting") setOnlineStatus("Room created. Share this code with your friend and wait for them to join.");
     else if (room.status === "finished") setOnlineStatus(room.winner_id === onlineUserRef.current?.id ? "You won the game!" : "The game has finished.");
     else setOnlineStatus(room.current_turn === onlineUserRef.current?.id ? "Your turn." : "Opponent's turn.");
@@ -1652,6 +1658,7 @@ function App() {
       </div>}
       {state.variant !== "fun" ? (
         <section className="king-control-bar" aria-label="King power controls">
+          <button className="icon-button" onClick={() => { setExitConfirmError(""); setExitConfirmOpen(true); }} aria-label="Exit game">{icons.back}</button>
           <div className="king-control-status">
             <strong>👑 KING POWER</strong>
             <span>🔥 {state.killStreak?.[state.turn] || 0} consecutive kills · 👑 {state.kingKillPower?.[state.turn] || 0} power available</span>
@@ -1785,7 +1792,7 @@ function App() {
             <div className="winner-crown">♛</div>
             <p>{visibleWinner === 1 ? "Golden Player Wins!" : mode === "ai" ? "Computer Wins!" : "Navy Player Wins!"}</p>
             <h2>{visibleWinner === 1 ? "Player 1" : mode === "ai" ? "Computer" : "Player 2"} won</h2>
-            <button onClick={() => restart()}>Play Again</button>
+            <button onClick={() => mode === "online" ? startGame("online") : restart()}>{mode === "online" ? "New Online Game" : "Play Again"}</button>
             <button className="secondary" onClick={() => setScreen("modes")}>Game Modes</button>
           </div>
         </div>
