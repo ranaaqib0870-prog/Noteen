@@ -99,7 +99,7 @@ button { font: inherit; }
 }
 .hero-board span { width: 17px; height: 17px; border-radius: 50%; box-shadow: 0 3px 5px rgba(0,0,0,.35); }
 .hero-board .gold-piece { background: radial-gradient(circle at 35% 28%, #fff, #eadfc9 55%, #aa9676); }
-.hero-board .navy-piece { background: radial-gradient(circle at 35% 28%, #b8e2ff, #1688e8 58%, #052e66); border:1px solid #b7ddff; }
+.little-chess-hero .navy-piece { background: radial-gradient(circle at 35% 28%, #b8e2ff, #1688e8 58%, #052e66); border:1px solid #b7ddff; }
 
 .mode-list { display: grid; gap: 11px; margin-top: 8px; }
 .mode-list button {
