@@ -2,8 +2,8 @@ export const COLS = 5;
 export const ROWS = 7;
 export const POINT_COUNT = COLS * ROWS;
 
-// Hard mode uses the familiar 5×7 board with four middle-row gaps: 31 playable points.
-const HARD_INACTIVE = new Set([15, 16, 18, 19]);
+// Hard mode uses a 5×7 board with its four corner points removed: 31 playable points.
+const HARD_INACTIVE = new Set([0, 4, 30, 34]);
 
 function layoutFor(variant = "hard") {
   return variant === "fun"
