@@ -1412,25 +1412,21 @@ function App() {
           <label className="setting-track"><span><strong>Music Style</strong><small>Choose your background melody</small></span><select value={musicStyle} onChange={(e) => setMusicStyle(e.target.value)}><option value="piano">Soft Piano</option><option value="ambient">Calm Ambient</option><option value="classic">Classic Melody</option></select></label>
         </section>
       </div>}
-      <header className="topbar game-topbar">
-        <button className="icon-button" onClick={() => { setExitConfirmError(""); setExitConfirmOpen(true); }} aria-label="Back">{icons.back}</button>
-        <div className="game-title"><h1>Little Chess</h1><p>{gameVariant === "fun" ? "Fun Mode · 12/12 · 25 Points" : "Hard Mode · 15/15 · 31 Points"}</p></div>
-        <div className="app-header-tools">
-          <button className="icon-button settings-gear" onClick={() => setSettingsOpen(true)} aria-label="Settings">⚙</button>
-          {googleUser && <button className="logout-button" onClick={signOutSharedAccount}>Logout</button>}
-          <button className="icon-button" onClick={() => setSound((v) => !v)} aria-label="Toggle sound">
-            {sound ? icons.sound : icons.mute}
-          </button>
-          <button className="update-button" onClick={handleAppUpdate} disabled={appUpdating} aria-label="Check for app updates">{appUpdating ? "Updating…" : "↻ Update"}</button>
-        </div>
-        </header>
-
-
-      {state.variant !== "fun" && <section className="fun-mode-panel" style={{marginBottom:12}}>
-        <div><strong>👑 King Power</strong><span>Captures: {state.captureTotals?.[state.turn] % 3 || 0}/3 · Available: {state.kingKillPower?.[state.turn] || 0}</span></div>
-        <button className={kingKillArmed ? "power-move-button armed" : "power-move-button"} onClick={() => setKingKillArmed((v) => !v)} disabled={mode === "online" || !state.kingKillPower?.[state.turn] || winner || thinking || (mode === "ai" && state.turn === 2)}>{kingKillArmed ? "Tap opponent King 👑" : "👑 KING KILL"}</button>
-        {mode === "online" && <small style={{opacity:.75}}>King capture is active online; special power is currently local-play only.</small>}
-      </section>}
+      {state.variant !== "fun" ? (
+        <section className="king-control-bar" aria-label="King power controls">
+          <div className="king-control-status">
+            <strong>👑 KING POWER</strong>
+            <span>{state.captureTotals?.[state.turn] % 3 || 0}/3 captures · {state.kingKillPower?.[state.turn] || 0} available</span>
+          </div>
+          <button className={kingKillArmed ? "power-move-button armed king-control-button" : "power-move-button king-control-button"} onClick={() => setKingKillArmed((v) => !v)} disabled={mode === "online" || !state.kingKillPower?.[state.turn] || winner || thinking || (mode === "ai" && state.turn === 2)}>{kingKillArmed ? "TAP OPPONENT KING 👑" : "👑 KING KILL"}</button>
+        </section>
+      ) : (
+        <section className="fun-control-bar">
+          <button className="icon-button" onClick={() => { setExitConfirmError(""); setExitConfirmOpen(true); }} aria-label="Exit game">{icons.back}</button>
+          <strong>Little Chess · Fun Mode</strong>
+          <button className={powerMoveArmed ? "power-move-button armed" : "power-move-button"} onClick={() => setPowerMoveArmed((armed) => !armed)} disabled={!powerMoves[state.turn] || winner || thinking || (mode === "ai" && state.turn === 2)}>{powerMoveArmed ? "Choose point" : "⚡ Power Move"}</button>
+        </section>
+      )}
       {state.variant === "fun" && mode !== "online" && <section className="fun-mode-panel">
         <div><strong>✨ Surprise Challenge</strong><span>{funChallenge ? (funChallenge.player === state.turn ? funChallenge.text + " (" + funChallenge.remaining + " turns left)" : "Opponent challenge: " + funChallenge.remaining + " turns left") : "Challenge complete!"}</span></div>
         <div className="fun-score-row"><span>Player 1 bonus: {funBonuses[1]} · Combo: {funCombos[1]}</span><span>Player 2 bonus: {funBonuses[2]} · Combo: {funCombos[2]}</span></div>
