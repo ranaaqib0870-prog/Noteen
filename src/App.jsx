@@ -632,17 +632,26 @@ function App() {
     const incomingBoard = Array.isArray(boardState.board) ? boardState.board : null;
     const previousCount = state.board.filter(Boolean).length;
     const incomingCount = incomingBoard ? incomingBoard.filter(Boolean).length : previousCount;
-    if (incomingBoard && incomingCount < previousCount) {
+    if (onlineRoom?.id === room.id && incomingBoard && incomingCount < previousCount) {
       const action = boardState.lastAction;
       if (action?.type === "move" && action.captures?.length) showCapturedPieces(action, state);
-      else if (!action) {
-        const captured = state.board.map((piece, point) => piece && !incomingBoard[point] ? point : -1).filter((point) => point >= 0);
-        if (captured.length) showCapturedPieces({ captures: captured, from: state.kingPoints?.[state.turn] ?? 0, to: state.kingPoints?.[state.turn] ?? 0 }, state);
-      }
     }
     setOnlineRoom(room);
     setGameVariant(variant);
-    const normalizedBoard = incomingBoard ? [...incomingBoard] : [...variantInitial.board];
+    let normalizedBoard = incomingBoard ? [...incomingBoard] : [...variantInitial.board];
+    // Preserve compatibility with legacy Hard Mode rooms created before the 31-point layout.
+    if (incomingBoard && incomingBoard.length === 35 && boardState.variant !== "hard") {
+      const cornerRemap = [[0, 15], [4, 16], [30, 18], [34, 19]];
+      for (const [from, preferredTo] of cornerRemap) {
+        const piece = normalizedBoard[from];
+        if (!piece) continue;
+        normalizedBoard[from] = 0;
+        const target = normalizedBoard[preferredTo] === 0 ? preferredTo : [15, 16, 18, 19, 17].find((point) => normalizedBoard[point] === 0);
+        if (target != null) normalizedBoard[target] = piece;
+      }
+    }
+    setPowerMoveArmed(false);
+    setKingKillArmed(false);
     setState({
       ...variantInitial, board: normalizedBoard,
       turn: room.current_turn === room.host_id ? 1 : 2,
