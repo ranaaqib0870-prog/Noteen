@@ -1686,6 +1686,7 @@ function App() {
           captureFlash={captureFlash}
           lastMove={lastMove}
           kingDeathEffect={kingDeathEffect}
+          captureCelebration={captureCelebration}
           onPoint={handlePoint}
           onSwipe={handleSwipe}
         />
