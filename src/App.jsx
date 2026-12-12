@@ -155,12 +155,56 @@ function App() {
   const [unreadInviteCount, setUnreadInviteCount] = useState(0);
   const [invitationBellOpen, setInvitationBellOpen] = useState(false);
   const [seeOnlineOpen, setSeeOnlineOpen] = useState(false);
+  const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
+  const [exitConfirmBusy, setExitConfirmBusy] = useState(false);
+  const [exitConfirmError, setExitConfirmError] = useState("");
   const supabaseRef = useRef(null);
   const onlineUserRef = useRef(null);
   const roomChannelRef = useRef(null);
   const presenceChannelRef = useRef(null);
   const inviteChannelRef = useRef(null);
   const autoRoomAttemptRef = useRef("");
+
+  // Keep Android/browser Back inside an active NO TEEN game until the player confirms.
+  useEffect(() => {
+    if (screen !== "no-teen-game") return;
+    const addGuard = () => window.history.pushState({ noTeenGameGuard: true }, "", window.location.href);
+    addGuard();
+    const onPopState = () => {
+      addGuard();
+      setExitConfirmError("");
+      setExitConfirmOpen(true);
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, [screen]);
+
+  const confirmNoTeenExit = async () => {
+    if (exitConfirmBusy) return;
+    setExitConfirmBusy(true);
+    setExitConfirmError("");
+    try {
+      const frame = document.querySelector('iframe[title="NO TEEN classic game"]');
+      if (frame?.contentWindow) {
+        await new Promise((resolve, reject) => {
+          const timeout = window.setTimeout(() => { window.removeEventListener("message", onMessage); reject(new Error("Could not close the online game. Please try again.")); }, 7000);
+          const onMessage = (event) => {
+            if (event.origin !== window.location.origin || event.source !== frame.contentWindow || event.data?.type !== "NO_TEEN_EXIT_COMPLETE") return;
+            window.clearTimeout(timeout);
+            window.removeEventListener("message", onMessage);
+            if (event.data.ok) resolve(); else reject(new Error(event.data.error || "Could not close the online game."));
+          };
+          window.addEventListener("message", onMessage);
+          frame.contentWindow.postMessage({ type: "NO_TEEN_EXIT_REQUEST" }, window.location.origin);
+        });
+      }
+      setExitConfirmOpen(false);
+      setScreen("no-teen-modes");
+    } catch (error) {
+      setExitConfirmError(error.message || "Could not close the game. Please try again.");
+    } finally { setExitConfirmBusy(false); }
+  };
+
 
   const showCapturedPieces = (move, currentState) => {
     const points = move.captures || (move.captured != null ? [move.captured] : []);
@@ -1122,6 +1166,17 @@ function App() {
   if (screen === "no-teen-game") {
     return (
       <main className={`app-shell game-screen ${mode === "online" && googleUser ? "online-expanded" : ""}`}>
+        {exitConfirmOpen && <div className="settings-backdrop" style={{zIndex:10000}} onClick={() => { if (!exitConfirmBusy) setExitConfirmOpen(false); }}>
+          <section className="settings-panel" role="dialog" aria-modal="true" aria-labelledby="noTeenExitTitle" onClick={(e) => e.stopPropagation()}>
+            <div className="settings-heading"><h2 id="noTeenExitTitle">Exit Game?</h2></div>
+            <p style={{lineHeight:1.6,margin:"12px 0 18px"}}>Are you sure you want to exit and close the game?</p>
+            {exitConfirmError && <p role="alert" style={{color:"#ffb4a9",fontSize:13}}>{exitConfirmError}</p>}
+            <div style={{display:"flex",gap:10}}>
+              <button className="online-secondary-button" style={{flex:1}} onClick={() => { setExitConfirmOpen(false); setExitConfirmError(""); }} disabled={exitConfirmBusy}>No</button>
+              <button className="online-primary-button" style={{flex:1}} onClick={confirmNoTeenExit} disabled={exitConfirmBusy}>{exitConfirmBusy ? "Closing…" : "Yes"}</button>
+            </div>
+          </section>
+        </div>}
         {settingsOpen && <div className="settings-backdrop" onClick={() => setSettingsOpen(false)}>
           <section className="settings-panel" role="dialog" aria-modal="true" aria-label="Sound settings" onClick={(e) => e.stopPropagation()}>
             <div className="settings-heading"><h2>⚙ Settings</h2><button className="settings-close" onClick={() => setSettingsOpen(false)}>×</button></div>
@@ -1132,10 +1187,10 @@ function App() {
           </section>
         </div>}
         <header className="topbar game-topbar">
-          <button className="icon-button" onClick={() => setScreen("no-teen-modes")} aria-label="Back">{icons.back}</button>
+          <button className="icon-button" onClick={() => { setExitConfirmError(""); setExitConfirmOpen(true); }} aria-label="Back">{icons.back}</button>
           <div className="game-title"><h1>NO TEEN</h1><p>نو ترین</p></div>
           <div style={{display:"flex",alignItems:"center",gap:8}}>
-            <button className="icon-button" onClick={() => setScreen("games")} aria-label="Home">⌂</button>
+            <button className="icon-button" onClick={() => { setExitConfirmError(""); setExitConfirmOpen(true); }} aria-label="Home">⌂</button>
           </div>
           <div className="app-header-tools">
             <button className="icon-button settings-gear" onClick={() => setSettingsOpen(true)} aria-label="Settings">⚙</button>
