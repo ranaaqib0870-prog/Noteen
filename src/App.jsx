@@ -837,6 +837,7 @@ function App() {
       showCapturedPieces(move, state);
       setLastMove({ ...move, player: state.turn, animationId: Date.now() });
       const next = applyCompleteTurn(state, move);
+      setPowerMoveArmed(false);
       if (state.variant === "fun") {
         const captures = (move.captures || (move.captured != null ? [move.captured] : [])).length;
         if (move.powerMove) setPowerMoves((current) => ({ ...current, 2: false }));
@@ -872,6 +873,7 @@ function App() {
     showCapturedPieces(move, originalState);
     setLastMove({ ...move, player: originalState.turn, animationId: Date.now() });
     const next = applyCompleteTurn(originalState, move);
+    setPowerMoveArmed(false);
     if (originalState.variant === "fun") {
       const player = originalState.turn;
       const opponent = player === 1 ? 2 : 1;
