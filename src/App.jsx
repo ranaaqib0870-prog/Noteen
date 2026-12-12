@@ -84,6 +84,7 @@ function App() {
     : requestedGame === "little-chess" ? "modes" : "welcome";
   const [screen, setScreen] = useState(initialScreen);
   const [mode, setMode] = useState(["local", "ai", "online"].includes(updateReturn?.mode) ? updateReturn.mode : onlineReturn ? "online" : isLittleChessMode ? requestedMode : "local");
+  const [gameVariant, setGameVariant] = useState(updateReturn?.gameVariant === "fun" ? "fun" : "hard");
   const [googleUser, setGoogleUser] = useState(null);
   const [guestMode, setGuestMode] = useState(() => { try { return window.sessionStorage.getItem("no-teen-guest-mode") === "1"; } catch { return false; } });
   const [onlineListOpen, setOnlineListOpen] = useState(true);
@@ -99,7 +100,7 @@ function App() {
     if (appUpdating) return;
     setAppUpdating(true);
     try {
-      try { window.sessionStorage.setItem("no-teen-update-return", JSON.stringify({ screen, mode, noTeenMode })); } catch {}
+      try { window.sessionStorage.setItem("no-teen-update-return", JSON.stringify({ screen, mode, noTeenMode, gameVariant })); } catch {}
       const checkUrl = new URL(window.location.href);
       checkUrl.searchParams.set("__update_check", String(Date.now()));
       const response = await fetch(checkUrl.pathname + checkUrl.search, { cache: "no-store", headers: { "Cache-Control": "no-cache" } });
@@ -128,7 +129,12 @@ function App() {
   }, [pendingNoTeenSignupReturn]);
 
   const [difficulty, setDifficulty] = useState("medium");
-  const [state, setState] = useState(() => createInitialState());
+  const [state, setState] = useState(() => createInitialState(gameVariant));
+  const [powerMoves, setPowerMoves] = useState({ 1: true, 2: true });
+  const [powerMoveArmed, setPowerMoveArmed] = useState(false);
+  const [funChallenge, setFunChallenge] = useState(gameVariant === "fun" ? { player: 1, remaining: 3, text: "Surprise: capture one piece in your next 3 turns!" } : null);
+  const [funBonuses, setFunBonuses] = useState({ 1: 0, 2: 0 });
+  const [funCombos, setFunCombos] = useState({ 1: 0, 2: 0 });
   const [history, setHistory] = useState([]);
   const [selected, setSelected] = useState(null);
   const [pendingCapture, setPendingCapture] = useState(null);
@@ -250,8 +256,14 @@ function App() {
   const isAiTurn = mode === "ai" && state.turn === 2;
   const canPlayOnline = mode !== "online" || (onlineRoom?.status === "playing" && onlineRoom.current_turn === onlineUserRef.current?.id && !onlineBusy);
 
-  const restart = (nextMode = mode) => {
-    setState(createInitialState());
+  const restart = (nextMode = mode, nextVariant = gameVariant) => {
+    setState(createInitialState(nextVariant));
+    setGameVariant(nextVariant);
+    setPowerMoves({ 1: true, 2: true });
+    setPowerMoveArmed(false);
+    setFunChallenge(nextVariant === "fun" ? { player: 1, remaining: 3, text: "Surprise: capture one piece in your next 3 turns!" } : null);
+    setFunBonuses({ 1: 0, 2: 0 });
+    setFunCombos({ 1: 0, 2: 0 });
     setHistory([]);
     setSelected(null);
     setPendingCapture(null);
@@ -287,6 +299,7 @@ function App() {
   }, [sharedAuthReady, googleUser, screen, mode, noTeenMode]);
 
   const startGame = (nextMode) => {
+    if (nextMode === "online" && gameVariant === "fun") { window.alert("Fun Mode is available for Computer and Two Players. Online rooms currently use Hard Mode."); return; }
     if (nextMode === "online" && guestMode) return;
     if (nextMode === "online" && !googleUser) {
       try { window.sessionStorage.setItem("no-teen-pending-online", "little-chess"); } catch {}
@@ -450,8 +463,24 @@ function App() {
       if (captured.length) showCapturedPieces({ captures: captured }, state);
     }
     setOnlineRoom(room);
+    const hardInitial = createInitialState("hard");
+    let normalizedBoard = incomingBoard ? [...incomingBoard] : [...hardInitial.board];
+    // Older rooms were created with all 35 grid points. Move pieces off the four
+    // newly inactive corners into the four extra middle-row points, once only.
+    if (incomingBoard && incomingBoard.length === 35 && boardState.variant !== "hard") {
+      const cornerRemap = [[0, 15], [4, 16], [30, 18], [34, 19]];
+      for (const [from, preferredTo] of cornerRemap) {
+        const piece = normalizedBoard[from];
+        if (!piece) continue;
+        normalizedBoard[from] = 0;
+        const target = normalizedBoard[preferredTo] === 0 ? preferredTo : [15, 16, 18, 19, 17].find((point) => normalizedBoard[point] === 0);
+        if (target != null) normalizedBoard[target] = piece;
+      }
+    }
+    setGameVariant("hard");
     setState({
-      board: incomingBoard || createInitialState().board,
+      ...hardInitial,
+      board: normalizedBoard,
       turn: room.current_turn === room.host_id ? 1 : 2,
       counts: { 1: Number(boardState.counts?.[1] ?? 15), 2: Number(boardState.counts?.[2] ?? 15) }
     });
@@ -559,7 +588,7 @@ function App() {
       const { data, error } = await client.rpc("submit_game_move", {
         p_room_id: onlineRoom.id,
         p_move: { from: move.from, to: move.to, captures: move.captures || (move.captured != null ? [move.captured] : []) },
-        p_board_state: { game: "little-chess", board: next.board, counts: next.counts },
+        p_board_state: { game: "little-chess", variant: "hard", board: next.board, counts: next.counts },
         p_next_turn: nextTurnUser
       });
       if (error) throw error;
@@ -806,7 +835,13 @@ function App() {
     if (screen !== "game" || !isAiTurn || winner) return;
     setThinking(true);
     aiTimer.current = setTimeout(() => {
-      const move = chooseAiMove(state, difficulty);
+      const regularMove = chooseAiMove(state, difficulty);
+      const activePoints = state.activePoints || Array.from({ length: state.board.length }, (_, index) => index);
+      const legalOptions = getCompleteTurnOptions(state, 2);
+      const aiPowerOptions = state.variant === "fun" && powerMoves[2]
+        ? activePoints.flatMap((from) => state.board[from] === 2 ? activePoints.filter((to) => state.board[to] === 0 && !legalOptions.some((option) => option.from === from && option.to === to)).map((to) => ({ from, to, captured: null, path: [to], powerMove: true })) : [])
+        : [];
+      const move = aiPowerOptions.length && Math.random() < 0.18 ? aiPowerOptions[Math.floor(Math.random() * aiPowerOptions.length)] : regularMove;
       if (!move) {
         setThinking(false);
         return;
@@ -815,17 +850,34 @@ function App() {
       showCapturedPieces(move, state);
       setLastMove({ ...move, player: state.turn, animationId: Date.now() });
       const next = applyCompleteTurn(state, move);
+      setPowerMoveArmed(false);
+      if (state.variant === "fun") {
+        const captures = (move.captures || (move.captured != null ? [move.captured] : [])).length;
+        if (move.powerMove) setPowerMoves((current) => ({ ...current, 2: false }));
+        setFunCombos((current) => ({ ...current, 2: captures ? current[2] + 1 : 0 }));
+        if (captures) setFunBonuses((current) => ({ ...current, 2: current[2] + captures + (funCombos[2] >= 1 ? 1 : 0) }));
+        if (funChallenge?.player === 2) {
+          if (captures) setFunChallenge({ player: 1, remaining: 3, text: "Surprise: capture one piece in your next 3 turns!" });
+          else if (funChallenge.remaining <= 1) setFunChallenge({ player: 1, remaining: 3, text: "New challenge: capture one piece in your next 3 turns!" });
+          else setFunChallenge({ ...funChallenge, remaining: funChallenge.remaining - 1 });
+        }
+      }
       setState(next);
       setThinking(false);
       appSound(sound, isCaptureMove(move) ? "capture" : "move");
       if (getWinner(next)) appSound(sound, "win");
     }, difficulty === "easy" ? 1700 + Math.random() * 700 : difficulty === "medium" ? 2200 + Math.random() * 900 : 2700 + Math.random() * 1100);
-  }, [state, isAiTurn, screen, difficulty, winner, sound]);
+  }, [state, isAiTurn, screen, difficulty, winner, sound, powerMoves, funChallenge, funCombos]);
 
   const availableMoves = useMemo(() => {
     if (selected == null || pendingCapture) return [];
-    return getCompleteTurnOptions(state, state.turn).filter((move) => move.from === selected);
-  }, [state, selected, pendingCapture]);
+    const moves = getCompleteTurnOptions(state, state.turn).filter((move) => move.from === selected);
+    if (state.variant !== "fun" || !powerMoveArmed || !powerMoves[state.turn]) return moves;
+    const active = state.activePoints || Array.from({ length: state.board.length }, (_, index) => index);
+    const special = active.filter((point) => state.board[point] === 0 && !moves.some((move) => move.to === point))
+      .map((to) => ({ from: selected, to, captured: null, path: [to], powerMove: true }));
+    return [...moves, ...special];
+  }, [state, selected, pendingCapture, powerMoveArmed, powerMoves]);
 
   const captureBoardState = (board) => ({ ...state, board, turn: state.turn });
   const finishHumanTurn = (move, originalState = state) => {
@@ -834,6 +886,20 @@ function App() {
     showCapturedPieces(move, originalState);
     setLastMove({ ...move, player: originalState.turn, animationId: Date.now() });
     const next = applyCompleteTurn(originalState, move);
+    setPowerMoveArmed(false);
+    if (originalState.variant === "fun") {
+      const player = originalState.turn;
+      const opponent = player === 1 ? 2 : 1;
+      const captures = (move.captures || (move.captured != null ? [move.captured] : [])).length;
+      if (move.powerMove) { setPowerMoves((current) => ({ ...current, [player]: false })); setPowerMoveArmed(false); }
+      setFunCombos((current) => ({ ...current, [player]: captures ? current[player] + 1 : 0 }));
+      if (captures) setFunBonuses((current) => ({ ...current, [player]: current[player] + captures + (funCombos[player] >= 1 ? 1 : 0) }));
+      if (funChallenge?.player === player) {
+        if (captures) setFunChallenge({ player: opponent, remaining: 3, text: "Surprise: capture one piece in your next 3 turns!" });
+        else if (funChallenge.remaining <= 1) setFunChallenge({ player: opponent, remaining: 3, text: "New challenge: capture one piece in your next 3 turns!" });
+        else setFunChallenge({ ...funChallenge, remaining: funChallenge.remaining - 1 });
+      }
+    }
     setState(next);
     setPendingCapture(null);
     setSelected(null);
@@ -1096,7 +1162,7 @@ function App() {
         </header>
 
         <section className="mode-hero">
-          <div className="hero-board" aria-hidden="true">
+          <div className="hero-board little-chess-hero" aria-hidden="true">
             {Array.from({ length: 30 }).map((_, i) => (
               <span key={i} className={i < 15 ? "gold-piece" : "navy-piece"} />
             ))}
@@ -1105,20 +1171,29 @@ function App() {
           <h2>Choose a game mode</h2>
         </section>
 
+        <section className="variant-picker" aria-label="Choose Little Chess variant">
+          <button className={gameVariant === "hard" ? "variant-card active" : "variant-card"} onClick={() => { setGameVariant("hard"); setState(createInitialState("hard")); }}>
+            <strong>Hard Mode</strong><span>15 pieces each · 31 points</span><small>Longer, strategic classic match</small>
+          </button>
+          <button className={gameVariant === "fun" ? "variant-card active" : "variant-card"} onClick={() => { setGameVariant("fun"); setState(createInitialState("fun")); setPowerMoves({1:true,2:true}); setPowerMoveArmed(false); setFunChallenge({player:1,remaining:3,text:"Surprise: capture one piece in your next 3 turns!"}); setFunBonuses({1:0,2:0}); setFunCombos({1:0,2:0}); }}>
+            <strong>Fun Mode ✨</strong><span>12 pieces each · 25 points</span><small>Power move, surprise challenges & bonuses</small>
+          </button>
+        </section>
+
         <section className="mode-list">
-          {!guestMode && <button onClick={() => startGame("online")}>
+          {!guestMode && <button onClick={() => startGame("online")} disabled={gameVariant === "fun"}>
             <span className="mode-icon">↗</span>
-            <span><strong>Play Online</strong><small>Automatically create a room or join with a room code</small></span>
+            <span><strong>Play Online</strong><small>{gameVariant === "fun" ? "Online currently supports Hard Mode only" : "Automatically create a room or join with a room code"}</small></span>
             <span className="chevron">›</span>
           </button>}
           <button onClick={() => startGame("local")}>
             <span className="mode-icon">2P</span>
-            <span><strong>Local 2 Players</strong><small>Play on the same device</small></span>
+            <span><strong>Local 2 Players</strong><small>{gameVariant === "fun" ? "Fun Mode · 12 pieces · 25 points" : "Hard Mode · 15 pieces · 31 points"}</small></span>
             <span className="chevron">›</span>
           </button>
           <button onClick={() => startGame("ai")}>
             <span className="mode-icon">AI</span>
-            <span><strong>Play vs Computer</strong><small>Easy, Medium or Hard</small></span>
+            <span><strong>Play vs Computer</strong><small>{gameVariant === "fun" ? "12 pieces · Power Move · Surprise challenges" : "15 pieces · 31 points · Easy, Medium or Hard"}</small></span>
             <span className="chevron">›</span>
           </button>
           <button onClick={() => setScreen("rules")}>
@@ -1296,7 +1371,7 @@ function App() {
       </div>}
       <header className="topbar game-topbar">
         <button className="icon-button" onClick={() => { setExitConfirmError(""); setExitConfirmOpen(true); }} aria-label="Back">{icons.back}</button>
-        <div className="game-title"><h1>Little Chess</h1><p>لٹل شطرنج</p></div>
+        <div className="game-title"><h1>Little Chess</h1><p>{gameVariant === "fun" ? "Fun Mode · 12/12 · 25 Points" : "Hard Mode · 15/15 · 31 Points"}</p></div>
         <div className="app-header-tools">
           <button className="icon-button settings-gear" onClick={() => setSettingsOpen(true)} aria-label="Settings">⚙</button>
           {googleUser && <button className="logout-button" onClick={signOutSharedAccount}>Logout</button>}
@@ -1308,6 +1383,11 @@ function App() {
         </header>
 
 
+      {state.variant === "fun" && mode !== "online" && <section className="fun-mode-panel">
+        <div><strong>✨ Surprise Challenge</strong><span>{funChallenge ? (funChallenge.player === state.turn ? funChallenge.text + " (" + funChallenge.remaining + " turns left)" : "Opponent challenge: " + funChallenge.remaining + " turns left") : "Challenge complete!"}</span></div>
+        <div className="fun-score-row"><span>Player 1 bonus: {funBonuses[1]} · Combo: {funCombos[1]}</span><span>Player 2 bonus: {funBonuses[2]} · Combo: {funCombos[2]}</span></div>
+        <button className={powerMoveArmed ? "power-move-button armed" : "power-move-button"} onClick={() => setPowerMoveArmed((armed) => !armed)} disabled={!powerMoves[state.turn] || winner || thinking || (mode === "ai" && state.turn === 2)}>{powerMoveArmed ? "Choose any empty point…" : powerMoves[state.turn] ? "⚡ Use Power Move" : "Power Move Used"}</button>
+      </section>}
       {mode === "online" && googleUser ? (
         <div className="online-game-layout">
           <section className="online-board-column"><Board
@@ -1434,16 +1514,20 @@ function Board({ state, selected, destinations, capturingPiece, captureFlash, la
   const boardPadding = 8;
   const width = 100;
   const height = 100;
+  const layoutCols = state.cols || COLS;
+  const layoutRows = state.rows || ROWS;
+  const activePoints = state.activePoints || Array.from({ length: state.board.length }, (_, index) => index);
+  const activePointSet = new Set(activePoints);
   const [movingPiece, setMovingPiece] = useState(null);
   const [moveTrail, setMoveTrail] = useState([]);
   const animationTimers = useRef([]);
 
   const xy = (point) => {
-    const row = Math.floor(point / COLS);
-    const col = point % COLS;
+    const row = Math.floor(point / layoutCols);
+    const col = point % layoutCols;
     return {
-      x: boardPadding + col * ((width - boardPadding * 2) / (COLS - 1)),
-      y: boardPadding + row * ((height - boardPadding * 2) / (ROWS - 1))
+      x: boardPadding + col * ((width - boardPadding * 2) / (layoutCols - 1)),
+      y: boardPadding + row * ((height - boardPadding * 2) / (layoutRows - 1))
     };
   };
 
@@ -1482,7 +1566,7 @@ function Board({ state, selected, destinations, capturingPiece, captureFlash, la
     const x = ((clientX - rect.left) / rect.width) * 100;
     const y = ((clientY - rect.top) / rect.height) * 100;
     let nearest = null, best = Infinity;
-    for (let point = 0; point < ROWS * COLS; point++) {
+    for (const point of activePoints) {
       const p = xy(point);
       const distance = Math.hypot(x - p.x, y - p.y);
       if (distance < best) { best = distance; nearest = point; }
@@ -1494,28 +1578,29 @@ function Board({ state, selected, destinations, capturingPiece, captureFlash, la
     background: "radial-gradient(circle at 34% 25%, #ffffff 0 8%, #f5ecd9 30%, #ded0b6 62%, #aa9676 100%)",
     border: "1px solid #fffaf0"
   } : {
-    background: "radial-gradient(circle at 34% 25%, #987451 0 8%, #65472f 38%, #3e2b1d 72%, #24180f 100%)",
-    border: "1px solid #c7a77c"
+    background: "radial-gradient(circle at 34% 25%, #b8e2ff 0 8%, #1688e8 36%, #0752a4 72%, #052e66 100%)",
+    border: "1px solid #b7ddff"
   };
 
   return (
     <div className="board-wrap">
-      <div className="wood-board" ref={boardRef}>
+      <div className="wood-board" ref={boardRef} style={{ aspectRatio: `${layoutCols - 1} / ${layoutRows - 1}` }}>
         <svg className="board-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          {Array.from({ length: ROWS }, (_, row) =>
-            Array.from({ length: COLS }, (_, col) => {
+          {Array.from({ length: layoutRows }, (_, row) =>
+            Array.from({ length: layoutCols }, (_, col) => {
               const from = row * COLS + col;
               const start = xy(from);
               return [
-                col < COLS - 1 ? <line key={`h-${from}`} x1={start.x} y1={start.y} x2={xy(from + 1).x} y2={xy(from + 1).y} /> : null,
-                row < ROWS - 1 ? <line key={`v-${from}`} x1={start.x} y1={start.y} x2={xy(from + COLS).x} y2={xy(from + COLS).y} /> : null,
-                row < ROWS - 1 && col < COLS - 1 ? <line key={`d1-${from}`} x1={start.x} y1={start.y} x2={xy(from + COLS + 1).x} y2={xy(from + COLS + 1).y} /> : null,
-                row < ROWS - 1 && col > 0 ? <line key={`d2-${from}`} x1={start.x} y1={start.y} x2={xy(from + COLS - 1).x} y2={xy(from + COLS - 1).y} /> : null
+                activePointSet.has(from) && col < layoutCols - 1 && activePointSet.has(from + 1) ? <line key={`h-${from}`} x1={start.x} y1={start.y} x2={xy(from + 1).x} y2={xy(from + 1).y} /> : null,
+                activePointSet.has(from) && row < layoutRows - 1 && activePointSet.has(from + layoutCols) ? <line key={`v-${from}`} x1={start.x} y1={start.y} x2={xy(from + layoutCols).x} y2={xy(from + layoutCols).y} /> : null,
+                activePointSet.has(from) && row < layoutRows - 1 && col < layoutCols - 1 && activePointSet.has(from + layoutCols + 1) ? <line key={`d1-${from}`} x1={start.x} y1={start.y} x2={xy(from + layoutCols + 1).x} y2={xy(from + layoutCols + 1).y} /> : null,
+                activePointSet.has(from) && row < layoutRows - 1 && col > 0 && activePointSet.has(from + layoutCols - 1) ? <line key={`d2-${from}`} x1={start.x} y1={start.y} x2={xy(from + layoutCols - 1).x} y2={xy(from + layoutCols - 1).y} /> : null
               ];
             })
           )}
         </svg>
         {state.board.map((piece, point) => {
+          if (!activePointSet.has(point)) return null;
           const pos = xy(point);
           const canMove = destinations.includes(point);
           const isAnimatedDestination = movingPiece?.to === point;

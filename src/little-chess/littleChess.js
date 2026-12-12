@@ -2,44 +2,77 @@ export const COLS = 5;
 export const ROWS = 7;
 export const POINT_COUNT = COLS * ROWS;
 
-export function createInitialState() {
-  const board = Array(POINT_COUNT).fill(0);
-  // 15 pieces per side: three full rows at each end, with a clear centre row.
-  for (let i = 0; i < 15; i++) board[i] = 1;
-  for (let i = POINT_COUNT - 15; i < POINT_COUNT; i++) board[i] = 2;
-  return { board, turn: 1, counts: { 1: 15, 2: 15 } };
+// Hard mode uses a 5×7 board with its four corner points removed: 31 playable points.
+const HARD_INACTIVE = new Set([0, 4, 30, 34]);
+
+function layoutFor(variant = "hard") {
+  return variant === "fun"
+    ? { cols: 5, rows: 5, activePoints: Array.from({ length: 25 }, (_, i) => i), pieceCount: 12 }
+    : { cols: 5, rows: 7, activePoints: Array.from({ length: 35 }, (_, i) => i).filter((i) => !HARD_INACTIVE.has(i)), pieceCount: 15 };
 }
 
-export function rowOf(point) {
-  return Math.floor(point / COLS);
+function layoutOf(state) {
+  const variant = state?.variant === "fun" ? "fun" : "hard";
+  const fallback = layoutFor(variant);
+  return {
+    cols: Number(state?.cols) || fallback.cols,
+    rows: Number(state?.rows) || fallback.rows,
+    activePoints: Array.isArray(state?.activePoints) ? state.activePoints : fallback.activePoints
+  };
 }
 
-export function colOf(point) {
-  return point % COLS;
+export function createInitialState(variant = "hard") {
+  const layout = layoutFor(variant);
+  const board = Array(layout.cols * layout.rows).fill(0);
+  const points = layout.activePoints;
+  const count = layout.pieceCount;
+  for (let i = 0; i < count; i++) board[points[i]] = 1;
+  for (let i = 0; i < count; i++) board[points[points.length - count + i]] = 2;
+  return {
+    board,
+    turn: 1,
+    counts: { 1: count, 2: count },
+    variant: variant === "fun" ? "fun" : "hard",
+    cols: layout.cols,
+    rows: layout.rows,
+    activePoints: layout.activePoints
+  };
 }
 
-export function isConnected(from, to) {
-  if (from < 0 || to < 0 || from >= POINT_COUNT || to >= POINT_COUNT) return false;
-  const dr = rowOf(to) - rowOf(from);
-  const dc = colOf(to) - colOf(from);
+export function rowOf(point, cols = COLS) {
+  return Math.floor(point / cols);
+}
+
+export function colOf(point, cols = COLS) {
+  return point % cols;
+}
+
+export function isConnected(from, to, state = null) {
+  const layout = layoutOf(state || {});
+  if (from < 0 || to < 0 || from >= layout.cols * layout.rows || to >= layout.cols * layout.rows) return false;
+  if (!layout.activePoints.includes(from) || !layout.activePoints.includes(to)) return false;
+  const dr = rowOf(to, layout.cols) - rowOf(from, layout.cols);
+  const dc = colOf(to, layout.cols) - colOf(from, layout.cols);
   return Math.abs(dr) <= 1 && Math.abs(dc) <= 1 && (dr !== 0 || dc !== 0);
 }
 
 export function getCapturesForPiece(state, from) {
+  const layout = layoutOf(state);
   const player = state.board[from];
-  if (!player) return [];
+  if (!player || !layout.activePoints.includes(from)) return [];
   const captures = [];
   for (let rowDelta = -1; rowDelta <= 1; rowDelta++) {
     for (let colDelta = -1; colDelta <= 1; colDelta++) {
       if (rowDelta === 0 && colDelta === 0) continue;
-      const middleRow = rowOf(from) + rowDelta;
-      const middleCol = colOf(from) + colDelta;
-      const landingRow = rowOf(from) + rowDelta * 2;
-      const landingCol = colOf(from) + colDelta * 2;
-      if (middleRow < 0 || middleRow >= ROWS || middleCol < 0 || middleCol >= COLS) continue;
-      if (landingRow < 0 || landingRow >= ROWS || landingCol < 0 || landingCol >= COLS) continue;
-      const middle = middleRow * COLS + middleCol;
-      const landing = landingRow * COLS + landingCol;
+      const middleRow = rowOf(from, layout.cols) + rowDelta;
+      const middleCol = colOf(from, layout.cols) + colDelta;
+      const landingRow = rowOf(from, layout.cols) + rowDelta * 2;
+      const landingCol = colOf(from, layout.cols) + colDelta * 2;
+      if (middleRow < 0 || middleRow >= layout.rows || middleCol < 0 || middleCol >= layout.cols) continue;
+      if (landingRow < 0 || landingRow >= layout.rows || landingCol < 0 || landingCol >= layout.cols) continue;
+      const middle = middleRow * layout.cols + middleCol;
+      const landing = landingRow * layout.cols + landingCol;
+      if (!layout.activePoints.includes(middle) || !layout.activePoints.includes(landing)) continue;
       if (state.board[middle] !== 0 && state.board[middle] !== player && state.board[landing] === 0) {
         captures.push({ from, to: landing, captured: middle, path: [landing] });
       }
@@ -49,18 +82,19 @@ export function getCapturesForPiece(state, from) {
 }
 
 export function getLegalMoves(state, player = state.turn) {
+  const layout = layoutOf(state);
   const moves = [];
   let allCaptures = [];
-  for (let from = 0; from < POINT_COUNT; from++) {
+  for (const from of layout.activePoints) {
     if (state.board[from] !== player) continue;
     allCaptures.push(...getCapturesForPiece(state, from));
   }
   moves.push(...allCaptures);
 
-  for (let from = 0; from < POINT_COUNT; from++) {
+  for (const from of layout.activePoints) {
     if (state.board[from] !== player) continue;
-    for (let to = 0; to < POINT_COUNT; to++) {
-      if (state.board[to] === 0 && isConnected(from, to)) {
+    for (const to of layout.activePoints) {
+      if (state.board[to] === 0 && isConnected(from, to, state)) {
         moves.push({ from, to, captured: null, path: [to] });
       }
     }
@@ -79,6 +113,7 @@ export function applyMove(state, move) {
   }
   const opponent = state.turn === 1 ? 2 : 1;
   return {
+    ...state,
     board,
     turn: opponent,
     counts: {
@@ -114,19 +149,15 @@ function allCaptureSequences(state, piece, path = [], visited = new Set()) {
     const nextState = { ...boardState, board };
     const nextVisited = new Set(visited);
     nextVisited.add(`${piece}:${move.to}:${move.captured}`);
-    sequences.push(...allCaptureSequences(
-      nextState,
-      move.to,
-      [...path, { ...move, from: piece }],
-      nextVisited
-    ));
+    sequences.push(...allCaptureSequences(nextState, move.to, [...path, { ...move, from: piece }], nextVisited));
   }
   return sequences;
 }
 
 export function getCompleteTurnOptions(state, player = state.turn) {
+  const layout = layoutOf(state);
   const options = [];
-  for (let from = 0; from < POINT_COUNT; from++) {
+  for (const from of layout.activePoints) {
     if (state.board[from] !== player) continue;
     const sequences = allCaptureSequences({ ...state, turn: player }, from);
     if (sequences.length) {
@@ -138,10 +169,8 @@ export function getCompleteTurnOptions(state, player = state.turn) {
         captures: sequence.moves.map((move) => move.captured),
         piecesCaptured: sequence.piecesCaptured
       })));
-      continue;
     }
   }
-  // Captures are optional: retain capture sequences and ordinary adjacent moves.
   const ordinaryMoves = getLegalMoves(state, player).filter((move) => move.captured == null);
   return [...options, ...ordinaryMoves];
 }
@@ -156,6 +185,7 @@ export function applyCompleteTurn(state, option) {
   const capturedByOpponent = state.turn === 2 ? captured.length : 0;
   const capturedByPlayer = state.turn === 1 ? captured.length : 0;
   return {
+    ...state,
     board,
     turn: opponent,
     counts: {
@@ -166,11 +196,12 @@ export function applyCompleteTurn(state, option) {
 }
 
 function positionalScore(state, player) {
+  const layout = layoutOf(state);
   let score = state.counts[player] * 100 - state.counts[player === 1 ? 2 : 1] * 100;
-  for (let i = 0; i < POINT_COUNT; i++) {
+  for (const i of layout.activePoints) {
     if (state.board[i] === player) {
-      const edgeRow = rowOf(i) === 0 || rowOf(i) === ROWS - 1;
-      const edgeCol = colOf(i) === 0 || colOf(i) === COLS - 1;
+      const edgeRow = rowOf(i, layout.cols) === 0 || rowOf(i, layout.cols) === layout.rows - 1;
+      const edgeCol = colOf(i, layout.cols) === 0 || colOf(i, layout.cols) === layout.cols - 1;
       if (edgeRow || edgeCol) score += 3;
     }
   }
@@ -185,17 +216,13 @@ export function chooseAiMove(state, difficulty = "medium") {
     if (captures.length && Math.random() < 0.55) return captures[Math.floor(Math.random() * captures.length)];
     return options[Math.floor(Math.random() * options.length)];
   }
-
   const depth = difficulty === "hard" ? 3 : 2;
   let best = null;
   let bestScore = -Infinity;
   for (const option of options) {
     const next = applyCompleteTurn(state, option);
     const score = positionalScore(next, 2) - (difficulty === "hard" ? minimax(next, depth - 1, false) : 0);
-    if (score > bestScore) {
-      bestScore = score;
-      best = option;
-    }
+    if (score > bestScore) { bestScore = score; best = option; }
   }
   return best;
 }
