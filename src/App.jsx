@@ -149,6 +149,7 @@ function App() {
   const roomChannelRef = useRef(null);
   const presenceChannelRef = useRef(null);
   const inviteChannelRef = useRef(null);
+  const autoRoomAttemptRef = useRef("");
 
   const showCapturedPieces = (move, currentState) => {
     const points = move.captures || (move.captured != null ? [move.captured] : []);
@@ -532,6 +533,32 @@ function App() {
       if (inviteChannelRef.current === inviteChannel) inviteChannelRef.current = null;
     };
   }, [screen, mode, googleUser]);
+
+  // Create or resume the signed-in player's Little Chess room automatically
+  // as soon as the online lobby opens. Guest mode never reaches this route.
+  useEffect(() => {
+    if (screen !== "game" || mode !== "online" || !googleUser || !sharedAuthReady) return;
+    const userId = googleUser.id;
+    if (!userId || autoRoomAttemptRef.current === userId) return;
+    autoRoomAttemptRef.current = userId;
+    let active = true;
+    (async () => {
+      try {
+        const client = await getOnlineClient();
+        const { data, error } = await client.rpc("create_little_chess_room");
+        if (error) throw error;
+        if (!active) return;
+        applyOnlineRoom(data);
+        await watchOnlineRoom(data);
+        if (active) setOnlineStatus(data.status === "playing"
+          ? "Your active online room has been reopened."
+          : "Your online room was created automatically. Invite an online player or wait for an invitation.");
+      } catch (error) {
+        if (active) setOnlineStatus(error.message || "Automatic room creation failed. You can retry with Create Room.");
+      }
+    })();
+    return () => { active = false; };
+  }, [screen, mode, googleUser, sharedAuthReady]);
 
   useEffect(() => {
     if (screen !== "game" || mode !== "online") return;
