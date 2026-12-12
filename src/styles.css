@@ -155,6 +155,8 @@ button { font: inherit; }
   display: flex; align-items: center; gap: 7px;
   opacity: .72; padding: 7px; border-radius: 12px;
   border: 1px solid transparent;
+  min-width: 0;
+  transition: opacity .22s ease, background-color .22s ease, border-color .22s ease;
 }
 .player-card.right { justify-content: flex-end; text-align: right; }
 .player-card.active { opacity: 1; background: rgba(242,205,124,.07); border-color: rgba(242,205,124,.22); }
@@ -166,6 +168,8 @@ button { font: inherit; }
 .turn-pill {
   color: #dfc77f; font-size: 9px; border: 1px solid rgba(244,199,105,.18);
   border-radius: 12px; padding: 5px 7px; white-space: nowrap;
+  width: 72px; min-width: 72px; text-align: center; font-weight: 850; letter-spacing: .035em;
+  transition: color .22s ease, background-color .22s ease;
 }
 
 .board-wrap { width: 100%; display: grid; place-items: center; }
@@ -919,3 +923,16 @@ body:has(.game-screen) {
   justify-content:space-between; gap:8px; margin-bottom:3px;
 }
 .fun-control-bar strong { color:#f3d58f; font-size:12px; }
+
+/* King defeat sequence overlay: board geometry and game rules remain untouched. */
+.king-death-overlay{position:absolute;inset:0;z-index:18;overflow:hidden;pointer-events:none;border-radius:5px}
+.king-death-projectile{position:absolute;inset:0;width:100%;height:100%;z-index:3}
+.king-death-projectile line{stroke:#fff4b1;stroke-width:2.2;stroke-linecap:round;stroke-dasharray:3 2;filter:drop-shadow(0 0 5px #ffb52f) drop-shadow(0 0 10px #fff);animation:king-arrow-strike .55s ease-out both}
+.king-death-projectile path{fill:#fff4b1;filter:drop-shadow(0 0 5px #ff8b25);animation:king-arrow-strike .55s ease-out both}
+.king-death-energy-net{position:absolute;inset:-20%;opacity:0;background:repeating-conic-gradient(from 0deg at 50% 50%,transparent 0deg 9deg,rgba(255,116,28,.28) 10deg 11deg,transparent 12deg 20deg),radial-gradient(ellipse at center,rgba(255,77,18,.28),transparent 62%);mix-blend-mode:screen;animation:king-energy-wrap 2.9s ease-in-out .25s both}
+.king-death-target{position:absolute;width:12%;aspect-ratio:1;transform:translate(-50%,-50%);border:3px solid rgba(255,239,161,.95);border-radius:50%;background:radial-gradient(circle,rgba(255,255,220,.95) 0 8%,rgba(255,172,36,.72) 24%,rgba(255,54,15,.24) 58%,transparent 72%);box-shadow:0 0 18px 8px rgba(255,124,28,.75),0 0 45px 18px rgba(255,40,12,.42);opacity:0;animation:king-target-blast 3.5s cubic-bezier(.12,.7,.2,1) .25s both}
+.king-death-caption{position:absolute;left:50%;top:48%;transform:translate(-50%,-50%) scale(.6);z-index:5;white-space:nowrap;padding:9px 16px;border:2px solid #ffe4a0;border-radius:999px;color:#fff4d2;background:linear-gradient(135deg,rgba(121,22,9,.96),rgba(24,16,25,.96));font-size:clamp(12px,3.2vw,19px);font-weight:1000;letter-spacing:.08em;text-shadow:0 2px 8px #000;box-shadow:0 0 22px rgba(255,102,28,.75);opacity:0;animation:king-caption-hit .95s ease-out 2.25s both}
+@keyframes king-arrow-strike{0%{opacity:0;stroke-dashoffset:100}15%{opacity:1}100%{opacity:0;stroke-dashoffset:0}}
+@keyframes king-energy-wrap{0%{opacity:0;transform:rotate(-12deg) scale(.55)}24%{opacity:.92;transform:rotate(18deg) scale(1.08)}68%{opacity:.76;transform:rotate(170deg) scale(1.18)}100%{opacity:0;transform:rotate(360deg) scale(1.35)}}
+@keyframes king-target-blast{0%{opacity:0;transform:translate(-50%,-50%) scale(.1)}18%{opacity:1;transform:translate(-50%,-50%) scale(2.5)}48%{opacity:.92;transform:translate(-50%,-50%) scale(5.8)}100%{opacity:0;transform:translate(-50%,-50%) scale(8.5)}}
+@keyframes king-caption-hit{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}18%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}32%{transform:translate(-50%,-50%) scale(1)}82%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(.92)}}
