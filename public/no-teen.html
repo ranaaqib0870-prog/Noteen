@@ -723,7 +723,7 @@ if(mode.value==='online'){
  const urToEn=Object.fromEntries(Object.entries(enToUr).map(([en,ur])=>[ur,en]));
  const originals=new WeakMap(), applied=new WeakMap();
  function convert(s,lang){let out=s;const map=lang==="ur"?enToUr:urToEn;for(const [a,b] of Object.entries(map))if(out.includes(a))out=out.split(a).join(b);return out;}
- function apply(){const lang=localStorage.getItem("no-teen-language")||"en";const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=walker.nextNode()){const cur=n.nodeValue||"";if(applied.get(n)===cur)continue;originals.set(n,cur);const next=lang==="ur"?convert(cur,"ur"):cur; if(next!==cur){applied.set(n,next);n.nodeValue=next;}else applied.delete(n);}document.documentElement.lang=lang;document.documentElement.dir=lang==="ur"?"rtl":"ltr";}
+ function apply(){const lang=localStorage.getItem("no-teen-language")||"en";const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=walker.nextNode()){const cur=n.nodeValue||"";if(applied.get(n)===cur){if(lang==="en"&&originals.has(n)){n.nodeValue=originals.get(n);applied.delete(n);}continue;}originals.set(n,cur);const next=convert(cur,lang); if(next!==cur){applied.set(n,next);n.nodeValue=next;}else applied.delete(n);}document.documentElement.lang=lang;document.documentElement.dir=lang==="ur"?"rtl":"ltr";}
  apply();new MutationObserver(apply).observe(document.body,{subtree:true,childList:true,characterData:true});
  window.addEventListener("storage",apply);window.addEventListener("pageshow",apply);
 })();
