@@ -971,12 +971,4 @@ body:has(.game-screen) {
 
 /* Keep the approved Little Chess board dimensions unchanged; player bars stay outside it. */
 .online-board-column .board-wrap { flex: 0 0 auto; min-height: auto; }
-/* Preserve the original approved Little Chess board proportions (4:6); bars remain outside the board. */
-.game-screen.online-expanded .online-board-column .wood-board { height: 100%; width: auto; max-width: 88vw; max-height: 100%; aspect-ratio: 4 / 6; }
-
-.language-setting-row { align-items: center; }
-.language-picker { position: relative; flex: 0 0 auto; }
-.language-trigger { width: auto; min-height: 36px; padding: 7px 12px; white-space: nowrap; }
-.language-options { position: absolute; z-index: 20; right: 0; top: calc(100% + 6px); min-width: 130px; padding: 5px; display: grid; gap: 4px; border: 1px solid rgba(230,200,135,.5); border-radius: 12px; background: #10213d; box-shadow: 0 12px 28px rgba(0,0,0,.35); }
-.language-options button { width: 100%; min-height: 36px; padding: 7px 10px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: #f4ead5; text-align: left; }
-.language-options button.selected { border-color: #e6c887; background: #20395d; color: #f5d995; }
+.game-screen.online-expanded .online-board-column .wood-board { height: auto; width: min(88vw, 430px); max-width: 100%; max-height: none; aspect-ratio: 72 / 100; }
