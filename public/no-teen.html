@@ -679,6 +679,7 @@ document.getElementById('ntSaveSettings').addEventListener('click',()=>{const se
 document.getElementById('ntUpdateBtn').addEventListener('click',()=>{const u=new URL(location.href);u.searchParams.set('build_refresh',String(Date.now()));location.replace(u.toString());});
 document.getElementById('findOpponent').addEventListener('click',findOpponentOnlineRoom);
 document.getElementById('joinRoom').addEventListener('click',joinOnlineRoom);
+if(mode.value==='online'&&!navigator.onLine){mode.value='cpu';onlinePanel.style.display='none';cpuDifficultyBox.style.display='block';seeOnlineBtn.style.display='none';say('آن لائن کھیلنے کے لیے انٹرنیٹ ضروری ہے۔ Computer اور Two Players آف لائن چلتے ہیں۔');}
 setup();
 if(mode.value==='online'){
  document.body.classList.toggle('online-auth-pending',!onlineUser);
