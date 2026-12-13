@@ -161,6 +161,7 @@ function App() {
   const [musicOn, setMusicOn] = useState(savedAudioSettings?.musicOn ?? true);
   const [touchOn, setTouchOn] = useState(savedAudioSettings?.touchOn ?? true);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [musicStyle, setMusicStyle] = useState(savedAudioSettings?.musicStyle || "piano");
   const audioContextRef = useRef(null);
   const [language, setLanguage] = useState("en");
@@ -1496,6 +1497,26 @@ function App() {
     setDestinations([]);
   };
 
+  const renderAccountMenu = () => (
+    <div style={{position:"relative",marginLeft:"auto"}}>
+      <button className="signup-user-chip" onClick={() => { setAccountMenuOpen((open) => !open); setInvitationBellOpen(false); }} aria-expanded={accountMenuOpen} aria-label="Open player menu" style={{cursor:"pointer",border:"1px solid rgba(218,190,130,.45)",background:"rgba(255,255,255,.07)",color:"inherit",display:"flex",alignItems:"center",gap:8,maxWidth:190}}>
+        <span style={{width:32,height:32,borderRadius:"50%",display:"grid",placeItems:"center",background:"#d9b86f",color:"#172b42",fontWeight:900,flexShrink:0}}>{(googleUser ? getOnlineDisplayName(googleUser) : "Guest").trim().charAt(0).toUpperCase() || "U"}</span>
+        <span style={{overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{googleUser ? getOnlineDisplayName(googleUser) : "Guest"} ▾</span>
+        {unreadInviteCount > 0 && <span style={{minWidth:18,height:18,padding:"0 5px",borderRadius:99,background:"#c83d42",color:"#fff",fontSize:10,fontWeight:800,lineHeight:"18px"}}>{unreadInviteCount > 9 ? "9+" : unreadInviteCount}</span>}
+      </button>
+      {accountMenuOpen && <section role="menu" aria-label="Player menu" style={{position:"fixed",right:"max(12px, env(safe-area-inset-right, 0px))",top:"calc(env(safe-area-inset-top, 0px) + 76px)",zIndex:1200,width:"min(92vw, 340px)",maxHeight:"calc(100dvh - env(safe-area-inset-top, 0px) - 96px)",overflowY:"auto",padding:14,borderRadius:16,border:"1px solid rgba(218,190,130,.5)",background:"#172b2b",boxShadow:"0 14px 36px rgba(0,0,0,.42)",color:"#f7ecd5"}}>
+        <div style={{display:"flex",alignItems:"center",gap:10,padding:"4px 2px 13px",borderBottom:"1px solid rgba(255,255,255,.14)",marginBottom:8}}>
+          <span style={{width:42,height:42,borderRadius:"50%",display:"grid",placeItems:"center",background:"#d9b86f",color:"#172b42",fontWeight:900,fontSize:18}}>{(googleUser ? getOnlineDisplayName(googleUser) : "Guest").trim().charAt(0).toUpperCase() || "U"}</span>
+          <span><strong>{googleUser ? getOnlineDisplayName(googleUser) : "Guest Player"}</strong><small style={{display:"block",opacity:.7}}>Player account</small></span>
+        </div>
+        <button className="setting-row" role="menuitem" style={{width:"100%",background:"transparent",border:0,color:"inherit",textAlign:"left",cursor:"pointer"}} onClick={() => { setAccountMenuOpen(false); setInvitationBellOpen(true); setUnreadInviteCount(0); }}>🔔 Notifications {unreadInviteCount > 0 ? "(" + unreadInviteCount + ")" : ""}</button>
+        <button className="setting-row" role="menuitem" style={{width:"100%",background:"transparent",border:0,color:"inherit",textAlign:"left",cursor:"pointer"}} onClick={() => { setAccountMenuOpen(false); setSettingsOpen(true); }}>⚙ Settings</button>
+        <button className="setting-row" role="menuitem" style={{width:"100%",background:"transparent",border:0,color:"inherit",textAlign:"left",cursor:"pointer"}} onClick={() => { setAccountMenuOpen(false); handleAppUpdate(); }} disabled={appUpdating}>↻ {appUpdating ? "Updating…" : "Update app"}</button>
+        {googleUser && <button className="setting-row" role="menuitem" style={{width:"100%",background:"transparent",border:0,color:"inherit",textAlign:"left",cursor:"pointer"}} onClick={() => { setAccountMenuOpen(false); signOutSharedAccount(); }}>⇥ Log out</button>}
+      </section>}
+    </div>
+  );
+
   if (screen === "install") {
     return (
       <main className="app-shell menu-screen signup-screen" style={{minHeight:"100svh",display:"grid",placeItems:"center",padding:"24px"}}>
@@ -1591,23 +1612,7 @@ function App() {
         <header className="topbar">
           <div className="brand-mark" aria-label={googleUser ? getOnlineDisplayName(googleUser) : "NO TEEN"}>{googleUser ? (getOnlineDisplayName(googleUser).trim().charAt(0).toUpperCase() || "U") : "NT"}</div>
           <div><h1>NO TEEN Games</h1><p>نو ترین گیمز</p></div>
-          <div className="app-header-tools">
-            <button className="icon-button settings-gear" onClick={() => setSettingsOpen(true)} aria-label="Settings">⚙</button>
-            {googleUser && <>
-              <div style={{position:"relative"}}>
-                <button className="icon-button" onClick={() => { setInvitationBellOpen((open) => !open); setUnreadInviteCount(0); }} aria-label="Invitations" title="Invitations" style={{position:"relative",fontSize:21}}>
-                  🔔
-                  {unreadInviteCount > 0 && <span style={{position:"absolute",top:0,right:0,minWidth:17,height:17,padding:"0 4px",borderRadius:99,background:"#c83d42",color:"white",fontSize:10,fontWeight:800,lineHeight:"17px",textAlign:"center"}}>{unreadInviteCount > 9 ? "9+" : unreadInviteCount}</span>}
-                </button>
-                {invitationBellOpen && <section role="dialog" aria-label="Game invitations" style={{position:"fixed",right:"max(12px, env(safe-area-inset-right, 0px))",top:"calc(env(safe-area-inset-top, 0px) + 76px)",zIndex:1000,width:"min(92vw, 360px)",maxHeight:"calc(100dvh - env(safe-area-inset-top, 0px) - 96px)",overflowY:"auto",overscrollBehavior:"contain",boxSizing:"border-box",padding:14,borderRadius:14,border:"1px solid rgba(218,190,130,.45)",background:"#172b2b",boxShadow:"0 12px 32px rgba(0,0,0,.38)",color:"#f7ecd5"}}>
-                  <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,marginBottom:10}}><strong>Game Invitations</strong><button className="settings-close" onClick={() => setInvitationBellOpen(false)} aria-label="Close invitations">×</button></div>
-                  {onlineInvites.length === 0 ? <p style={{margin:0,fontSize:13,opacity:.8}}>No pending invitations.</p> : onlineInvites.map((invite) => <div className="online-invite-row" key={invite.id} style={{display:"grid",gap:8,padding:"9px 0",borderTop:"1px solid rgba(255,255,255,.12)"}}><span>{invite.sender_name || "A player"} invited you</span><div style={{display:"flex",gap:8}}><button className="online-primary-button" onClick={() => { setInvitationBellOpen(false); respondToLittleChessInvite(invite, true); }} disabled={onlineBusy}>Accept</button><button className="online-secondary-button" onClick={() => respondToLittleChessInvite(invite, false)} disabled={onlineBusy}>Decline</button></div></div>)}
-                </section>}
-              </div>
-              <button className="logout-button" onClick={signOutSharedAccount}>Logout</button>
-            </>}
-            <button className="update-button" onClick={handleAppUpdate} disabled={appUpdating} aria-label="Check for app updates">{appUpdating ? "Updating…" : "↻ Update"}</button>
-          </div>
+          {renderAccountMenu()}
         </header>
         <section className="mode-hero">
           <div className="hero-board game-choice-art" aria-hidden="true">
@@ -1669,11 +1674,7 @@ function App() {
           <button className="icon-button" onClick={() => setSound((v) => !v)} aria-label="Toggle sound">
             {sound ? icons.sound : icons.mute}
           </button>
-          <div className="app-header-tools">
-            <button className="icon-button settings-gear" onClick={() => setSettingsOpen(true)} aria-label="Settings">⚙</button>
-            {googleUser && <button className="logout-button" onClick={signOutSharedAccount}>Logout</button>}
-            <button className="update-button" onClick={handleAppUpdate} disabled={appUpdating}>{appUpdating ? "Updating…" : "↻ Update"}</button>
-          </div>
+          {renderAccountMenu()}
         </header>
 
         <section className="mode-hero">
@@ -1746,15 +1747,7 @@ function App() {
         <header className="topbar">
           <button className="icon-button" onClick={() => setScreen("games")} aria-label="Back">{icons.back}</button>
           <div><h1>NO TEEN</h1><p>نو ترین</p></div>
-          <div className="signup-user-chip">
-            {googleUser?.user_metadata?.avatar_url && <img src={googleUser.user_metadata.avatar_url} alt="" />}
-            <span>{googleUser?.user_metadata?.full_name || googleUser?.user_metadata?.name || googleUser?.email?.split("@")[0] || "Guest"}</span>
-          </div>
-          <div className="app-header-tools">
-            <button className="icon-button settings-gear" onClick={() => setSettingsOpen(true)} aria-label="Settings">⚙</button>
-            {googleUser && <button className="logout-button" onClick={signOutSharedAccount}>Logout</button>}
-            <button className="update-button" onClick={handleAppUpdate} disabled={appUpdating}>{appUpdating ? "Updating…" : "↻ Update"}</button>
-          </div>
+          {renderAccountMenu()}
         </header>
         <section className="mode-hero">
           <div className="hero-board game-choice-art" aria-hidden="true">
@@ -1814,11 +1807,7 @@ function App() {
           <div style={{display:"flex",alignItems:"center",gap:8}}>
             <button className="icon-button" onClick={() => { setExitConfirmError(""); setExitConfirmOpen(true); }} aria-label="Home">⌂</button>
           </div>
-          <div className="app-header-tools">
-            <button className="icon-button settings-gear" onClick={() => setSettingsOpen(true)} aria-label="Settings">⚙</button>
-            {googleUser && <button className="logout-button" onClick={signOutSharedAccount}>Logout</button>}
-            <button className="update-button" onClick={handleAppUpdate} disabled={appUpdating}>{appUpdating ? "Updating…" : "↻ Update"}</button>
-          </div>
+          {renderAccountMenu()}
         </header>
         {sharedAuthReady ? (
           <iframe key={`${noTeenMode}-${iframeBuildId}`} title="NO TEEN classic game" src={`/no-teen.html?mode=${noTeenMode}&build=${iframeBuildId}${guestMode ? "&guest=1" : ""}${pushInviteGame === "no-teen" && pushInviteId ? `&pushInvite=${encodeURIComponent(pushInviteId)}&pushAction=${encodeURIComponent(pushInviteAction || "open")}` : ""}`} style={{width:"100%",height:"calc(100dvh - 88px)",border:0,borderRadius:16,background:"#101a19"}} />
