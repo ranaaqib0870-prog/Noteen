@@ -1621,8 +1621,8 @@ function App() {
             <p style={{lineHeight:1.6,margin:"12px 0 18px"}}>Are you sure you want to exit and close the game?</p>
             {exitConfirmError && <p role="alert" style={{color:"#ffb4a9",fontSize:13}}>{exitConfirmError}</p>}
             <div style={{display:"flex",gap:10}}>
-              <button className="online-secondary-button" style={{flex:1}} onClick={() => { setExitConfirmOpen(false); setExitConfirmError(""); }} disabled={exitConfirmBusy}>No</button>
-              <button className="online-primary-button" style={{flex:1}} onClick={confirmNoTeenExit} disabled={exitConfirmBusy}>{exitConfirmBusy ? "Closing…" : "Yes"}</button>
+              <button className="signup-guest-button" style={{flex:1}} onClick={() => { setExitConfirmOpen(false); setExitConfirmError(""); }} disabled={exitConfirmBusy}>No</button>
+              <button className="signup-google-button" style={{flex:1,minHeight:48}} onClick={confirmNoTeenExit} disabled={exitConfirmBusy}>{exitConfirmBusy ? "Closing…" : "Yes"}</button>
             </div>
           </section>
         </div>}
@@ -1699,8 +1699,8 @@ function App() {
           <p style={{lineHeight:1.6,margin:"12px 0 18px"}}>Are you sure you want to exit and close the game?</p>
           {exitConfirmError && <p role="alert" style={{color:"#ffb4a9",fontSize:13}}>{exitConfirmError}</p>}
           <div style={{display:"flex",gap:10}}>
-            <button className="online-secondary-button" style={{flex:1}} onClick={() => { setExitConfirmOpen(false); setExitConfirmError(""); }} disabled={exitConfirmBusy}>No</button>
-            <button className="online-primary-button" style={{flex:1}} onClick={confirmLittleChessExit} disabled={exitConfirmBusy}>{exitConfirmBusy ? "Closing…" : "Yes"}</button>
+            <button className="signup-guest-button" style={{flex:1}} onClick={() => { setExitConfirmOpen(false); setExitConfirmError(""); }} disabled={exitConfirmBusy}>No</button>
+            <button className="signup-google-button" style={{flex:1,minHeight:48}} onClick={confirmLittleChessExit} disabled={exitConfirmBusy}>{exitConfirmBusy ? "Closing…" : "Yes"}</button>
           </div>
         </section>
       </div>}
