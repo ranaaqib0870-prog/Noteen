@@ -1,0 +1,9 @@
+{
+  "appId": "com.noteen.game",
+  "appName": "NO TEEN",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "android": {
+    "allowMixedContent": false
+  }
+}
