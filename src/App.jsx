@@ -166,6 +166,7 @@ function App() {
   const [touchOn, setTouchOn] = useState(savedAudioSettings?.touchOn ?? true);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [legalPage, setLegalPage] = useState(null);
   const [musicStyle, setMusicStyle] = useState(savedAudioSettings?.musicStyle || "piano");
   const audioContextRef = useRef(null);
   const [language, setLanguage] = useState("en");
@@ -1572,10 +1573,80 @@ function App() {
           <span style={{width:42,height:42,borderRadius:"50%",display:"grid",placeItems:"center",background:"#d9b86f",color:"#172b42",fontWeight:900,fontSize:18}}>{(googleUser ? getOnlineDisplayName(googleUser) : "Guest").trim().charAt(0).toUpperCase() || "U"}</span>
           <span><strong>{googleUser ? getOnlineDisplayName(googleUser) : "Guest Player"}</strong><small style={{display:"block",opacity:.7}}>Player account</small></span>
         </div>
+        <div style={{padding:"8px 0 5px",borderTop:"1px solid rgba(255,255,255,.14)",marginTop:6}}>
+          <small style={{display:"block",padding:"2px 10px 6px",opacity:.7,fontWeight:700,letterSpacing:".06em"}}>INFORMATION</small>
+          {[
+            ["about","ⓘ About Us"],
+            ["privacy","🔒 Privacy Policy"],
+            ["terms","📄 Terms & Conditions"],
+            ["contact","✉ Contact Us"]
+          ].map(([key,label]) => <button key={key} className="setting-row" role="menuitem" style={{width:"100%",background:"transparent",border:0,color:"inherit",textAlign:"left",cursor:"pointer"}} onClick={() => { setAccountMenuOpen(false); setLegalPage(key); }}>{label}</button>)}
+        </div>
         <button className="setting-row" role="menuitem" style={{width:"100%",background:"transparent",border:0,color:"inherit",textAlign:"left",cursor:"pointer"}} onClick={() => { setAccountMenuOpen(false); setSettingsOpen(true); }}>⚙ Settings</button>
         <button className="setting-row" role="menuitem" style={{width:"100%",background:"transparent",border:0,color:"inherit",textAlign:"left",cursor:"pointer"}} onClick={() => { setAccountMenuOpen(false); handleAppUpdate(); }} disabled={appUpdating}>↻ {appUpdating ? "Updating…" : "Update app"}</button>
         {googleUser && <button className="setting-row" role="menuitem" style={{width:"100%",background:"transparent",border:0,color:"inherit",textAlign:"left",cursor:"pointer"}} onClick={() => { setAccountMenuOpen(false); signOutSharedAccount(); }}>⇥ Log out</button>}
       </section>}
+      {legalPage && (() => {
+        const pages = {
+          about: {
+            title: "About Us",
+            intro: "NO TEEN Games brings NO TEEN and Little Chess together in one easy-to-use game app.",
+            sections: [
+              ["Our games", "Play locally on one device or challenge the computer. Online multiplayer features require an internet connection and an account."],
+              ["One app, two games", "Both games are available from the same NO TEEN app and share one installation."],
+              ["Fair play", "Please respect other players, use invitations responsibly and do not misuse online features."]
+            ]
+          },
+          privacy: {
+            title: "Privacy Policy",
+            intro: "This policy explains the information used when you play NO TEEN and Little Chess.",
+            sections: [
+              ["Account information", "If you sign in for online play, the authentication provider and our connected game services process account identifiers and basic profile details needed to identify your player account."],
+              ["Online gameplay", "Room codes, player names, invitations, match activity and related game data may be processed to provide online multiplayer, invitations and player lists."],
+              ["Device storage", "The app may store preferences such as sound settings and installation or session information on your device. The service worker may cache app files to support loading and offline play."],
+              ["Notifications", "Push notifications are optional. If you allow them, the app may use a push subscription to deliver game invitations. You can turn notifications off in your device or app settings."],
+              ["Advertising and analytics", "Advertising and analytics are not currently represented as active features in this app. If these services are added, this policy must be updated to identify the providers and explain their data practices before activation."],
+              ["Sharing and retention", "We do not state that personal information is sold. Information is processed by the authentication, hosting and database providers used to operate the game, subject to their own policies. Data may be retained as long as needed to operate and secure online features."],
+              ["Children and safety", "If you are under the age required to consent to online services in your country, use online account features with a parent or guardian's permission. Do not share private or sensitive information in player names or invitations."],
+              ["Your choices", "You can play available local modes without signing in. You may stop using online features, sign out, or disable notifications. Requests about account data should be made through the account or service provider used for sign-in."]
+            ]
+          },
+          terms: {
+            title: "Terms & Conditions",
+            intro: "By using NO TEEN or Little Chess, you agree to use the games responsibly and follow these terms.",
+            sections: [
+              ["Use of the games", "The games are provided for personal entertainment. You must not attempt to disrupt the service, interfere with other players, exploit bugs, or access accounts or rooms without permission."],
+              ["Online play", "Online rooms, invitations and matchmaking depend on internet connectivity and service availability. We cannot guarantee uninterrupted access, delivery of every invitation, or that another player will be available."],
+              ["Fair conduct", "Do not use offensive, misleading, threatening or impersonating player names. Do not spam invitations or harass other players."],
+              ["Availability and changes", "Features may be updated, changed or temporarily unavailable to maintain or improve the games. We will aim to preserve game progress where technically possible, but online match data may not always be recoverable."],
+              ["Advertising and purchases", "If advertising or paid features are introduced, their availability, pricing and applicable terms will be shown before use or purchase. No paid feature is offered by this policy itself."],
+              ["Disclaimer", "The games are provided on an as-available basis. To the extent permitted by law, we disclaim warranties that the service will always be uninterrupted or error-free."],
+              ["Contact and updates", "These terms may be updated when the games or their services change. Continued use after an update means you accept the revised terms."]
+            ]
+          },
+          contact: {
+            title: "Contact Us",
+            intro: "We welcome questions, bug reports and feedback about NO TEEN and Little Chess.",
+            sections: [
+              ["What to include", "When reporting a problem, mention which game you were playing, your device and browser, what you expected to happen, and what happened instead. Do not send passwords, verification codes or private account details."],
+              ["Support contact", "A verified public support email address has not yet been provided for this app. Please do not rely on an unverified email address. Add the official support email here before submitting the site for advertising review."]
+            ]
+          }
+        };
+        const page = pages[legalPage];
+        if (!page) return null;
+        return <div className="settings-backdrop" style={{zIndex:1400}} onClick={() => setLegalPage(null)}>
+          <section className="settings-panel" role="dialog" aria-modal="true" aria-label={page.title} onClick={(e) => e.stopPropagation()} style={{width:"min(94vw,620px)",maxHeight:"min(82dvh,760px)",overflowY:"auto"}}>
+            <div className="settings-heading"><h2>{page.title}</h2><button className="settings-close" onClick={() => setLegalPage(null)} aria-label="Close">×</button></div>
+            <p style={{lineHeight:1.65,opacity:.92}}>{page.intro}</p>
+            {page.sections.map(([heading,body]) => <section key={heading} style={{marginTop:14}}>
+              <h3 style={{fontSize:15,margin:"0 0 5px",color:"#e4c987"}}>{heading}</h3>
+              <p style={{fontSize:13,lineHeight:1.65,margin:0,opacity:.9}}>{body}</p>
+            </section>)}
+            <p style={{fontSize:11,opacity:.65,marginTop:18}}>NO TEEN Games · Privacy and support information</p>
+          </section>
+        </div>;
+      })()}
     </div>
   );
 
