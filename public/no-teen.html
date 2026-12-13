@@ -41,6 +41,12 @@ body.online-auth-pending #roomControls{display:none!important}
 .rules b{color:var(--gold)}.tiny{text-align:center;color:#aab8cc;font-size:12px;margin-top:12px}
 .online-user-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid rgba(230,200,135,.13)}
 .online-user-name{min-width:0;overflow-wrap:anywhere;color:var(--cream)}
+.online-user-avatar{width:34px;height:34px;flex:0 0 34px;border-radius:50%;display:grid;place-items:center;overflow:hidden;background:#29466d;border:1px solid rgba(230,200,135,.5);color:var(--gold);font-size:13px;font-weight:900}
+.online-user-avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%}
+.online-presence-dot{width:10px;height:10px;flex:0 0 10px;border-radius:50%;background:#22c55e;border:2px solid #09172d;box-shadow:0 0 0 1px #22c55e}
+.online-user-meta{display:flex;align-items:center;gap:8px;min-width:0;flex:1}
+.online-user-text{display:flex;flex-direction:column;min-width:0;gap:2px}
+.online-user-state{font-size:10px;color:#65df91;line-height:1.2}
 .online-user-invite{padding:6px 10px;min-height:34px;border-radius:9px;font-size:12px;white-space:nowrap}
 .invite-card{margin:8px 0;padding:10px;border:1px solid rgba(230,200,135,.5);border-radius:11px;background:#142746;color:var(--cream);line-height:1.6}
 .invite-actions{display:flex;gap:8px;margin-top:8px}.invite-actions button{flex:1;min-height:36px;padding:7px;font-size:12px}
@@ -153,6 +159,26 @@ function displayName(user){
  const m=user?.user_metadata||{};
  return m.full_name||m.name||m.preferred_username||m.user_name||(user?.email?user.email.split('@')[0]:'کھلاڑی');
 }
+function displayAvatar(user){
+ const m=user?.user_metadata||{};
+ return m.avatar_url||m.picture||user?.identities?.[0]?.identity_data?.avatar_url||'';
+}
+function addOnlineIdentity(row,user,isSelf=false){
+ const meta=document.createElement('div');meta.className='online-user-meta';
+ const avatar=document.createElement('div');avatar.className='online-user-avatar';
+ const fallback=document.createElement('span');fallback.textContent=(user.username||'ک').trim().slice(0,1).toUpperCase();avatar.appendChild(fallback);
+ if(user.avatar_url){
+  const img=document.createElement('img');img.alt='';img.referrerPolicy='no-referrer';img.src=user.avatar_url;
+  img.addEventListener('error',()=>img.remove(),{once:true});avatar.appendChild(img);
+ }
+ meta.appendChild(avatar);
+ const text=document.createElement('div');text.className='online-user-text';
+ const name=document.createElement('span');name.className='online-user-name';name.textContent=(user.username||'کھلاڑی')+(isSelf?' (آپ)':'');
+ const state=document.createElement('small');state.className='online-user-state';state.textContent='آن لائن';
+ text.append(name,state);meta.appendChild(text);
+ const dot=document.createElement('span');dot.className='online-presence-dot';dot.title='آن لائن';
+ row.append(meta,dot);
+}
 function renderOnlineUsers(){
  const box=document.getElementById('onlineUsersBox'),list=document.getElementById('onlineUsersList');
  if(!box||!list)return;
@@ -163,12 +189,10 @@ function renderOnlineUsers(){
   const empty=document.createElement('div');empty.textContent='اس وقت کوئی دوسرا کھلاڑی آن لائن نہیں۔ آپ کا روم تیار ہے؛ کسی دوست کے آن لائن آنے پر اسے دعوت دیں۔';list.appendChild(empty);
  }
  unique.filter(u=>u.user_id===onlineUser?.id).forEach(u=>{
-  const own=document.createElement('div');own.className='online-user-row';
-  const name=document.createElement('span');name.className='online-user-name';name.textContent='● '+u.username+' (آپ)';own.appendChild(name);list.appendChild(own);
+  const own=document.createElement('div');own.className='online-user-row';addOnlineIdentity(own,u,true);list.appendChild(own);
  });
  others.forEach(u=>{
-  const row=document.createElement('div');row.className='online-user-row';
-  const name=document.createElement('span');name.className='online-user-name';name.textContent='● '+u.username;row.appendChild(name);
+  const row=document.createElement('div');row.className='online-user-row';addOnlineIdentity(row,u);
   const button=document.createElement('button');button.className='online-user-invite';button.textContent='دعوت';
   button.addEventListener('click',()=>sendGameInvite(u));row.appendChild(button);list.appendChild(row);
  });
@@ -185,12 +209,12 @@ async function startOnlinePresence(){
  presenceChannel=supabase.channel('no-teen-online-users',{config:{presence:{key:onlineUser.id}}});
  presenceChannel.on('presence',{event:'sync'},()=>{
   const state=presenceChannel.presenceState();
-  onlineUsers=Object.values(state).flat().map(p=>({user_id:p.user_id,username:p.username||'کھلاڑی'}));
+  onlineUsers=Object.values(state).flat().map(p=>({user_id:p.user_id,username:p.username||'کھلاڑی',avatar_url:p.avatar_url||''}));
   renderOnlineUsers();
  });
  presenceChannel.subscribe(async state=>{
   if(state==='SUBSCRIBED'){
-   await presenceChannel.track({user_id:onlineUser.id,username:displayName(onlineUser),online_at:new Date().toISOString()});
+   await presenceChannel.track({user_id:onlineUser.id,username:displayName(onlineUser),avatar_url:displayAvatar(onlineUser),online_at:new Date().toISOString()});
    onlineMessage('آپ آن لائن ہیں۔ دوسرے کھلاڑی آتے ہی یہاں نظر آئیں گے۔');
   }else if(state==='CHANNEL_ERROR'||state==='TIMED_OUT'){
    onlineMessage('آن لائن فہرست سے کنکشن نہیں ہو سکا۔ انٹرنیٹ چیک کرکے دوبارہ کھولیں۔');
