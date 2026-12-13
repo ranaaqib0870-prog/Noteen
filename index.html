@@ -4,6 +4,12 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#07152e" />
+    <meta name="application-name" content="NO TEEN" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="NO TEEN" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="icon" href="/icons/no-teen-app.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icons/no-teen-app.svg" />
     <meta name="description" content="Play Little Chess and NO TEEN online or locally. Challenge the computer or play with a friend on the same device — no sign-in needed for local games." />
     <meta property="og:type" content="website" />
     <meta property="og:title" content="NO TEEN Games — Little Chess & NO TEEN" />
@@ -15,6 +21,11 @@
     <title>NO TEEN Games — Little Chess & NO TEEN</title>
   </head>
   <body>
+    <script>
+      if ("serviceWorker" in navigator) {
+        window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" }).catch((error) => console.warn("Offline support unavailable:", error)));
+      }
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
