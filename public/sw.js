@@ -72,3 +72,47 @@ self.addEventListener("fetch", (event) => {
     })());
   }
 });
+
+self.addEventListener("push", (event) => {
+  let payload = {};
+  try { payload = event.data ? event.data.json() : {}; } catch {}
+  const title = payload.title || "NO TEEN — Game Invitation";
+  const options = {
+    body: payload.body || "A player invited you to an online game.",
+    icon: payload.icon || "/icons/no-teen-app.svg",
+    badge: payload.badge || "/icons/no-teen-app.svg",
+    tag: payload.tag || "no-teen-game-invite",
+    renotify: true,
+    data: payload.data || {},
+    actions: Array.isArray(payload.actions) ? payload.actions.slice(0, 2) : [
+      { action: "accept", title: "Accept" },
+      { action: "decline", title: "Decline" }
+    ]
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const data = event.notification.data || {};
+  const action = ["accept", "decline"].includes(event.action) ? event.action : "open";
+  const game = data.game === "little-chess" ? "little-chess" : "no-teen";
+  const target = new URL("/", self.location.origin);
+  target.searchParams.set("game", game);
+  target.searchParams.set("mode", "online");
+  if (action !== "open" && data.inviteId) {
+    target.searchParams.set("pushInvite", data.inviteId);
+    target.searchParams.set("pushAction", action);
+  }
+
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    const existing = windows.find((client) => new URL(client.url).origin === self.location.origin);
+    if (existing) {
+      await existing.navigate(target.toString());
+      await existing.focus();
+      return;
+    }
+    await self.clients.openWindow(target.toString());
+  })());
+});
