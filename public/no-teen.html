@@ -52,6 +52,17 @@ body.online-auth-pending #roomControls{display:none!important}
 .boardbox{display:block}
 .boardbox svg{flex:initial;min-height:initial}
 @media(max-width:700px){.nt-player-bar{min-height:35px;padding:4px 8px}.nt-player-name{font-size:12px}}
+/* Focused play view: keep the approved board artwork intact and prevent page scrolling. */
+html.nt-game-active,html.nt-game-active body{height:100%;min-height:100%;overflow:hidden!important;overscroll-behavior:none}
+body.nt-game-active .wrap{position:fixed;inset:0;width:100%;height:100dvh;min-height:0;max-width:none;margin:0;padding:8px;display:grid;place-items:center;overflow:hidden}
+body.nt-game-active .head,body.nt-game-active #cpuDifficulty,body.nt-game-active .side{display:none!important}
+body.nt-game-active .layout{display:block;width:100%;height:100%;min-height:0}
+body.nt-game-active .status,body.nt-game-active .actions,body.nt-game-active .rules,body.nt-game-active .tiny{display:none!important}
+body.nt-game-active .boardbox{width:min(100%,455px,calc(100dvh - 92px));max-width:455px;margin:auto;padding:7px;border-radius:16px}
+body.nt-game-active .boardbox svg{width:100%;max-width:430px;margin:auto;touch-action:none}
+body.nt-game-active .nt-player-bar{min-height:34px;margin-bottom:5px;padding:4px 8px}
+@media(max-height:520px){body.nt-game-active .boardbox{width:min(100%,calc(100dvh - 78px));padding:5px}body.nt-game-active .nt-player-bar{min-height:27px;margin-bottom:3px;padding:2px 6px}body.nt-game-active .nt-player-name{font-size:10px}body.nt-game-active .nt-player-bar strong{font-size:9px}}
+
 
 </style>
 </head>
@@ -90,17 +101,8 @@ body.online-auth-pending #roomControls{display:none!important}
 <div id="roomInfo" style="margin-top:9px;color:var(--cream);font-size:13px;line-height:1.7"></div>
 </div>
 <div class="actions"><button id="new">نیا کھیل</button><button class="secondary" id="undo" disabled>واپس</button></div>
-<div class="rules">
-<b>کھیلنے کا طریقہ</b><br>
-1۔ دونوں کھلاڑی باری باری 9، 9 مہرے لگائیں۔<br>
-2۔ اپنی تین مہروں کی سیدھی قطار بنائیں تو مخالف کا ایک مہرہ ہٹائیں۔<br>
-3۔ تمام مہرے لگنے کے بعد مہرہ ملحقہ خالی نقطے پر چلائیں۔<br>
-4۔ صرف 3 مہرے رہ جائیں تو کسی بھی خالی نقطے پر جا سکتے ہیں۔<br>
-5۔ جس کے مہرے 2 رہ جائیں یا چال نہ ہو، وہ ہار جائے گا۔
-</div>
-<div class="tiny">NO TEEN • نو ترین</div>
 </aside></div></div>
-<div class="winner-backdrop" id="winnerResult" hidden role="dialog" aria-modal="true" aria-labelledby="winnerResultTitle"><section class="winner-result-card"><div class="winner-result-crown">♛</div><div class="winner-result-title" id="winnerResultTitle">Player Wins!</div><div class="winner-result-name" id="winnerResultName"></div><button type="button" id="winnerPlayAgain">Play Again</button><button type="button" class="secondary" id="winnerClose">Close Result</button></section></div>
+<div class="winner-backdrop" id="winnerResult" hidden role="dialog" aria-modal="true" aria-labelledby="winnerResultTitle"><section class="winner-result-card"><div class="winner-result-crown">♛</div><div class="winner-result-title" id="winnerResultTitle">Player Wins!</div><div class="winner-result-name" id="winnerResultName"></div><button type="button" id="winnerPlayAgain">New Game</button><button type="button" class="secondary" id="winnerClose">Back to Menu</button></section></div>
 <script type="module">
 (()=>{
 const pts=[[55,55],[300,55],[545,55],[135,135],[300,135],[465,135],[215,215],[300,215],[385,215],[545,300],[465,300],[385,300],[385,385],[300,385],[215,385],[135,465],[300,465],[465,465],[55,545],[300,545],[545,545],[135,300],[215,300],[465,300]];
@@ -591,7 +593,7 @@ function showMoveEffect(from,to,player){
  draw();
  setTimeout(()=>{if(moveEffect?.id===id){moveEffect=null;draw();}},700);
 }
-function setup(){hideWinner();board=Array(24).fill(null);turn='W';placed={W:0,B:0};selected=null;removeMode=false;over=false;history=[];draw();say('سفید کی باری ہے۔ کسی خالی نقطے کو دبائیں اور پہلا مہرہ رکھیں۔');}
+function setup(){hideWinner();document.body.classList.toggle('nt-game-active',mode.value!=='online');board=Array(24).fill(null);turn='W';placed={W:0,B:0};selected=null;removeMode=false;over=false;history=[];draw();say('سفید کی باری ہے۔ کسی خالی نقطے کو دبائیں اور پہلا مہرہ رکھیں۔');}
 function say(t){status.textContent=t}
 function count(c){return board.filter(x=>x===c).length}
 function inMill(i,c){return mills.some(m=>m.includes(i)&&m.every(n=>board[n]===c))}
@@ -702,7 +704,7 @@ function cpu(){
  finishTurn();
 }
 document.getElementById('new').addEventListener('click',setup);
-document.getElementById('winnerClose').addEventListener('click',hideWinner);
+document.getElementById('winnerClose').addEventListener('click',()=>{window.parent.location.href='/';});
 document.getElementById('winnerPlayAgain').addEventListener('click',()=>{hideWinner();if(mode.value==='online'){createOnlineRoom();}else{setup();}});
 document.getElementById('undo').addEventListener('click',restore);
 mode.addEventListener('change',()=>{if(mode.value==='online'&&!navigator.onLine){mode.value='cpu';say('آن لائن کھیلنے کے لیے انٹرنیٹ ضروری ہے۔ Computer اور Two Players آف لائن چلتے ہیں۔');}setup();onlinePanel.style.display=mode.value==='online'?'block':'none';cpuDifficultyBox.style.display=mode.value==='cpu'?'block':'none';seeOnlineBtn.style.display=mode.value==='online'?'block':'none';document.body.classList.toggle('online-auth-pending',mode.value==='online'&&!onlineUser);if(mode.value==='online'){say('آن لائن کھیل کے لیے Google سے لاگ اِن کریں۔');initializeOnlineAuth().catch(e=>onlineMessage(e.message||'لاگ اِن چیک نہیں ہو سکا۔'));}else{onlineRoom=null;stopRoomChannel();}});
