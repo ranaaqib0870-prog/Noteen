@@ -91,6 +91,11 @@ function App() {
   const savedAudioSettings = (() => { try { return JSON.parse(localStorage.getItem("game-audio-settings") || "null"); } catch { return null; } })();
   const [sharedAuthReady, setSharedAuthReady] = useState(false);
   const [pushNotificationStatus, setPushNotificationStatus] = useState("Notifications are not enabled on this device.");
+  const [pushNotificationsEnabled, setPushNotificationsEnabled] = useState(false);
+  const [showNotificationPrompt, setShowNotificationPrompt] = useState(() => {
+    try { return isStandaloneApp && !localStorage.getItem("no-teen-notification-prompt-choice") && (!("Notification" in window) || Notification.permission === "default"); }
+    catch { return false; }
+  });
   const [appUpdating, setAppUpdating] = useState(false);
   const [deferredInstallPrompt, setDeferredInstallPrompt] = useState(null);
   const [isInstalled, setIsInstalled] = useState(isStandaloneApp);
@@ -575,7 +580,6 @@ function App() {
 
   const enableGameNotifications = async () => {
     try {
-      if (!googleUser) throw new Error("Please sign in with Google or Facebook before enabling game notifications.");
       if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
         throw new Error("Push notifications are not supported by this browser. Install the NO TEEN app in Chrome on Android.");
       }
@@ -590,12 +594,46 @@ function App() {
       const { publicKey } = await keyResponse.json();
       let subscription = await registration.pushManager.getSubscription();
       if (!subscription) subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: decodePushKey(publicKey) });
-      const client = await getOnlineClient();
-      await persistPushSubscription(client, onlineUserRef.current || googleUser, subscription);
-      setPushNotificationStatus("Game invitation notifications are enabled on this device.");
+      if (googleUser) {
+        const client = await getOnlineClient();
+        await persistPushSubscription(client, onlineUserRef.current || googleUser, subscription);
+      }
+      setPushNotificationsEnabled(true);
+      setPushNotificationStatus(googleUser ? "Game invitation notifications are enabled on this device." : "Allowed. Sign in to receive game invitations.");
+      try { localStorage.setItem("no-teen-notification-prompt-choice", "allowed"); } catch {}
+      setShowNotificationPrompt(false);
+      return true;
     } catch (error) {
       setPushNotificationStatus(error.message || "Could not enable game notifications.");
+      return false;
     }
+  };
+
+  const disableGameNotifications = async () => {
+    try {
+      if ("serviceWorker" in navigator) {
+        const registration = await navigator.serviceWorker.getRegistration("/sw.js");
+        const subscription = registration ? await registration.pushManager.getSubscription() : null;
+        if (subscription) {
+          if (googleUser) {
+            const client = await getOnlineClient();
+            await client.from("game_push_subscriptions").delete().eq("user_id", googleUser.id).eq("endpoint", subscription.endpoint);
+          }
+          await subscription.unsubscribe();
+        }
+      }
+      setPushNotificationsEnabled(false);
+      setPushNotificationStatus("Game invitation notifications are disabled on this device.");
+      try { localStorage.setItem("no-teen-notification-prompt-choice", "rejected"); } catch {}
+    } catch (error) {
+      setPushNotificationStatus(error.message || "Could not disable game notifications.");
+    }
+  };
+
+  const rejectNotificationPrompt = () => {
+    try { localStorage.setItem("no-teen-notification-prompt-choice", "rejected"); } catch {}
+    setShowNotificationPrompt(false);
+    setPushNotificationStatus("Notifications are off. You can enable them anytime in Settings.");
   };
 
   const notifyGameInvite = async (client, inviteId) => {
@@ -1506,6 +1544,16 @@ function App() {
           </div>
           <small>Signing in creates an account automatically if you are new. Existing players can use the same button to log in.</small>
         </section>
+        {showNotificationPrompt && <div className="settings-backdrop" style={{zIndex:11000}} role="presentation">
+          <section className="settings-panel" role="dialog" aria-modal="true" aria-labelledby="notificationPromptTitle" style={{maxWidth:380}}>
+            <div className="settings-heading"><h2 id="notificationPromptTitle">Allow Notifications?</h2></div>
+            <p style={{lineHeight:1.55}}>Game invitations will appear on your phone screen, even while you are playing or when the app is closed.</p>
+            <div style={{display:"flex",gap:10,marginTop:18}}>
+              <button className="online-secondary-button" style={{flex:1}} onClick={rejectNotificationPrompt}>Reject</button>
+              <button className="signup-google-button" style={{flex:1}} onClick={enableGameNotifications}>Allow</button>
+            </div>
+          </section>
+        </div>}
         <p className="signup-footer">NO TEEN <span>•</span> LITTLE CHESS</p>
       </main>
     );
@@ -1537,7 +1585,7 @@ function App() {
             <label className="setting-row"><span><strong>Sound Effects</strong><small>Moves, captures and game events</small></span><input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} /></label>
             <label className="setting-row"><span><strong>Touch Sounds</strong><small>Button taps and typing-style clicks</small></span><input type="checkbox" checked={touchOn} onChange={(e) => setTouchOn(e.target.checked)} /></label>
             <label className="setting-track"><span><strong>Music Style</strong><small>Choose your background melody</small></span><select value={musicStyle} onChange={(e) => setMusicStyle(e.target.value)}><option value="piano">Soft Piano</option><option value="ambient">Calm Ambient</option><option value="classic">Classic Melody</option></select></label>
-            <div className="setting-row"><span><strong>Game Invitations</strong><small>{pushNotificationStatus}</small></span><button className="signup-google-button" style={{width:"auto",minHeight:38,padding:"8px 14px",flexShrink:0}} onClick={enableGameNotifications}>Enable</button></div>
+            <div className="setting-row"><span><strong>Game Invitations</strong><small>{pushNotificationStatus}</small></span><button className={pushNotificationsEnabled ? "online-secondary-button" : "signup-google-button"} style={{width:"auto",minHeight:38,padding:"8px 14px",flexShrink:0}} onClick={pushNotificationsEnabled ? disableGameNotifications : enableGameNotifications}>{pushNotificationsEnabled ? "Disable" : "Enable"}</button></div>
           </section>
         </div>}
         <header className="topbar">
@@ -1692,7 +1740,7 @@ function App() {
             <label className="setting-row"><span><strong>Sound Effects</strong><small>Moves, captures and game events</small></span><input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} /></label>
             <label className="setting-row"><span><strong>Touch Sounds</strong><small>Button taps and typing-style clicks</small></span><input type="checkbox" checked={touchOn} onChange={(e) => setTouchOn(e.target.checked)} /></label>
             <label className="setting-track"><span><strong>Music Style</strong><small>Choose your background melody</small></span><select value={musicStyle} onChange={(e) => setMusicStyle(e.target.value)}><option value="piano">Soft Piano</option><option value="ambient">Calm Ambient</option><option value="classic">Classic Melody</option></select></label>
-            <div className="setting-row"><span><strong>Game Invitations</strong><small>{pushNotificationStatus}</small></span><button className="signup-google-button" style={{width:"auto",minHeight:38,padding:"8px 14px",flexShrink:0}} onClick={enableGameNotifications}>Enable</button></div>
+            <div className="setting-row"><span><strong>Game Invitations</strong><small>{pushNotificationStatus}</small></span><button className={pushNotificationsEnabled ? "online-secondary-button" : "signup-google-button"} style={{width:"auto",minHeight:38,padding:"8px 14px",flexShrink:0}} onClick={pushNotificationsEnabled ? disableGameNotifications : enableGameNotifications}>{pushNotificationsEnabled ? "Disable" : "Enable"}</button></div>
           </section>
         </div>}
         <header className="topbar">
@@ -1757,7 +1805,7 @@ function App() {
             <label className="setting-row"><span><strong>Sound Effects</strong><small>Moves, captures and game events</small></span><input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} /></label>
             <label className="setting-row"><span><strong>Touch Sounds</strong><small>Button taps and typing-style clicks</small></span><input type="checkbox" checked={touchOn} onChange={(e) => setTouchOn(e.target.checked)} /></label>
             <label className="setting-track"><span><strong>Music Style</strong><small>Choose your background melody</small></span><select value={musicStyle} onChange={(e) => setMusicStyle(e.target.value)}><option value="piano">Soft Piano</option><option value="ambient">Calm Ambient</option><option value="classic">Classic Melody</option></select></label>
-            <div className="setting-row"><span><strong>Game Invitations</strong><small>{pushNotificationStatus}</small></span><button className="signup-google-button" style={{width:"auto",minHeight:38,padding:"8px 14px",flexShrink:0}} onClick={enableGameNotifications}>Enable</button></div>
+            <div className="setting-row"><span><strong>Game Invitations</strong><small>{pushNotificationStatus}</small></span><button className={pushNotificationsEnabled ? "online-secondary-button" : "signup-google-button"} style={{width:"auto",minHeight:38,padding:"8px 14px",flexShrink:0}} onClick={pushNotificationsEnabled ? disableGameNotifications : enableGameNotifications}>{pushNotificationsEnabled ? "Disable" : "Enable"}</button></div>
           </section>
         </div>}
         <header className="topbar game-topbar">
@@ -1836,7 +1884,7 @@ function App() {
           <label className="setting-row"><span><strong>Sound Effects</strong><small>Moves, captures and game events</small></span><input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} /></label>
           <label className="setting-row"><span><strong>Touch Sounds</strong><small>Button taps and typing-style clicks</small></span><input type="checkbox" checked={touchOn} onChange={(e) => setTouchOn(e.target.checked)} /></label>
           <label className="setting-track"><span><strong>Music Style</strong><small>Choose your background melody</small></span><select value={musicStyle} onChange={(e) => setMusicStyle(e.target.value)}><option value="piano">Soft Piano</option><option value="ambient">Calm Ambient</option><option value="classic">Classic Melody</option></select></label>
-            <div className="setting-row"><span><strong>Game Invitations</strong><small>{pushNotificationStatus}</small></span><button className="signup-google-button" style={{width:"auto",minHeight:38,padding:"8px 14px",flexShrink:0}} onClick={enableGameNotifications}>Enable</button></div>
+            <div className="setting-row"><span><strong>Game Invitations</strong><small>{pushNotificationStatus}</small></span><button className={pushNotificationsEnabled ? "online-secondary-button" : "signup-google-button"} style={{width:"auto",minHeight:38,padding:"8px 14px",flexShrink:0}} onClick={pushNotificationsEnabled ? disableGameNotifications : enableGameNotifications}>{pushNotificationsEnabled ? "Disable" : "Enable"}</button></div>
         </section>
       </div>}
       {state.variant !== "fun" ? (
