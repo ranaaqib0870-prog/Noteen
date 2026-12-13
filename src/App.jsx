@@ -66,13 +66,16 @@ function App() {
   const onlineReturn = initialParams.get("online") === "1" || (requestedGame === "little-chess" && requestedMode === "online") || pendingGameReturn === "little-chess-online";
   const noTeenOnlineReturn = (requestedGame === "no-teen" && requestedMode === "online") || pendingGameReturn === "no-teen-online";
   const validScreens = ["welcome", "auth", "games", "modes", "no-teen-modes", "game", "no-teen-game", "rules"];
-  const initialScreen = validScreens.includes(updateReturn?.screen) ? updateReturn.screen : noTeenOnlineReturn ? "no-teen-game"
+  const isStandaloneApp = (() => { try { return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true; } catch { return false; } })();
+  const normalInitialScreen = validScreens.includes(updateReturn?.screen) ? updateReturn.screen : noTeenOnlineReturn ? "no-teen-game"
     : onlineReturn ? "game"
     : pendingNoTeenSignupReturn === "1" ? "games"
     : isNoTeenMode ? "no-teen-game"
     : isLittleChessMode ? "game"
     : requestedGame === "no-teen" ? "no-teen-modes"
     : requestedGame === "little-chess" ? "modes" : "welcome";
+  // Browser visitors see the install landing first; the installed PWA opens the normal app.
+  const initialScreen = isStandaloneApp ? normalInitialScreen : "install";
   const [screen, setScreen] = useState(initialScreen);
   const [mode, setMode] = useState(["local", "ai", "online"].includes(updateReturn?.mode) ? updateReturn.mode : onlineReturn ? "online" : isLittleChessMode ? requestedMode : "local");
   const [gameVariant, setGameVariant] = useState(updateReturn?.gameVariant === "fun" ? "fun" : "hard");
@@ -86,17 +89,16 @@ function App() {
   const [sharedAuthReady, setSharedAuthReady] = useState(false);
   const [appUpdating, setAppUpdating] = useState(false);
   const [deferredInstallPrompt, setDeferredInstallPrompt] = useState(null);
-  const [isInstalled, setIsInstalled] = useState(() => { try { return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true; } catch { return false; } });
+  const [isInstalled, setIsInstalled] = useState(isStandaloneApp);
   const installApp = async () => {
     if (isInstalled) return;
     if (!deferredInstallPrompt) {
-      window.alert("To install NO TEEN: open the browser menu (⋮) and choose Install app or Add to Home screen. This one app icon opens both NO TEEN and Little Chess.");
+      window.alert("To install NO TEEN, open the browser menu (⋮) and choose Install app or Add to Home screen. Then open the NO TEEN icon. One app includes both NO TEEN and Little Chess.");
       return;
     }
     try {
       deferredInstallPrompt.prompt();
-      const choice = await deferredInstallPrompt.userChoice;
-      if (choice?.outcome === "accepted") setIsInstalled(true);
+      await deferredInstallPrompt.userChoice;
     } catch {}
     setDeferredInstallPrompt(null);
   };
@@ -609,8 +611,15 @@ function App() {
   };
 
   useEffect(() => {
-    const onInstallPrompt = (event) => { event.preventDefault(); setDeferredInstallPrompt(event); };
-    const onInstalled = () => { setIsInstalled(true); setDeferredInstallPrompt(null); };
+    const onInstallPrompt = (event) => {
+      event.preventDefault();
+      setDeferredInstallPrompt(event);
+    };
+    const onInstalled = () => {
+      setIsInstalled(true);
+      setDeferredInstallPrompt(null);
+      // The browser remains on this page; launch the installed NO TEEN icon to enter the app.
+    };
     window.addEventListener("beforeinstallprompt", onInstallPrompt);
     window.addEventListener("appinstalled", onInstalled);
     return () => { window.removeEventListener("beforeinstallprompt", onInstallPrompt); window.removeEventListener("appinstalled", onInstalled); };
@@ -1327,13 +1336,30 @@ function App() {
     setDestinations([]);
   };
 
+  if (screen === "install") {
+    return (
+      <main className="app-shell menu-screen signup-screen" style={{minHeight:"100svh",display:"grid",placeItems:"center",padding:"24px"}}>
+        <section className="signup-card" style={{width:"min(100%,420px)",textAlign:"center",border:"1px solid rgba(225,194,133,.55)",boxShadow:"0 24px 70px rgba(0,0,0,.35)"}}>
+          <div className="signup-emblem"><span>NT</span><i>♟</i></div>
+          <p className="eyebrow">ONE APP · ONE ICON · TWO GAMES</p>
+          <h2>INSTALL THIS GAME</h2>
+          <p>Install this game and continue with this app</p>
+          <button className="signup-google-button" onClick={installApp} style={{width:"100%"}}>⬇ Install This Game</button>
+          {!deferredInstallPrompt && <small style={{display:"block",marginTop:12}}>اگر انسٹال کا پیغام نہ کھلے تو براؤزر کے ⋮ مینو میں Install app یا Add to Home screen منتخب کریں۔</small>}
+          <p style={{marginTop:20,marginBottom:0}}>
+            <a href="/" onClick={(event) => { event.preventDefault(); setScreen("welcome"); }} style={{color:"inherit",textDecoration:"underline",textUnderlineOffset:"4px",cursor:"pointer"}}>Continue with this app</a>
+          </p>
+        </section>
+      </main>
+    );
+  }
+
   if (screen === "welcome") {
     return (
       <main className="app-shell menu-screen signup-screen">
         <header className="topbar signup-topbar">
           <div className="brand-mark">NT</div>
           <div><h1>NO TEEN Games</h1><p>نو ترین گیمز</p></div>
-          <button className="update-button" onClick={installApp} disabled={isInstalled}>{isInstalled ? "✓ Installed" : "⬇ Install App"}</button>
            <button className="update-button" onClick={handleAppUpdate} disabled={appUpdating}>{appUpdating ? "Updating…" : "↻ Update"}</button>
         </header>
         <section className="signup-card signup-portal">
