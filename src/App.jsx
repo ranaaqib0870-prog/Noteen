@@ -91,7 +91,7 @@ function App() {
     const onNoTeenGameCompleted = (event) => {
       const frame = document.querySelector('iframe[title="NO TEEN classic game"]');
       if (event.origin !== window.location.origin || event.source !== frame?.contentWindow || event.data?.type !== "NO_TEEN_GAME_COMPLETED") return;
-      void showGameEndAd();
+      void showGameEndAd("no-teen");
     };
     window.addEventListener("message", onNoTeenGameCompleted);
     return () => window.removeEventListener("message", onNoTeenGameCompleted);
@@ -470,7 +470,7 @@ function App() {
     if (mode === "online" && onlineRoom?.status !== "finished") return;
     if (previousAdWinnerRef.current !== null) return;
     previousAdWinnerRef.current = visibleWinner;
-    void showGameEndAd();
+    void showGameEndAd("little-chess");
   }, [visibleWinner, mode, onlineRoom?.status]);
   const isAiTurn = mode === "ai" && state.turn === 2;
   const canPlayOnline = mode !== "online" || (onlineRoom?.status === "playing" && onlineRoom.current_turn === onlineUserRef.current?.id && !onlineBusy);
