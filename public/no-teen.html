@@ -42,6 +42,16 @@ body.online-auth-pending #roomControls{display:none!important}
 .winner-backdrop{position:fixed;inset:0;z-index:10050;display:grid;place-items:center;padding:18px;background:rgba(2,8,20,.82);backdrop-filter:blur(6px)}.winner-backdrop[hidden]{display:none!important}.winner-result-card{width:min(100%,390px);padding:25px 20px;text-align:center;border:2px solid var(--gold);border-radius:22px;background:linear-gradient(155deg,#20395d,#09172d);box-shadow:0 24px 70px #000b}.winner-result-crown{font-size:54px;line-height:1.2;color:var(--gold)}.winner-result-title{margin:10px 0 5px;color:var(--gold);font-size:clamp(24px,7vw,34px);font-weight:900}.winner-result-name{font-size:20px;font-weight:800;margin:8px 0 18px}.winner-result-card button{width:100%;margin-top:8px}
 @media(max-width:700px){.layout{grid-template-columns:minmax(0,1fr)}.side{order:2}.boardbox{padding:8px}.wrap{padding:10px}}
 .head{position:relative}.head-tools{display:flex;justify-content:center;gap:9px;flex-wrap:wrap;margin:10px auto 14px}.head-tool{min-height:38px;padding:7px 14px;font-size:12px}.settings-backdrop{position:fixed;inset:0;z-index:9999;background:#020916c9;display:grid;place-items:center;padding:18px;backdrop-filter:blur(5px)}.settings-backdrop[hidden]{display:none!important}.settings-card{width:min(100%,390px);padding:18px;border:1px solid rgba(230,200,135,.55);border-radius:20px;background:linear-gradient(155deg,#142746,#09172d);box-shadow:0 22px 70px #0009;color:var(--cream)}.settings-title{display:flex;align-items:center;justify-content:space-between;color:var(--gold);font-size:19px;margin-bottom:10px}.settings-close{width:38px;padding:4px;font-size:22px}.settings-option{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 2px;border-top:1px solid #ffffff1a;font-size:14px}.settings-option input{width:20px;height:20px;accent-color:#d9b66f}.settings-option select{max-width:145px;padding:8px;background:#20395d;color:var(--cream);border:1px solid #b99458}.settings-save{width:100%;margin-top:12px}.music-toggle{margin:8px auto 0;min-height:34px;padding:6px 13px;border-radius:18px;font-size:12px;background:linear-gradient(135deg,#f1d58e,#bd9250);color:#1a211b}.music-toggle[aria-pressed="false"]{background:#20395d;color:var(--cream);border:1px solid rgba(230,200,135,.35)}
+
+.nt-player-bar{width:100%;max-width:600px;min-height:38px;margin:0 auto 7px;padding:5px 10px;display:flex;align-items:center;gap:9px;border:1px solid rgba(230,200,135,.42);border-radius:10px;background:linear-gradient(110deg,#10213d,#1c3457);color:var(--cream);box-shadow:0 3px 9px #0003}
+.nt-player-bar.active{border-color:var(--gold);box-shadow:0 0 0 1px rgba(230,200,135,.2),0 3px 9px #0003}
+.nt-player-name{font-size:13px;font-weight:800;color:var(--gold);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.nt-player-bar strong{font-size:11px;white-space:nowrap;color:#f4ead5}
+.nt-player-bar small{font-size:8px;font-weight:900;letter-spacing:.05em;color:#c8d3e3;white-space:nowrap}
+.boardbox{display:flex;flex-direction:column;gap:2px}
+.boardbox svg{flex:1 1 auto;min-height:0}
+@media(max-width:700px){.nt-player-bar{min-height:35px;padding:4px 8px}.nt-player-name{font-size:12px}}
+
 </style>
 </head>
 <body>
@@ -51,19 +61,18 @@ body.online-auth-pending #roomControls{display:none!important}
 <div id="cpuDifficulty" style="display:none;max-width:520px;margin:0 auto 14px;padding:10px;border:1px solid rgba(230,200,135,.35);border-radius:14px;background:#142746;text-align:center"><div style="color:var(--gold);font-weight:800;margin-bottom:8px">Computer Difficulty</div><div style="display:flex;gap:8px"><button type="button" class="secondary" data-difficulty="easy" style="flex:1">Easy</button><button type="button" class="secondary" data-difficulty="medium" style="flex:1">Medium</button><button type="button" class="secondary" data-difficulty="hard" style="flex:1">Hard</button></div></div>
 <div class="layout">
 <section class="boardbox">
+<div class="nt-player-bar active" id="pW"><span class="dot white"></span><span class="nt-player-name" id="wname">سفید</span><strong id="wcount">9 مہرے باقی</strong><small>PLAYER 1</small></div>
 <svg id="board" viewBox="0 0 600 600" role="group" aria-label="نو ترین کھیل کا بورڈ">
 <g class="boardline">
 <rect x="55" y="55" width="490" height="490"/><rect x="135" y="135" width="330" height="330"/><rect x="215" y="215" width="170" height="170"/>
 <path d="M300 55V215 M300 385V545 M55 300H215 M385 300H545"/>
 </g><defs><radialGradient id="pieceBlackGradient" cx="34%" cy="25%" r="78%"><stop offset="0%" stop-color="#343434"/><stop offset="58%" stop-color="#111111"/><stop offset="100%" stop-color="#050505"/></radialGradient><radialGradient id="pieceGoldGradient" cx="34%" cy="25%" r="78%"><stop offset="0%" stop-color="#fff078"/><stop offset="58%" stop-color="#f5c92e"/><stop offset="100%" stop-color="#c58e1e"/></radialGradient></defs><g id="points"></g>
 </svg>
+<div class="nt-player-bar" id="pB"><span class="dot black"></span><span class="nt-player-name" id="bname">کالا</span><strong id="bcount">9 مہرے باقی</strong><small>PLAYER 2</small></div>
 </section>
 <aside class="side">
 <div class="status" id="status" aria-live="polite">کھیل شروع کرنے کے لیے موڈ منتخب کریں۔</div>
-<div class="players">
-<div class="player active" id="pW"><span class="dot white"></span> <span id="wname">سفید</span> <div id="wcount">9 مہرے باقی</div></div>
-<div class="player" id="pB"><span class="dot black"></span> <span id="bname">کالا</span> <div id="bcount">9 مہرے باقی</div></div>
-</div>
+
 <select id="mode" aria-hidden="true" tabindex="-1" style="display:none"><option value="cpu">Play with computer</option><option value="local">Two players</option><option value="online">Play online</option></select>
 <button type="button" id="seeOnlineBtn" class="secondary" style="display:none;width:100%;margin:8px 0">آن لائن کھلاڑی دیکھیں</button>
 <div id="onlinePanel" style="display:none;margin:10px 14px;padding:14px;border:1px solid rgba(230,200,135,.35);border-radius:14px;background:linear-gradient(145deg,#142746,#0d1b32)">
