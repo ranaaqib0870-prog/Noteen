@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches:
-      - android-admob-wrapper-2026-12-13
+      - admob-test-integration-2026-12-13
     paths:
       - "src/**"
       - "public/**"
@@ -12,6 +12,7 @@ on:
       - "package.json"
       - "package-lock.json"
       - "capacitor.config.ts"
+      - "capacitor.config.json"
       - ".github/workflows/android-debug.yml"
 
 permissions:
