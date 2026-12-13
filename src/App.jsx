@@ -492,8 +492,11 @@ function App() {
       try { window.sessionStorage.removeItem("no-teen-pending-online"); } catch {}
       if (pending === "little-chess") { restart("online"); setScreen("game"); setMode("online"); }
       if (pending === "no-teen") { setNoTeenMode("online"); setScreen("no-teen-game"); }
+    } else if (shareInviteCode) {
+      if (shareInviteGame === "no-teen") { setNoTeenMode("online"); setScreen("no-teen-game"); }
+      else { restart("online"); setMode("online"); setScreen("game"); }
     } else if (screen === "welcome" || screen === "auth") setScreen("games");
-  }, [sharedAuthReady, googleUser]);
+  }, [sharedAuthReady, googleUser, shareInviteCode, shareInviteGame]);
 
   useEffect(() => {
     if (!sharedAuthReady || googleUser) return;
