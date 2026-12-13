@@ -39,6 +39,7 @@ body.online-auth-pending #roomControls{display:none!important}
 .online-user-invite{padding:6px 10px;min-height:34px;border-radius:9px;font-size:12px;white-space:nowrap}
 .invite-card{margin:8px 0;padding:10px;border:1px solid rgba(230,200,135,.5);border-radius:11px;background:#142746;color:var(--cream);line-height:1.6}
 .invite-actions{display:flex;gap:8px;margin-top:8px}.invite-actions button{flex:1;min-height:36px;padding:7px;font-size:12px}
+.winner-backdrop{position:fixed;inset:0;z-index:10050;display:grid;place-items:center;padding:18px;background:rgba(2,8,20,.82);backdrop-filter:blur(6px)}.winner-backdrop[hidden]{display:none!important}.winner-result-card{width:min(100%,390px);padding:25px 20px;text-align:center;border:2px solid var(--gold);border-radius:22px;background:linear-gradient(155deg,#20395d,#09172d);box-shadow:0 24px 70px #000b}.winner-result-crown{font-size:54px;line-height:1.2;color:var(--gold)}.winner-result-title{margin:10px 0 5px;color:var(--gold);font-size:clamp(24px,7vw,34px);font-weight:900}.winner-result-name{font-size:20px;font-weight:800;margin:8px 0 18px}.winner-result-card button{width:100%;margin-top:8px}
 @media(max-width:700px){.layout{grid-template-columns:minmax(0,1fr)}.side{order:2}.boardbox{padding:8px}.wrap{padding:10px}}
 .head{position:relative}.head-tools{display:flex;justify-content:center;gap:9px;flex-wrap:wrap;margin:10px auto 14px}.head-tool{min-height:38px;padding:7px 14px;font-size:12px}.settings-backdrop{position:fixed;inset:0;z-index:9999;background:#020916c9;display:grid;place-items:center;padding:18px;backdrop-filter:blur(5px)}.settings-backdrop[hidden]{display:none!important}.settings-card{width:min(100%,390px);padding:18px;border:1px solid rgba(230,200,135,.55);border-radius:20px;background:linear-gradient(155deg,#142746,#09172d);box-shadow:0 22px 70px #0009;color:var(--cream)}.settings-title{display:flex;align-items:center;justify-content:space-between;color:var(--gold);font-size:19px;margin-bottom:10px}.settings-close{width:38px;padding:4px;font-size:22px}.settings-option{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 2px;border-top:1px solid #ffffff1a;font-size:14px}.settings-option input{width:20px;height:20px;accent-color:#d9b66f}.settings-option select{max-width:145px;padding:8px;background:#20395d;color:var(--cream);border:1px solid #b99458}.settings-save{width:100%;margin-top:12px}.music-toggle{margin:8px auto 0;min-height:34px;padding:6px 13px;border-radius:18px;font-size:12px;background:linear-gradient(135deg,#f1d58e,#bd9250);color:#1a211b}.music-toggle[aria-pressed="false"]{background:#20395d;color:var(--cream);border:1px solid rgba(230,200,135,.35)}
 </style>
@@ -89,6 +90,7 @@ body.online-auth-pending #roomControls{display:none!important}
 </div>
 <div class="tiny">NO TEEN • نو ترین</div>
 </aside></div></div>
+<div class="winner-backdrop" id="winnerResult" hidden role="dialog" aria-modal="true" aria-labelledby="winnerResultTitle"><section class="winner-result-card"><div class="winner-result-crown">♛</div><div class="winner-result-title" id="winnerResultTitle">Player Wins!</div><div class="winner-result-name" id="winnerResultName"></div><button type="button" id="winnerPlayAgain">Play Again</button><button type="button" class="secondary" id="winnerClose">Close Result</button></section></div>
 <script type="module">
 (()=>{
 const pts=[[55,55],[300,55],[545,55],[135,135],[300,135],[465,135],[215,215],[300,215],[385,215],[545,300],[465,300],[385,300],[385,385],[300,385],[215,385],[135,465],[300,465],[465,465],[55,545],[300,545],[545,545],[135,300],[215,300],[465,300]];
@@ -102,6 +104,9 @@ const points=document.getElementById('points'), boardSvg=document.getElementById
 const onlinePanel=document.getElementById('onlinePanel'), roomInfo=document.getElementById('roomInfo');
 const requestedMode=new URLSearchParams(location.search).get('mode');
 let cpuDifficulty='medium';
+let finalWinner=null;
+function showWinner(winner){finalWinner=winner;const overlay=document.getElementById('winnerResult');const title=document.getElementById('winnerResultTitle');const name=document.getElementById('winnerResultName');if(!overlay||!title||!name)return;const label=winner==='DRAW'?'Game Draw':winner==='W'?(mode.value==='cpu'?'Player Wins!':'Player 1 Wins!'):(mode.value==='cpu'?'Computer Wins!':'Player 2 Wins!');title.textContent=label;name.textContent=winner==='DRAW'?'Match tied':winner==='W'?(mode.value==='cpu'?'You won the game':'Player 1'): (mode.value==='cpu'?'Computer':'Player 2');overlay.hidden=false;}
+function hideWinner(){const overlay=document.getElementById('winnerResult');if(overlay)overlay.hidden=true;finalWinner=null;}
 const cpuDifficultyBox=document.getElementById('cpuDifficulty');
 function setCpuDifficulty(level){cpuDifficulty=['easy','medium','hard'].includes(level)?level:'medium';document.querySelectorAll('[data-difficulty]').forEach(btn=>{const active=btn.dataset.difficulty===cpuDifficulty;btn.classList.toggle('active',active);btn.style.background=active?'linear-gradient(135deg,#f1d58e,#bd9250)':'#20395d';btn.style.color=active?'#1a211b':'var(--cream)';});}
 document.querySelectorAll('[data-difficulty]').forEach(btn=>btn.addEventListener('click',()=>setCpuDifficulty(btn.dataset.difficulty)));
@@ -277,7 +282,7 @@ function applyRoomSnapshot(r){
   selected=null;
  }
  draw();
- if(r.status==='finished'){over=true;say(r.winner_id===onlineUser?.id?'آپ جیت گئے!':'مخالف کھلاڑی جیت گیا۔');}
+ if(r.status==='finished'){over=true;const winningSide=r.winner_id===r.host_id?'W':r.winner_id===r.guest_id?'B':null;say(r.winner_id===onlineUser?.id?'آپ جیت گئے!':'مخالف کھلاڑی جیت گیا۔');showWinner(winningSide||'DRAW');}
  else if(r.status==='waiting'){say('روم بن گیا ہے۔ دوسرے کھلاڑی کے شامل ہونے کا انتظار ہے۔');}
  else say(turn===onlinePlayer()?'آپ کی باری ہے۔':'مخالف کھلاڑی کی باری ہے۔');
 }
@@ -547,7 +552,7 @@ function showMoveEffect(from,to,player){
  draw();
  setTimeout(()=>{if(moveEffect?.id===id){moveEffect=null;draw();}},700);
 }
-function setup(){board=Array(24).fill(null);turn='W';placed={W:0,B:0};selected=null;removeMode=false;over=false;history=[];draw();say('سفید کی باری ہے۔ کسی خالی نقطے کو دبائیں اور پہلا مہرہ رکھیں۔');}
+function setup(){hideWinner();board=Array(24).fill(null);turn='W';placed={W:0,B:0};selected=null;removeMode=false;over=false;history=[];draw();say('سفید کی باری ہے۔ کسی خالی نقطے کو دبائیں اور پہلا مہرہ رکھیں۔');}
 function say(t){status.textContent=t}
 function count(c){return board.filter(x=>x===c).length}
 function inMill(i,c){return mills.some(m=>m.includes(i)&&m.every(n=>board[n]===c))}
@@ -630,7 +635,7 @@ function tap(i){if(over||(mode.value==='cpu'&&turn==='B')||(mode.value==='online
  const from=selected, movingPlayer=turn;save();board[i]=turn;board[from]=null;selected=null;showMoveEffect(from,i,movingPlayer);
  if(inMill(i,turn)){removeMode=true;draw();say('تین کی قطار! مخالف کا ایک مہرہ ہٹائیں۔');if(mode.value==='online')syncOnlineMove('move-mill');return;}finishTurn();
 }
-function finishTurn(){selected=null;let prev=turn;turn=other(turn);if(placed.W===9&&placed.B===9){if(count(turn)<3||!hasMove(turn)){over=true;say(`${prev==='W'?'سفید':'کالا'} جیت گیا! نیا کھیل دبائیں۔`);draw();if(mode.value==='online')syncOnlineMove('finish');return;}}
+function finishTurn(){selected=null;let prev=turn;turn=other(turn);if(placed.W===9&&placed.B===9){if(count(turn)<3||!hasMove(turn)){over=true;say(`${prev==='W'?'سفید':'کالا'} جیت گیا!`);draw();if(mode.value==='online')syncOnlineMove('finish');showWinner(prev);return;}}
  draw();say(mode.value==='online'?(turn===onlinePlayer()?'آپ کی باری ہے۔':'مخالف کھلاڑی کی باری ہے۔'):`${turn==='W'?'سفید':'کالے'} کی باری ہے۔ ${placed[turn]<9?'خالی جگہ پر مہرہ رکھیں۔':'اپنا مہرہ منتخب کرکے چلائیں۔'}`);
  if(mode.value==='online')syncOnlineMove('turn');
  if(mode.value==='cpu'&&turn==='B'&&!over)setTimeout(cpu,cpuDifficulty==='easy'?1800:cpuDifficulty==='medium'?1300:900);
@@ -641,7 +646,7 @@ function cpu(){
  let moves=[];
  if(placed.B<9){for(let i=0;i<24;i++)if(board[i]===null)moves.push({from:null,to:i});}
  else{for(let i=0;i<24;i++)if(board[i]==='B')for(let j=0;j<24;j++)if(board[j]===null&&(count('B')===3||adj[i].includes(j)))moves.push({from:i,to:j});}
- if(!moves.length){over=true;say('سفید جیت گیا! کمپیوٹر کی کوئی چال نہیں۔');return;}
+ if(!moves.length){over=true;say('سفید جیت گیا! کمپیوٹر کی کوئی چال نہیں۔');showWinner('W');return;}
  // Prefer a move that makes a mill, otherwise block an immediate white mill, else random.
  let chosen=null;
  if(cpuDifficulty!=='easy'){
@@ -658,6 +663,8 @@ function cpu(){
  finishTurn();
 }
 document.getElementById('new').addEventListener('click',setup);
+document.getElementById('winnerClose').addEventListener('click',hideWinner);
+document.getElementById('winnerPlayAgain').addEventListener('click',()=>{hideWinner();if(mode.value==='online'){createOnlineRoom();}else{setup();}});
 document.getElementById('undo').addEventListener('click',restore);
 mode.addEventListener('change',()=>{setup();onlinePanel.style.display=mode.value==='online'?'block':'none';cpuDifficultyBox.style.display=mode.value==='cpu'?'block':'none';seeOnlineBtn.style.display=mode.value==='online'?'block':'none';document.body.classList.toggle('online-auth-pending',mode.value==='online'&&!onlineUser);if(mode.value==='online'){say('آن لائن کھیل کے لیے Google سے لاگ اِن کریں۔');initializeOnlineAuth().catch(e=>onlineMessage(e.message||'لاگ اِن چیک نہیں ہو سکا۔'));}else{onlineRoom=null;stopRoomChannel();}});
 const ntSettings=document.getElementById('ntSettings');
