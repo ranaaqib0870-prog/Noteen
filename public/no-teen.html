@@ -600,7 +600,7 @@ function showMoveEffect(from,to,player){
  draw();
  setTimeout(()=>{if(moveEffect?.id===id){moveEffect=null;draw();}},700);
 }
-function setup(){hideWinner();document.body.classList.toggle('nt-game-active',mode.value!=='online');board=Array(24).fill(null);turn='W';placed={W:0,B:0};selected=null;removeMode=false;over=false;history=[];draw();say('سفید کی باری ہے۔ کسی خالی نقطے کو دبائیں اور پہلا مہرہ رکھیں۔');}
+function setup(){hideWinner();document.body.classList.toggle('nt-game-active',mode.value!=='online');board=Array(24).fill(null);turn='W';placed={W:0,B:0};selected=null;lastMove=null;remoteSelection=null;removeMode=false;over=false;history=[];draw();say('سفید کی باری ہے۔ کسی خالی نقطے کو دبائیں اور پہلا مہرہ رکھیں۔');}
 function say(t){status.textContent=t}
 function count(c){return board.filter(x=>x===c).length}
 function inMill(i,c){return mills.some(m=>m.includes(i)&&m.every(n=>board[n]===c))}
@@ -626,7 +626,7 @@ function draw(){
    hit.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tap(i)}});
    hit.addEventListener('pointerdown',e=>{
     if(over||removeMode||placed[turn]<9||board[i]!==turn||(mode.value==='cpu'&&turn==='B')||(mode.value==='online'&&(!onlineRoom||onlineRoom.status!=='playing'||turn!==onlinePlayer()||sendingMove)))return;
-    e.preventDefault();hit.setPointerCapture?.(e.pointerId);
+    e.preventDefault();if(mode.value==='online')broadcastPieceSelection(i);hit.setPointerCapture?.(e.pointerId);
     const ghost=document.createElementNS('http://www.w3.org/2000/svg','circle');
     ghost.setAttribute('cx',x);ghost.setAttribute('cy',y);ghost.setAttribute('r',22);ghost.setAttribute('class',board[i]==='W'?'pieceW':'pieceB');ghost.style.pointerEvents='none';points.appendChild(ghost);
     c.setAttribute('opacity','.22');activeBoardDrag={from:i,pointerId:e.pointerId,ghost,source:c};
