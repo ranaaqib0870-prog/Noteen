@@ -7,6 +7,7 @@ let initialized = false;
 let initializationPromise = null;
 let interstitialPrepared = false;
 let adInProgress = false;
+let inMemoryCompletionCount = 0;
 
 async function prepareNextInterstitial() {
   if (!initialized || interstitialPrepared || adInProgress) return;
@@ -54,9 +55,10 @@ export async function showGameEndAd() {
     completedGames = Number(localStorage.getItem("no-teen-ad-game-completions") || 0);
     if (!Number.isFinite(completedGames) || completedGames < 0) completedGames = 0;
     completedGames += 1;
+    inMemoryCompletionCount = completedGames;
     localStorage.setItem("no-teen-ad-game-completions", String(completedGames));
   } catch {
-    completedGames += 1;
+    completedGames = ++inMemoryCompletionCount;
   }
 
   // Keep the experience light: show a full-screen ad after every second completed match.
