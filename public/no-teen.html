@@ -81,7 +81,7 @@ body.nt-game-active .nt-player-bar{display:flex;width:100%;min-height:35px;margi
 </head>
 <body>
 <div class="wrap">
-<header class="head"><div class="sub">نو ترین — روایتی نو مہروں کا کھیل</div></header>
+<header class="head"><div class="sub">نو ترین — روایتی نو مہروں کا کھیل</div><div class="head-tools"><button type="button" id="ntSettingsOpen" class="head-tool secondary">⚙ Settings</button></div></header>
 
 <div id="cpuDifficulty" style="display:none;max-width:520px;margin:0 auto 14px;padding:10px;border:1px solid rgba(230,200,135,.35);border-radius:14px;background:#142746;text-align:center"><div style="color:var(--gold);font-weight:800;margin-bottom:8px">Computer Difficulty</div><div style="display:flex;gap:8px"><button type="button" class="secondary" data-difficulty="easy" style="flex:1">Easy</button><button type="button" class="secondary" data-difficulty="medium" style="flex:1">Medium</button><button type="button" class="secondary" data-difficulty="hard" style="flex:1">Hard</button></div></div>
 <div class="layout">
@@ -117,6 +117,7 @@ body.nt-game-active .nt-player-bar{display:flex;width:100%;min-height:35px;margi
 </div>
 <div class="actions"><button id="new">نیا کھیل</button><button class="secondary" id="undo" disabled>واپس</button></div>
 </aside></div></div>
+<div class="settings-backdrop" id="ntSettings" hidden role="dialog" aria-modal="true" aria-labelledby="ntSettingsTitle"><section class="settings-card"><div class="settings-title"><span id="ntSettingsTitle">Game Settings</span><button type="button" id="ntSettingsClose" class="settings-close secondary" aria-label="Close">×</button></div><label class="settings-option" for="ntNotificationSound"><span>Notification Sound — ٹُن!</span><input type="checkbox" id="ntNotificationSound" checked></label><div style="font-size:12px;color:var(--muted);line-height:1.7">دعوت آنے پر آواز۔ بیک گراؤنڈ نوٹیفکیشن کی آواز موبائل کی System Settings سے کنٹرول ہوتی ہے۔</div><button type="button" id="ntSettingsSave" class="settings-save">Save</button></section></div>
 <div class="winner-backdrop" id="winnerResult" hidden role="dialog" aria-modal="true" aria-labelledby="winnerResultTitle"><section class="winner-result-card"><div class="winner-result-crown">♛</div><div class="winner-result-title" id="winnerResultTitle">Player Wins!</div><div class="winner-result-name" id="winnerResultName"></div><button type="button" id="winnerPlayAgain">New Game</button><button type="button" class="secondary" id="winnerClose">Back to Menu</button></section></div>
 <script type="module">
 (()=>{
@@ -347,6 +348,7 @@ function showIncomingInvite(invite){
  const box=document.getElementById('invitationBox');
  if(!box)return;
  if(box.querySelector('[data-invite-id="'+invite.id+'"]'))return;
+  playNotificationTone();
  const card=document.createElement('div');card.className='invite-card';card.dataset.inviteId=invite.id;
  const message=document.createElement('div');message.textContent=(invite.sender_name||'ایک کھلاڑی')+' آپ کو NO TEEN کھیلنے کی دعوت دے رہا ہے۔';card.appendChild(message);
  const actions=document.createElement('div');actions.className='invite-actions';
@@ -483,6 +485,7 @@ async function syncOnlineMove(moveLabel){
 let board,turn,placed,selected,removeMode,over,history=[];
 let moveEffect=null, lastMove=null, remoteSelection=null, captureEffects=[], effectTimers=[], activeBoardDrag=null, ignoreNextBoardClick=false;
 let musicEnabled=true, effectsEnabled=true, touchEnabled=true, musicStyle="piano", musicContext=null, musicTimer=null, musicNoteIndex=0;
+let notificationSoundEnabled=true, notificationAudioUnlocked=false;
 const musicProgressions={
  piano:[[130.81,164.81,196,246.94],[110,130.81,164.81,196],[87.31,110,130.81,164.81],[98,123.47,146.83,196]],
  ambient:[[110,138.59,164.81,207.65],[98,123.47,146.83,185],[82.41,110,130.81,164.81],[92.5,116.54,138.59,185]],
@@ -561,6 +564,15 @@ function stopBackgroundMusic(){
  if(musicTimer){clearInterval(musicTimer);musicTimer=null;}
  if(musicContext&&musicContext.state!=='closed')musicContext.suspend?.().catch(()=>{});
 }
+function playNotificationTone(){
+ if(!notificationSoundEnabled||!notificationAudioUnlocked)return;
+ try{
+  const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+  const ctx=musicContext&&musicContext.state!=='closed'?musicContext:new C();musicContext=ctx;
+  const play=()=>{const now=ctx.currentTime;[[784,0,.12],[1046.5,.13,.2]].forEach(([hz,delay,duration])=>{const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='sine';osc.frequency.setValueAtTime(hz,now+delay);gain.gain.setValueAtTime(.0001,now+delay);gain.gain.exponentialRampToValueAtTime(.12,now+delay+.012);gain.gain.exponentialRampToValueAtTime(.0001,now+delay+duration);osc.connect(gain);gain.connect(ctx.destination);osc.start(now+delay);osc.stop(now+delay+duration+.02);});};
+  if(ctx.state==='suspended')ctx.resume().then(play).catch(()=>{});else play();
+ }catch(e){}
+}
 function applyAudioSettings(settings){
  if(!settings)return;
  musicEnabled=!!settings.musicOn;
@@ -570,6 +582,15 @@ function applyAudioSettings(settings){
  if(musicEnabled)startBackgroundMusic();else stopBackgroundMusic();
 }
 try{const saved=JSON.parse(localStorage.getItem('game-audio-settings')||'null');if(saved)applyAudioSettings(saved);}catch(e){}
+try{notificationSoundEnabled=localStorage.getItem('no-teen-notification-sound')!=='off';}catch(e){}
+const ntSettings=document.getElementById('ntSettings'),ntNotificationSound=document.getElementById('ntNotificationSound');
+if(ntNotificationSound)ntNotificationSound.checked=notificationSoundEnabled;
+document.getElementById('ntSettingsOpen')?.addEventListener('click',()=>{if(ntNotificationSound)ntNotificationSound.checked=notificationSoundEnabled;ntSettings.hidden=false;});
+const closeNtSettings=()=>{if(ntSettings)ntSettings.hidden=true;};
+document.getElementById('ntSettingsClose')?.addEventListener('click',closeNtSettings);
+document.getElementById('ntSettingsSave')?.addEventListener('click',()=>{notificationSoundEnabled=!!ntNotificationSound?.checked;try{localStorage.setItem('no-teen-notification-sound',notificationSoundEnabled?'on':'off');}catch(e){}closeNtSettings();});
+ntSettings?.addEventListener('click',e=>{if(e.target===ntSettings)closeNtSettings();});
+document.addEventListener('pointerdown',()=>{notificationAudioUnlocked=true;try{const C=window.AudioContext||window.webkitAudioContext;if(C){const ctx=musicContext||new C();musicContext=ctx;if(ctx.state==='suspended')ctx.resume().catch(()=>{});}}catch(e){}},{once:true,passive:true});
 window.addEventListener('message',event=>{
  if(event.origin!==location.origin||event.data?.type!=='GAME_AUDIO_SETTINGS')return;
  applyAudioSettings(event.data);
