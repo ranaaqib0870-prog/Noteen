@@ -63,7 +63,7 @@ body.online-auth-pending #roomControls{display:none!important}
 .boardbox{display:block}
 .boardbox svg{flex:initial;min-height:initial}
 @media(max-width:700px){.nt-player-bar{min-height:35px;padding:4px 8px}.nt-player-name{font-size:12px}}
-.online-exit-btn{margin-left:auto;flex:none;border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:4px 8px;background:#20395d;color:#fff;font:700 10px inherit;white-space:nowrap;cursor:pointer}.online-exit-btn:disabled{opacity:.55}
+.online-exit-btn{margin-left:auto;flex:none;border:1px solid rgba(255,255,255,.35);border-radius:8px;padding:4px 8px;background:#20395d;color:#fff;font-family:inherit;font-size:10px;font-weight:700;white-space:nowrap;cursor:pointer}.online-exit-btn:disabled{opacity:.55}
 /* Center the complete player-board-player stack; player panels stay outside the board frame. */
 html.nt-game-active,html.nt-game-active body{height:100%;min-height:100%;overflow:hidden!important;overscroll-behavior:none}
 body.nt-game-active .wrap{position:fixed;inset:0;width:100%;height:100dvh;min-height:0;max-width:none;margin:0;padding:max(4px,env(safe-area-inset-top)) 4px max(4px,env(safe-area-inset-bottom));display:grid;place-items:center;overflow:hidden}
@@ -205,7 +205,7 @@ function updateRoomPlayerNames(){
  document.getElementById('wname').textContent=findName(onlineRoom.host_id);
  document.getElementById('bname').textContent=onlineRoom.guest_id?findName(onlineRoom.guest_id):'دوسرے کھلاڑی کا انتظار';
  const ownBar=document.getElementById(onlinePlayer()==='W'?'pW':'pB');
- if(ownBar&&!ownBar.querySelector('#leaveOnlineGame')){const leave=document.createElement('button');leave.id='leaveOnlineGame';leave.type='button';leave.className='online-exit-btn';leave.textContent='مینو';leave.title='آن لائن گیم سے واپس جائیں';leave.addEventListener('click',async()=>{if(!window.confirm('کیا آپ گیم چھوڑ کر مینو میں واپس جانا چاہتے ہیں؟'))return;leave.disabled=true;try{await closeOnlineGameForExit();window.parent.location.href='/';}catch(e){leave.disabled=false;onlineMessage('گیم بند نہیں ہو سکی: '+(e.message||'دوبارہ کوشش کریں۔'));}});ownBar.appendChild(leave);}
+ if(ownBar&&['playing','finished'].includes(onlineRoom.status)&&!ownBar.querySelector('#leaveOnlineGame')){const leave=document.createElement('button');leave.id='leaveOnlineGame';leave.type='button';leave.className='online-exit-btn';leave.textContent='مینو';leave.title='آن لائن گیم سے واپس جائیں';leave.addEventListener('click',async()=>{if(!window.confirm('کیا آپ گیم چھوڑ کر مینو میں واپس جانا چاہتے ہیں؟'))return;leave.disabled=true;try{await closeOnlineGameForExit();window.parent.location.href='/';}catch(e){leave.disabled=false;onlineMessage('گیم بند نہیں ہو سکی: '+(e.message||'دوبارہ کوشش کریں۔'));}});ownBar.appendChild(leave);}
 }
 async function startOnlinePresence(){
  if(!onlineUser||presenceChannel)return;
