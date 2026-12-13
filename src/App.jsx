@@ -1573,6 +1573,9 @@ function App() {
           <span style={{width:42,height:42,borderRadius:"50%",display:"grid",placeItems:"center",background:"#d9b86f",color:"#172b42",fontWeight:900,fontSize:18}}>{(googleUser ? getOnlineDisplayName(googleUser) : "Guest").trim().charAt(0).toUpperCase() || "U"}</span>
           <span><strong>{googleUser ? getOnlineDisplayName(googleUser) : "Guest Player"}</strong><small style={{display:"block",opacity:.7}}>Player account</small></span>
         </div>
+        <button className="setting-row" role="menuitem" style={{width:"100%",background:"transparent",border:0,color:"inherit",textAlign:"left",cursor:"pointer"}} onClick={() => { setAccountMenuOpen(false); setSettingsOpen(true); }}>⚙ Settings</button>
+        <button className="setting-row" role="menuitem" style={{width:"100%",background:"transparent",border:0,color:"inherit",textAlign:"left",cursor:"pointer"}} onClick={() => { setAccountMenuOpen(false); handleAppUpdate(); }} disabled={appUpdating}>↻ {appUpdating ? "Updating…" : "Update app"}</button>
+        {googleUser && <button className="setting-row" role="menuitem" style={{width:"100%",background:"transparent",border:0,color:"inherit",textAlign:"left",cursor:"pointer"}} onClick={() => { setAccountMenuOpen(false); signOutSharedAccount(); }}>⇥ Log out</button>}
         <div style={{padding:"8px 0 5px",borderTop:"1px solid rgba(255,255,255,.14)",marginTop:6}}>
           <small style={{display:"block",padding:"2px 10px 6px",opacity:.7,fontWeight:700,letterSpacing:".06em"}}>INFORMATION</small>
           {[
@@ -1582,9 +1585,6 @@ function App() {
             ["contact","✉ Contact Us"]
           ].map(([key,label]) => <button key={key} className="setting-row" role="menuitem" style={{width:"100%",background:"transparent",border:0,color:"inherit",textAlign:"left",cursor:"pointer"}} onClick={() => { setAccountMenuOpen(false); setLegalPage(key); }}>{label}</button>)}
         </div>
-        <button className="setting-row" role="menuitem" style={{width:"100%",background:"transparent",border:0,color:"inherit",textAlign:"left",cursor:"pointer"}} onClick={() => { setAccountMenuOpen(false); setSettingsOpen(true); }}>⚙ Settings</button>
-        <button className="setting-row" role="menuitem" style={{width:"100%",background:"transparent",border:0,color:"inherit",textAlign:"left",cursor:"pointer"}} onClick={() => { setAccountMenuOpen(false); handleAppUpdate(); }} disabled={appUpdating}>↻ {appUpdating ? "Updating…" : "Update app"}</button>
-        {googleUser && <button className="setting-row" role="menuitem" style={{width:"100%",background:"transparent",border:0,color:"inherit",textAlign:"left",cursor:"pointer"}} onClick={() => { setAccountMenuOpen(false); signOutSharedAccount(); }}>⇥ Log out</button>}
       </section>}
       {legalPage && (() => {
         const pages = {
