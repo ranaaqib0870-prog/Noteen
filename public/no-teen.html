@@ -110,7 +110,7 @@ body.nt-game-active .nt-player-bar{display:flex;width:100%;min-height:35px;margi
 <div id="onlineUsersBox" style="display:block;margin:0 0 10px;padding:10px;border-radius:10px;background:#09172d;border:1px solid rgba(230,200,135,.25)">
 <div style="font-weight:800;color:var(--gold);margin-bottom:6px">اس وقت آن لائن کھلاڑی — دعوت بھیجیں</div>
 <div id="onlineUsersList" style="font-size:13px;line-height:1.8;color:var(--cream)">آن لائن کھلاڑی تلاش کیے جا رہے ہیں…</div></div>
-<div id="invitationBox" aria-live="polite"></div>
+<div id="invitationBox" aria-live="polite"></div><button type="button" id="shareInviteBtn" style="display:none;width:100%;margin:8px 0">دوستوں کو گیم کی دعوت بھیجیں</button>
 <div style="display:flex;gap:6px"><input id="roomCode" maxlength="6" placeholder="روم کوڈ" inputmode="text" autocapitalize="characters" style="min-width:0;flex:1;border:1px solid #8b794f;border-radius:10px;padding:10px;background:#09172d;color:#fff;font:inherit;text-transform:uppercase"><button id="joinRoom">روم جوائن</button></div>
 </div>
 <div id="roomInfo" style="margin-top:9px;color:var(--cream);font-size:13px;line-height:1.7"></div>
@@ -262,12 +262,12 @@ async function initializeOnlineAuth(){
  updateOnlineAuthUI();if(onlineUser){
   onlineUsers=[{user_id:onlineUser.id,username:displayName(onlineUser)}];
   renderOnlineUsers();
-  await startOnlinePresence();startInviteListener();await prepareOnlineRoom();await processPushInviteAction();
+  await startOnlinePresence();startInviteListener();const sharedInviteHandled=await joinSharedInviteRoom();if(!sharedInviteHandled)await prepareOnlineRoom();await processPushInviteAction();
  }
  if(!authSubscription){
   const {data:listener}=supabase.auth.onAuthStateChange((_event,session)=>{
    onlineUser=session?.user&&['google','facebook'].includes(session.user.app_metadata?.provider)?session.user:null;
-   updateOnlineAuthUI();if(onlineUser){startOnlinePresence().catch(()=>{});startInviteListener();prepareOnlineRoom().catch(e=>onlineMessage('روم تیار نہیں ہو سکا: '+(e.message||'دوبارہ کوشش کریں۔')));}
+   updateOnlineAuthUI();if(onlineUser){startOnlinePresence().catch(()=>{});startInviteListener();if(new URLSearchParams(location.search).has('invite'))joinSharedInviteRoom();else prepareOnlineRoom().catch(e=>onlineMessage('روم تیار نہیں ہو سکا: '+(e.message||'دوبارہ کوشش کریں۔')));}
   });
   authSubscription=listener.subscription;
  }
@@ -280,7 +280,35 @@ async function ensureOnlineUser(){
  if(!user||!['google','facebook'].includes(user.app_metadata?.provider))throw new Error('آن لائن کھیلنے کے لیے پہلے اپنے اکاؤنٹ میں لاگ اِن کریں۔');
  onlineUser=user;return onlineUser;
 }
-function onlineMessage(t){roomInfo.textContent=t;}
+function onlineMessage(t){roomInfo.textContent=t;refreshShareInviteButton();}
+function refreshShareInviteButton(){
+ const button=document.getElementById('shareInviteBtn');
+ if(button)button.style.display=mode.value==='online'&&onlineRoom?.status==='waiting'&&onlineRoom?.host_id===onlineUser?.id?'block':'none';
+}
+async function shareCurrentGameInvitation(){
+ if(!onlineRoom?.room_code){onlineMessage('پہلے آن لائن روم تیار ہونے دیں۔');return;}
+ const url=new URL('/',location.origin);url.searchParams.set('game','no-teen');url.searchParams.set('mode','online');url.searchParams.set('invite',onlineRoom.room_code);
+ const message='🎮 '+displayName(onlineUser)+' نے آپ کو NO TEEN کھیلنے کی دعوت دی ہے! قبول کرنے کے لیے یہ لنک کھولیں: '+url.toString();
+ try{
+  if(navigator.share)await navigator.share({title:'NO TEEN — Game Invitation',text:message,url:url.toString()});
+  else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(message);onlineMessage('دعوت کا لنک کاپی ہو گیا ہے۔ اسے WhatsApp یا Facebook پر بھیج دیں۔');}
+  else window.prompt('دوست کو یہ لنک بھیجیں:',url.toString());
+ }catch(e){if(e?.name!=='AbortError')onlineMessage('شیئر نہیں ہو سکا۔ لنک کاپی کرکے بھیجیں۔');}
+}
+async function joinSharedInviteRoom(){
+ const code=new URLSearchParams(location.search).get('invite')?.trim().toUpperCase();
+ if(!code)return false;
+ if(!/^[A-F0-9]{6}$/.test(code)){onlineMessage('دعوت کا لنک درست نہیں ہے۔');return true;}
+ try{
+  await ensureOnlineUser();
+  const {data,error}=await supabase.rpc('join_game_room',{p_room_code:code});
+  if(error)throw error;
+  onlineRoom=data;setup();mode.value='online';onlineRoom=data;updateRoomPlayerNames();refreshShareInviteButton();
+  await watchRoom(data);applyRoomSnapshot(data);
+  onlineMessage('دعوت قبول ہو گئی! آپ دوست کے ساتھ کھیل میں شامل ہو گئے ہیں۔');
+ }catch(e){onlineMessage('دعوت قبول نہیں ہو سکی: '+(e.message||'یہ روم دستیاب نہیں ہے۔'));}
+ return true;
+}
 function onlinePlayer(){return onlineRoom?.host_id===onlineUser?.id?'W':'B';}
 function stopRoomChannel(){if(roomChannel){supabase.removeChannel(roomChannel);roomChannel=null;}remoteSelection=null;}
 function broadcastPieceSelection(index){if(mode.value!=='online'||!roomChannel||!onlineRoom||!onlineUser)return;roomChannel.send({type:'broadcast',event:'piece-selected',payload:{index,player:onlinePlayer(),userId:onlineUser.id}}).catch(()=>{});}
@@ -787,6 +815,7 @@ document.getElementById('undo').addEventListener('click',restore);
 mode.addEventListener('change',()=>{if(mode.value==='online'&&!navigator.onLine){mode.value='cpu';say('آن لائن کھیلنے کے لیے انٹرنیٹ ضروری ہے۔ Computer اور Two Players آف لائن چلتے ہیں۔');}setup();onlinePanel.style.display=mode.value==='online'?'block':'none';cpuDifficultyBox.style.display=mode.value==='cpu'?'block':'none';seeOnlineBtn.style.display=mode.value==='online'?'block':'none';document.body.classList.toggle('online-auth-pending',mode.value==='online'&&!onlineUser);if(mode.value==='online'){say('آن لائن کھیل کے لیے Google سے لاگ اِن کریں۔');initializeOnlineAuth().catch(e=>onlineMessage(e.message||'لاگ اِن چیک نہیں ہو سکا۔'));}else{onlineRoom=null;stopRoomChannel();}});
 document.getElementById('findOpponent').addEventListener('click',findOpponentOnlineRoom);
 document.getElementById('joinRoom').addEventListener('click',joinOnlineRoom);
+document.getElementById('shareInviteBtn').addEventListener('click',shareCurrentGameInvitation);
 if(mode.value==='online'&&!navigator.onLine){mode.value='cpu';onlinePanel.style.display='none';cpuDifficultyBox.style.display='block';seeOnlineBtn.style.display='none';say('آن لائن کھیلنے کے لیے انٹرنیٹ ضروری ہے۔ Computer اور Two Players آف لائن چلتے ہیں۔');}
 setup();
 if(mode.value==='online'){
