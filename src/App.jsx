@@ -1509,7 +1509,6 @@ function App() {
                         {onlineInvites.length === 0 ? <p style={{margin:0,fontSize:13,opacity:.8}}>No pending invitations.</p> : onlineInvites.map((invite) => <div className="online-invite-row" key={invite.id} style={{display:"grid",gap:8,padding:"9px 0",borderTop:"1px solid rgba(255,255,255,.12)"}}><span>{invite.sender_name || "A player"} invited you</span><div style={{display:"flex",gap:8}}><button className="online-primary-button" onClick={() => { setInvitationBellOpen(false); respondToLittleChessInvite(invite, true); }} disabled={onlineBusy}>Accept</button><button className="online-secondary-button" onClick={() => respondToLittleChessInvite(invite, false)} disabled={onlineBusy}>Decline</button></div></div>)}
                       </section>}
                     </div>
-                    <button className="logout-button" onClick={signOutSharedAccount}>Logout</button>
     </div>
   ) : null;
 
@@ -1518,7 +1517,6 @@ function App() {
       <button className="signup-user-chip" onClick={() => { setAccountMenuOpen((open) => !open); setInvitationBellOpen(false); }} aria-expanded={accountMenuOpen} aria-label="Open player menu" style={{cursor:"pointer",border:"1px solid rgba(218,190,130,.45)",background:"rgba(255,255,255,.07)",color:"inherit",display:"flex",alignItems:"center",gap:8,maxWidth:190}}>
         <span style={{width:32,height:32,borderRadius:"50%",display:"grid",placeItems:"center",background:"#d9b86f",color:"#172b42",fontWeight:900,flexShrink:0}}>{(googleUser ? getOnlineDisplayName(googleUser) : "Guest").trim().charAt(0).toUpperCase() || "U"}</span>
         <span style={{overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{googleUser ? getOnlineDisplayName(googleUser) : "Guest"} ▾</span>
-        {unreadInviteCount > 0 && <span style={{minWidth:18,height:18,padding:"0 5px",borderRadius:99,background:"#c83d42",color:"#fff",fontSize:10,fontWeight:800,lineHeight:"18px"}}>{unreadInviteCount > 9 ? "9+" : unreadInviteCount}</span>}
       </button>
       {accountMenuOpen && <section role="menu" aria-label="Player menu" style={{position:"fixed",right:"max(12px, env(safe-area-inset-right, 0px))",top:"calc(env(safe-area-inset-top, 0px) + 76px)",zIndex:1200,width:"min(92vw, 340px)",maxHeight:"calc(100dvh - env(safe-area-inset-top, 0px) - 96px)",overflowY:"auto",padding:14,borderRadius:16,border:"1px solid rgba(218,190,130,.5)",background:"#172b2b",boxShadow:"0 14px 36px rgba(0,0,0,.42)",color:"#f7ecd5"}}>
         <div style={{display:"flex",alignItems:"center",gap:10,padding:"4px 2px 13px",borderBottom:"1px solid rgba(255,255,255,.14)",marginBottom:8}}>
