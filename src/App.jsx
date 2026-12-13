@@ -1585,8 +1585,8 @@ function App() {
         <section className="signup-card" style={{width:"min(100%,420px)",textAlign:"center",border:"1px solid rgba(225,194,133,.55)",boxShadow:"0 24px 70px rgba(0,0,0,.35)"}}>
           <div className="signup-emblem"><span>NT</span><i>♟</i></div>
           <p className="eyebrow">ONE APP · ONE ICON · TWO GAMES</p>
-          <h2>INSTALL THIS GAME</h2>
-          <p>Install this game and continue with this app</p>
+          <h2>{shareInviteCode ? "YOU’RE INVITED TO PLAY" : "INSTALL THIS GAME"}</h2>
+          <p>{shareInviteCode ? `A friend invited you to ${shareInviteGame === "no-teen" ? "NO TEEN" : "Little Chess"}. Accept the invitation below to join their game.` : "Install this game and continue with this app"}</p>
           <button className="signup-google-button" onClick={installApp} disabled={isInstalled} style={{width:"100%"}}>{isInstalled ? "✓ App Already Installed" : "⬇ Install This Game"}</button>
           {shareInviteCode && <div style={{marginTop:16,padding:14,borderRadius:14,background:"rgba(218,190,130,.12)",border:"1px solid rgba(225,194,133,.45)"}}>
             <strong>🎮 Game Invitation</strong>
