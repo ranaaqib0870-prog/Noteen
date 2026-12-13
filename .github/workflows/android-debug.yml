@@ -54,9 +54,9 @@ jobs:
       - name: Generate Android project
         run: npx cap add android
 
-      - name: Configure Google test AdMob app ID
+      - name: Configure registered AdMob app ID
         run: |
-          node -e "const fs=require('fs'); const p='android/app/src/main/res/values/strings.xml'; let s=fs.readFileSync(p,'utf8'); if(!s.includes('name=\"admob_app_id\"')) s=s.replace('</resources>', '    <string name=\"admob_app_id\">ca-app-pub-3940256099942544~3347511713</string>\\n</resources>'); fs.writeFileSync(p,s);"
+          node -e "const fs=require('fs'); const p='android/app/src/main/res/values/strings.xml'; let s=fs.readFileSync(p,'utf8'); if(!s.includes('name=\"admob_app_id\"')) s=s.replace('</resources>', '    <string name=\"admob_app_id\">ca-app-pub-3658746791302771~8882345143</string>\\n</resources>'); fs.writeFileSync(p,s);"
           node -e "const fs=require('fs'); const p='android/app/src/main/AndroidManifest.xml'; let s=fs.readFileSync(p,'utf8'); if(!s.includes('com.google.android.gms.ads.APPLICATION_ID')) s=s.replace('</application>', '        <meta-data android:name=\"com.google.android.gms.ads.APPLICATION_ID\" android:value=\"@string/admob_app_id\" />\\n    </application>'); fs.writeFileSync(p,s);"
 
       - name: Sync bundled web app into Android
