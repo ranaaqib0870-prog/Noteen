@@ -489,7 +489,7 @@ function App() {
     let pending = null;
     try { pending = window.sessionStorage.getItem("no-teen-pending-online"); } catch {}
     if (pending) {
-      try { window.sessionStorage.removeItem("no-teen-pending-online"); } catch {}
+      try { window.sessionStorage.removeItem("no-teen-pending-online"); window.sessionStorage.removeItem("no-teen-share-invite-accepted"); } catch {}
       if (pending === "little-chess") { restart("online"); setScreen("game"); setMode("online"); }
       if (pending === "no-teen") { setNoTeenMode("online"); setScreen("no-teen-game"); }
     } else {
