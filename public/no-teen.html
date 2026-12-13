@@ -288,10 +288,10 @@ function refreshShareInviteButton(){
 async function shareCurrentGameInvitation(){
  if(!onlineRoom?.room_code){onlineMessage('پہلے آن لائن روم تیار ہونے دیں۔');return;}
  const url=new URL('/',location.origin);url.searchParams.set('game','no-teen');url.searchParams.set('mode','online');url.searchParams.set('invite',onlineRoom.room_code);
- const message='🎮 '+displayName(onlineUser)+' نے آپ کو NO TEEN کھیلنے کی دعوت دی ہے! قبول کرنے کے لیے یہ لنک کھولیں: '+url.toString();
+ const message='🎮 '+displayName(onlineUser)+' نے آپ کو NO TEEN کھیلنے کی دعوت دی ہے! قبول کرنے کے لیے لنک کھولیں۔';
  try{
   if(navigator.share)await navigator.share({title:'NO TEEN — Game Invitation',text:message,url:url.toString()});
-  else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(message);onlineMessage('دعوت کا لنک کاپی ہو گیا ہے۔ اسے WhatsApp یا Facebook پر بھیج دیں۔');}
+  else if(navigator.clipboard?.writeText){await navigator.clipboard.writeText(message+'\\n'+url.toString());onlineMessage('دعوت کا لنک کاپی ہو گیا ہے۔ اسے WhatsApp یا Facebook پر بھیج دیں۔');}
   else window.prompt('دوست کو یہ لنک بھیجیں:',url.toString());
  }catch(e){if(e?.name!=='AbortError')onlineMessage('شیئر نہیں ہو سکا۔ لنک کاپی کرکے بھیجیں۔');}
 }
