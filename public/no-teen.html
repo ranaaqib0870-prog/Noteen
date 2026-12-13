@@ -686,6 +686,8 @@ function draw(){
  document.getElementById('wcount').textContent=`${count('W')} مہرے بورڈ پر`;
  document.getElementById('bcount').textContent=`${count('B')} مہرے بورڈ پر`;
  document.getElementById('pW').classList.toggle('active',turn==='W');document.getElementById('pB').classList.toggle('active',turn==='B');
+ const stack=document.querySelector('.game-stack'),frame=stack?.querySelector('.boardbox');
+ if(stack&&frame){const mine=mode.value==='online'&&onlineRoom&&onlineUser?onlinePlayer():'W';const topBar=document.getElementById(mine==='B'?'pW':'pB'),bottomBar=document.getElementById(mine==='B'?'pB':'pW');stack.insertBefore(topBar,frame);stack.insertBefore(bottomBar,frame.nextSibling);}
 }
 function other(c){return c==='W'?'B':'W'}
 function tap(i){if(over||(mode.value==='cpu'&&turn==='B')||(mode.value==='online'&&(!onlineRoom||onlineRoom.status!=='playing'||turn!==onlinePlayer()||sendingMove)))return;
