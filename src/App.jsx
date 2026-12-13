@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { initializeNativeAds, showGameEndAd } from "./nativeAds.js";
 import {
   COLS,
   ROWS,
@@ -84,6 +85,17 @@ function App() {
   // Browser visitors see the install landing first; the installed PWA opens the normal app.
   const initialScreen = shareInviteCode ? "install" : isStandaloneApp ? normalInitialScreen : "install";
   const [screen, setScreen] = useState(initialScreen);
+  useEffect(() => { void initializeNativeAds(); }, []);
+
+  useEffect(() => {
+    const onNoTeenGameCompleted = (event) => {
+      const frame = document.querySelector('iframe[title="NO TEEN classic game"]');
+      if (event.origin !== window.location.origin || event.source !== frame?.contentWindow || event.data?.type !== "NO_TEEN_GAME_COMPLETED") return;
+      void showGameEndAd();
+    };
+    window.addEventListener("message", onNoTeenGameCompleted);
+    return () => window.removeEventListener("message", onNoTeenGameCompleted);
+  }, []);
   const [mode, setMode] = useState(["local", "ai", "online"].includes(updateReturn?.mode) ? updateReturn.mode : onlineReturn ? "online" : isLittleChessMode ? requestedMode : "local");
   const [gameVariant, setGameVariant] = useState(updateReturn?.gameVariant === "fun" ? "fun" : "hard");
   const [googleUser, setGoogleUser] = useState(null);
@@ -452,6 +464,14 @@ function App() {
   const winner = getWinner(state);
   const kingDeathPending = [1, 2].some((player) => previousKingPointsRef.current?.[player] != null && state.kingPoints?.[player] == null);
   const visibleWinner = winner && !kingDeathEffect && !kingDeathPending ? winner : null;
+  const previousAdWinnerRef = useRef(null);
+  useEffect(() => {
+    if (!visibleWinner) { previousAdWinnerRef.current = null; return; }
+    if (mode === "online" && onlineRoom?.status !== "finished") return;
+    if (previousAdWinnerRef.current !== null) return;
+    previousAdWinnerRef.current = visibleWinner;
+    void showGameEndAd();
+  }, [visibleWinner, mode, onlineRoom?.status]);
   const isAiTurn = mode === "ai" && state.turn === 2;
   const canPlayOnline = mode !== "online" || (onlineRoom?.status === "playing" && onlineRoom.current_turn === onlineUserRef.current?.id && !onlineBusy);
 
