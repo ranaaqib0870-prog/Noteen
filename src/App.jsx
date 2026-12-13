@@ -1361,11 +1361,11 @@ function App() {
           <section className="signup-card" style={{width:"min(100%,420px)",textAlign:"center",border:"1px solid rgba(225,194,133,.55)",boxShadow:"0 24px 70px rgba(0,0,0,.45)"}}>
             <div className="signup-emblem"><span>NT</span><i>♟</i></div>
             <p className="eyebrow">ONE APP · ONE ICON · TWO GAMES</p>
-            <h2>Install NO TEEN</h2>
-            <p>ایک ہی NO TEEN ایپ انسٹال کریں۔ اس کے اندر NO TEEN اور Little Chess دونوں کھیلیں، ایک ہی لاگ اِن دونوں گیمز کے لیے استعمال ہوگا۔</p>
-            <button className="signup-google-button" onClick={installApp} style={{width:"100%"}}>⬇ Install App</button>
+            <h2>Welcome to NO TEEN</h2>
+            <p>ایک ہی NO TEEN ایپ انسٹال کریں، پھر اسی ایک ایپ میں NO TEEN اور Little Chess دونوں کھیلیں۔ یا انسٹال کیے بغیر گیم جاری رکھیں۔</p>
+            <button className="signup-google-button" onClick={installApp} style={{width:"100%"}} >⬇ Install the App</button>
             {!deferredInstallPrompt && <small style={{display:"block",marginTop:10}}>اگر انسٹال کا بٹن نہ کھلے تو براؤزر کے ⋮ مینو میں Install app یا Add to Home screen منتخب کریں۔</small>}
-            <button className="signup-guest-button" style={{width:"100%",marginTop:10}} onClick={() => setInstallNudgeOpen(false)}>Continue without installing <span>→</span></button>
+            <button className="signup-guest-button" style={{width:"100%",marginTop:10}} onClick={() => setInstallNudgeOpen(false)}>Continue for Game <span>→</span></button>
           </section>
         </div>}
         <header className="topbar signup-topbar">
