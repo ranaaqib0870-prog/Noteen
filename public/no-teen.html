@@ -57,16 +57,17 @@ body.online-auth-pending #roomControls{display:none!important}
 .boardbox{display:block}
 .boardbox svg{flex:initial;min-height:initial}
 @media(max-width:700px){.nt-player-bar{min-height:35px;padding:4px 8px}.nt-player-name{font-size:12px}}
-/* Focused play view: keep the approved board artwork intact and prevent page scrolling. */
+/* Center the complete player-board-player stack; player panels stay outside the board frame. */
 html.nt-game-active,html.nt-game-active body{height:100%;min-height:100%;overflow:hidden!important;overscroll-behavior:none}
-body.nt-game-active .wrap{position:fixed;inset:0;width:100%;height:100dvh;min-height:0;max-width:none;margin:0;padding:8px;display:grid;place-items:center;overflow:hidden}
+body.nt-game-active .wrap{position:fixed;inset:0;width:100%;height:100dvh;min-height:0;max-width:none;margin:0;padding:max(4px,env(safe-area-inset-top)) 4px max(4px,env(safe-area-inset-bottom));display:grid;place-items:center;overflow:hidden}
 body.nt-game-active .head,body.nt-game-active #cpuDifficulty,body.nt-game-active .side{display:none!important}
-body.nt-game-active .layout{display:block;width:100%;height:100%;min-height:0}
+body.nt-game-active .layout{display:grid;place-items:center;width:100%;height:100%;min-height:0;min-width:0}
+body.nt-game-active .game-stack{width:min(calc(100vw - 8px),calc(100dvh - 104px),600px);max-width:600px;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:5px;margin:auto;min-width:0}
 body.nt-game-active .status,body.nt-game-active .actions,body.nt-game-active .rules,body.nt-game-active .tiny{display:none!important}
-body.nt-game-active .boardbox{width:min(100%,455px,calc(100dvh - 92px));max-width:455px;margin:auto;padding:7px;border-radius:16px}
-body.nt-game-active .boardbox svg{width:100%;max-width:430px;margin:auto;touch-action:none}
-body.nt-game-active .nt-player-bar{min-height:34px;margin-bottom:5px;padding:4px 8px}
-@media(max-height:520px){body.nt-game-active .boardbox{width:min(100%,calc(100dvh - 78px));padding:5px}body.nt-game-active .nt-player-bar{min-height:27px;margin-bottom:3px;padding:2px 6px}body.nt-game-active .nt-player-name{font-size:10px}body.nt-game-active .nt-player-bar strong{font-size:9px}}
+body.nt-game-active .boardbox{display:block;width:100%;max-width:none;min-width:0;margin:0;padding:6px;border-radius:16px;flex:none}
+body.nt-game-active .boardbox svg{display:block;width:100%;max-width:none;min-width:0;height:auto;aspect-ratio:1/1;margin:0 auto;touch-action:none}
+body.nt-game-active .nt-player-bar{display:flex;width:100%;min-height:35px;margin:0;padding:5px 10px;border-radius:11px;align-items:center;gap:8px;flex:none}
+@media(max-height:520px){body.nt-game-active .game-stack{width:min(calc(100vw - 8px),calc(100dvh - 88px),600px);gap:3px}body.nt-game-active .nt-player-bar{min-height:27px;padding:2px 7px}body.nt-game-active .nt-player-name{font-size:10px}body.nt-game-active .nt-player-bar strong{font-size:9px}body.nt-game-active .boardbox{padding:4px}}
 
 
 </style>
@@ -77,16 +78,18 @@ body.nt-game-active .nt-player-bar{min-height:34px;margin-bottom:5px;padding:4px
 
 <div id="cpuDifficulty" style="display:none;max-width:520px;margin:0 auto 14px;padding:10px;border:1px solid rgba(230,200,135,.35);border-radius:14px;background:#142746;text-align:center"><div style="color:var(--gold);font-weight:800;margin-bottom:8px">Computer Difficulty</div><div style="display:flex;gap:8px"><button type="button" class="secondary" data-difficulty="easy" style="flex:1">Easy</button><button type="button" class="secondary" data-difficulty="medium" style="flex:1">Medium</button><button type="button" class="secondary" data-difficulty="hard" style="flex:1">Hard</button></div></div>
 <div class="layout">
+<div class="game-stack">
+<div class="nt-player-bar active" id="pB"><span class="dot black"></span><span class="nt-player-name" id="bname">کالا</span><strong id="bcount">9 مہرے باقی</strong><small>PLAYER 2</small></div>
 <section class="boardbox">
-<div class="nt-player-bar active" id="pW"><span class="dot white"></span><span class="nt-player-name" id="wname">سفید</span><strong id="wcount">9 مہرے باقی</strong><small>PLAYER 1</small></div>
 <svg id="board" viewBox="0 0 600 600" role="group" aria-label="نو ترین کھیل کا بورڈ">
 <g class="boardline">
 <rect x="55" y="55" width="490" height="490"/><rect x="135" y="135" width="330" height="330"/><rect x="215" y="215" width="170" height="170"/>
 <path d="M300 55V215 M300 385V545 M55 300H215 M385 300H545"/>
 </g><defs><radialGradient id="pieceBlackGradient" cx="34%" cy="25%" r="78%"><stop offset="0%" stop-color="#343434"/><stop offset="58%" stop-color="#111111"/><stop offset="100%" stop-color="#050505"/></radialGradient><radialGradient id="pieceGoldGradient" cx="34%" cy="25%" r="78%"><stop offset="0%" stop-color="#fff078"/><stop offset="58%" stop-color="#f5c92e"/><stop offset="100%" stop-color="#c58e1e"/></radialGradient></defs><g id="points"></g>
 </svg>
-<div class="nt-player-bar" id="pB"><span class="dot black"></span><span class="nt-player-name" id="bname">کالا</span><strong id="bcount">9 مہرے باقی</strong><small>PLAYER 2</small></div>
 </section>
+<div class="nt-player-bar" id="pW"><span class="dot white"></span><span class="nt-player-name" id="wname">سفید</span><strong id="wcount">9 مہرے باقی</strong><small>PLAYER 1</small></div>
+</div>
 <aside class="side">
 <div class="status" id="status" aria-live="polite">کھیل شروع کرنے کے لیے موڈ منتخب کریں۔</div>
 
