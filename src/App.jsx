@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { watchLanguage } from "./language.js";
 import {
   COLS,
   ROWS,
@@ -164,7 +165,8 @@ function App() {
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [musicStyle, setMusicStyle] = useState(savedAudioSettings?.musicStyle || "piano");
   const audioContextRef = useRef(null);
-  const [language, setLanguage] = useState("en");
+  const [language, setLanguage] = useState(() => { try { return localStorage.getItem("no-teen-language") === "ur" ? "ur" : "en"; } catch { return "en"; } });
+  useEffect(() => { try { localStorage.setItem("no-teen-language", language); } catch {} document.documentElement.lang = language; document.documentElement.dir = language === "ur" ? "rtl" : "ltr"; return watchLanguage(document.body, language); }, [language]);
   const [capturingPiece, setCapturingPiece] = useState(null);
   const [thinking, setThinking] = useState(false);
   const [captureFlash, setCaptureFlash] = useState([]);
@@ -1615,6 +1617,7 @@ function App() {
         {settingsOpen && <div className="settings-backdrop" onClick={() => setSettingsOpen(false)}>
           <section className="settings-panel" role="dialog" aria-modal="true" aria-label="Sound settings" onClick={(e) => e.stopPropagation()}>
             <div className="settings-heading"><h2>⚙ Settings</h2><button className="settings-close" onClick={() => setSettingsOpen(false)}>×</button></div>
+            <div className="setting-row"><span><strong>Language / زبان</strong><small>{language === "en" ? "Choose application language" : "ایپلیکیشن کی زبان منتخب کریں"}</small></span><div style={{display:"flex",gap:6}}><button type="button" className={language === "en" ? "signup-google-button" : "online-secondary-button"} style={{width:"auto",minHeight:36,padding:"6px 12px"}} onClick={() => setLanguage("en")}>English</button><button type="button" className={language === "ur" ? "signup-google-button" : "online-secondary-button"} style={{width:"auto",minHeight:36,padding:"6px 12px"}} onClick={() => setLanguage("ur")}>اردو</button></div></div>
             <label className="setting-row"><span><strong>Background Music</strong><small>Soft continuous game melody</small></span><input type="checkbox" checked={musicOn} onChange={(e) => setMusicOn(e.target.checked)} /></label>
             <label className="setting-row"><span><strong>Sound Effects</strong><small>Moves, captures and game events</small></span><input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} /></label>
             <label className="setting-row"><span><strong>Touch Sounds</strong><small>Button taps and typing-style clicks</small></span><input type="checkbox" checked={touchOn} onChange={(e) => setTouchOn(e.target.checked)} /></label>
@@ -1838,9 +1841,7 @@ function App() {
         <header className="topbar">
           <button className="icon-button" onClick={() => setScreen("modes")} aria-label="Back">{icons.back}</button>
           <div><h1>Rules & Help</h1><p>قواعد اور رہنمائی</p></div>
-          <button className="language-button" onClick={() => setLanguage((v) => v === "en" ? "ur" : "en")}>            {language === "en" ? "اردو" : "English"}
-          </button>
-        <button className="update-button" onClick={handleAppUpdate} disabled={appUpdating} aria-label="Check for app updates">{appUpdating ? "Updating…" : "↻ Update"}</button>
+          <button className="update-button" onClick={handleAppUpdate} disabled={appUpdating} aria-label="Check for app updates">{appUpdating ? "Updating…" : "↻ Update"}</button>
         </header>
         {language === "en" ? (
           <article className="rules-card">
