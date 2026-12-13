@@ -1,0 +1,29 @@
+{
+  "id": "/",
+  "name": "NO TEEN",
+  "short_name": "NO TEEN",
+  "description": "One game app with NO TEEN and Little Chess. Play locally offline or online with friends.",
+  "lang": "en",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#07152e",
+  "theme_color": "#07152e",
+  "categories": ["games"],
+  "icons": [
+    {
+      "src": "/icons/no-teen-app.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/no-teen-app.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
