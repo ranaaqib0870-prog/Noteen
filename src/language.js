@@ -18,7 +18,7 @@ export function applyLanguage(root, language) {
   let node;
   while ((node=walker.nextNode())) {
     const current=node.nodeValue || "";
-    if (applied.get(node) === current) continue;
+    if (applied.get(node) === current) { if (language === "en" && originals.has(node)) { node.nodeValue = originals.get(node); applied.delete(node); } continue; }
     originals.set(node,current);
     const next=language==="en"?current:convert(current,language);
     if (next!==current) { applied.set(node,next); node.nodeValue=next; } else applied.delete(node);
@@ -28,7 +28,7 @@ export function applyLanguage(root, language) {
     if (!el.hasAttribute(attr)) continue;
     let store=attrOriginals.get(el); if(!store){store={};attrOriginals.set(el,store);}
     const current=el.getAttribute(attr);
-    if (store[attr]?.translated===current) continue;
+    if (store[attr]?.translated===current) { if (language === "en") { el.setAttribute(attr, store[attr].original); store[attr].translated = null; } continue; }
     store[attr]={original:current,translated:null};
     const next=language==="en"?store[attr].original:convert(store[attr].original,language);
     if(next!==current){store[attr].translated=next;el.setAttribute(attr,next);}
