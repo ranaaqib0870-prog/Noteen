@@ -82,7 +82,7 @@ function App() {
     : requestedGame === "no-teen" ? "no-teen-modes"
     : requestedGame === "little-chess" ? "modes" : "welcome";
   // Browser visitors see the install landing first; the installed PWA opens the normal app.
-  const initialScreen = isStandaloneApp ? normalInitialScreen : "install";
+  const initialScreen = shareInviteCode ? "install" : isStandaloneApp ? normalInitialScreen : "install";
   const [screen, setScreen] = useState(initialScreen);
   const [mode, setMode] = useState(["local", "ai", "online"].includes(updateReturn?.mode) ? updateReturn.mode : onlineReturn ? "online" : isLittleChessMode ? requestedMode : "local");
   const [gameVariant, setGameVariant] = useState(updateReturn?.gameVariant === "fun" ? "fun" : "hard");
@@ -492,10 +492,15 @@ function App() {
       try { window.sessionStorage.removeItem("no-teen-pending-online"); } catch {}
       if (pending === "little-chess") { restart("online"); setScreen("game"); setMode("online"); }
       if (pending === "no-teen") { setNoTeenMode("online"); setScreen("no-teen-game"); }
-    } else if (shareInviteCode) {
-      if (shareInviteGame === "no-teen") { setNoTeenMode("online"); setScreen("no-teen-game"); }
-      else { restart("online"); setMode("online"); setScreen("game"); }
-    } else if (screen === "welcome" || screen === "auth") setScreen("games");
+    } else {
+      let acceptedShareInvite = false;
+      try { acceptedShareInvite = !!shareInviteCode && window.sessionStorage.getItem("no-teen-share-invite-accepted") === shareInviteCode; } catch {}
+      if (acceptedShareInvite) {
+        try { window.sessionStorage.removeItem("no-teen-share-invite-accepted"); } catch {}
+        if (shareInviteGame === "no-teen") { setNoTeenMode("online"); setScreen("no-teen-game"); }
+        else { restart("online"); setMode("online"); setScreen("game"); }
+      } else if (screen === "welcome" || screen === "auth") setScreen("games");
+    }
   }, [sharedAuthReady, googleUser, shareInviteCode, shareInviteGame]);
 
   useEffect(() => {
@@ -1582,11 +1587,11 @@ function App() {
           <p className="eyebrow">ONE APP · ONE ICON · TWO GAMES</p>
           <h2>INSTALL THIS GAME</h2>
           <p>Install this game and continue with this app</p>
-          <button className="signup-google-button" onClick={installApp} style={{width:"100%"}}>⬇ Install This Game</button>
+          <button className="signup-google-button" onClick={installApp} disabled={isInstalled} style={{width:"100%"}}>{isInstalled ? "✓ App Already Installed" : "⬇ Install This Game"}</button>
           {shareInviteCode && <div style={{marginTop:16,padding:14,borderRadius:14,background:"rgba(218,190,130,.12)",border:"1px solid rgba(225,194,133,.45)"}}>
             <strong>🎮 Game Invitation</strong>
             <p style={{lineHeight:1.6}}>آپ کو {shareInviteGame === "no-teen" ? "NO TEEN" : "Little Chess"} کھیلنے کی دعوت ملی ہے۔ پہلے دعوت قبول کریں، پھر آن لائن گیم کھل جائے گی۔</p>
-            <button className="signup-google-button" style={{width:"100%",marginBottom:8}} onClick={() => { if (shareInviteGame === "no-teen") { setNoTeenMode("online"); setScreen("no-teen-game"); } else { setMode("online"); setScreen("game"); } }}>✓ Accept Invitation</button>
+            <button className="signup-google-button" style={{width:"100%",marginBottom:8}} onClick={() => { try { window.sessionStorage.setItem("no-teen-share-invite-accepted", shareInviteCode); } catch {} if (shareInviteGame === "no-teen") { setNoTeenMode("online"); setScreen("no-teen-game"); } else { setMode("online"); setScreen("game"); } }}>✓ Accept Invitation</button>
           </div>}
           {!deferredInstallPrompt && <small style={{display:"block",marginTop:12}}>اگر انسٹال کا پیغام نہ کھلے تو براؤزر کے ⋮ مینو میں Install app یا Add to Home screen منتخب کریں۔</small>}
           <p style={{marginTop:20,marginBottom:0}}>
