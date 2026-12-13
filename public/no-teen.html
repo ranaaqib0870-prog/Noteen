@@ -48,8 +48,9 @@ body.online-auth-pending #roomControls{display:none!important}
 .nt-player-name{font-size:13px;font-weight:800;color:var(--gold);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
 .nt-player-bar strong{font-size:11px;white-space:nowrap;color:#f4ead5}
 .nt-player-bar small{font-size:8px;font-weight:900;letter-spacing:.05em;color:#c8d3e3;white-space:nowrap}
-.boardbox{display:flex;flex-direction:column;gap:2px}
-.boardbox svg{flex:1 1 auto;min-height:0}
+/* Player bars sit outside the SVG; keep the approved board's natural 1:1 size. */
+.boardbox{display:block}
+.boardbox svg{flex:initial;min-height:initial}
 @media(max-width:700px){.nt-player-bar{min-height:35px;padding:4px 8px}.nt-player-name{font-size:12px}}
 
 </style>
