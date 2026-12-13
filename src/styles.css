@@ -967,3 +967,8 @@ body:has(.game-screen) {
   .player-info-bar { min-height: 34px; padding-top: 3px; padding-bottom: 3px; }
   .player-info-copy strong { font-size: 11px; }
 }
+
+
+/* Keep the approved Little Chess board dimensions unchanged; player bars stay outside it. */
+.online-board-column .board-wrap { flex: 0 0 auto; min-height: auto; }
+.game-screen.online-expanded .online-board-column .wood-board { height: auto; width: min(88vw, 430px); max-width: 100%; max-height: none; aspect-ratio: 72 / 100; }
