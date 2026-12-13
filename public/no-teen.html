@@ -214,7 +214,7 @@ async function initializeOnlineAuth(){
  updateOnlineAuthUI();if(onlineUser){
   onlineUsers=[{user_id:onlineUser.id,username:displayName(onlineUser)}];
   renderOnlineUsers();
-  await startOnlinePresence();startInviteListener();await prepareOnlineRoom();
+  await startOnlinePresence();startInviteListener();await prepareOnlineRoom();await processPushInviteAction();
  }
  if(!authSubscription){
   const {data:listener}=supabase.auth.onAuthStateChange((_event,session)=>{
@@ -324,6 +324,34 @@ async function acceptGameInvite(invite){
  if(inviteUpdateError)throw inviteUpdateError;
  onlineMessage('آپ '+(invite.sender_name||'دوست')+' کے روم میں شامل ہو گئے ہیں۔');
 }
+async function notifyPushForGameInvite(inviteId){
+ try{
+  const {data}=await supabase.auth.getSession();
+  const token=data.session?.access_token;
+  if(!token)return;
+  await fetch('/api/push/send',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+token},body:JSON.stringify({inviteId})});
+ }catch(e){console.warn('NO TEEN invitation push could not be sent:',e?.message||e);}
+}
+async function processPushInviteAction(){
+ const params=new URLSearchParams(location.search);
+ const inviteId=params.get('pushInvite'),action=params.get('pushAction');
+ if(!inviteId||!['accept','decline'].includes(action)||!onlineUser)return;
+ try{
+  const {data:invite,error}=await supabase.from('game_invites').select('id,sender_id,room_id,room_code,sender_name,created_at,game').eq('id',inviteId).eq('recipient_id',onlineUser.id).eq('status','pending').maybeSingle();
+  if(error)throw error;
+  if(!invite){onlineMessage('یہ دعوت اب دستیاب نہیں ہے۔');return;}
+  if(action==='accept')await acceptGameInvite(invite);
+  else{
+   const {error:updateError}=await supabase.from('game_invites').update({status:'declined'}).eq('id',invite.id).eq('status','pending');
+   if(updateError)throw updateError;
+   onlineMessage('دعوت رد کر دی گئی۔');
+  }
+ }catch(e){onlineMessage('دعوت پر عمل نہیں ہو سکا: '+(e.message||'دوبارہ کوشش کریں۔'));}
+ finally{
+  params.delete('pushInvite');params.delete('pushAction');
+  history.replaceState(history.state,'',location.pathname+(params.toString()?'?'+params.toString():''));
+ }
+}
 async function sendGameInvite(target){
  try{
   await ensureOnlineUser();await startOnlinePresence();
@@ -333,11 +361,12 @@ async function sendGameInvite(target){
    if(error)throw error;
    onlineRoom=data;setup();mode.value='online';onlineRoom=data;updateRoomPlayerNames();await watchRoom(data);
   }
-  const {error:inviteError}=await supabase.from('game_invites').insert({
+  const {data:invite,error:inviteError}=await supabase.from('game_invites').insert({
    sender_id:onlineUser.id,recipient_id:target.user_id,room_id:onlineRoom.id,
-   room_code:onlineRoom.room_code,sender_name:displayName(onlineUser)
-  });
+   room_code:onlineRoom.room_code,sender_name:displayName(onlineUser),game:'no-teen'
+  }).select('id').single();
   if(inviteError)throw inviteError;
+  await notifyPushForGameInvite(invite.id);
   onlineMessage(target.username+' کو کھیلنے کی دعوت بھیج دی گئی ہے۔');
  }catch(e){onlineMessage('دعوت نہیں بھیجی جا سکی: '+(e.message||'دوبارہ کوشش کریں۔'));}
 }

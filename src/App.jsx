@@ -60,6 +60,9 @@ function App() {
   })();
   const requestedGame = initialParams.get("game");
   const requestedMode = initialParams.get("mode");
+  const pushInviteId = initialParams.get("pushInvite");
+  const pushInviteAction = initialParams.get("pushAction");
+  const pushInviteGame = initialParams.get("game");
   const isLittleChessMode = requestedGame === "little-chess" && ["local", "ai", "online"].includes(requestedMode);
   const isNoTeenMode = requestedGame === "no-teen" && ["local", "cpu", "online"].includes(requestedMode);
   const updateReturn = (() => { try { const value = JSON.parse(window.sessionStorage.getItem("no-teen-update-return") || "null"); return value && typeof value === "object" ? value : null; } catch { return null; } })();
@@ -87,6 +90,7 @@ function App() {
   const [noTeenMode, setNoTeenMode] = useState(["cpu", "local", "online"].includes(updateReturn?.noTeenMode) ? updateReturn.noTeenMode : noTeenOnlineReturn ? "online" : isNoTeenMode ? requestedMode : "cpu");
   const savedAudioSettings = (() => { try { return JSON.parse(localStorage.getItem("game-audio-settings") || "null"); } catch { return null; } })();
   const [sharedAuthReady, setSharedAuthReady] = useState(false);
+  const [pushNotificationStatus, setPushNotificationStatus] = useState("Notifications are not enabled on this device.");
   const [appUpdating, setAppUpdating] = useState(false);
   const [deferredInstallPrompt, setDeferredInstallPrompt] = useState(null);
   const [isInstalled, setIsInstalled] = useState(isStandaloneApp);
@@ -550,9 +554,75 @@ function App() {
     return supabaseRef.current;
   };
 
+  const decodePushKey = (value) => {
+    const normalized = value.replace(/-/g, "+").replace(/_/g, "/");
+    const binary = window.atob(normalized + "=".repeat((4 - normalized.length % 4) % 4));
+    return Uint8Array.from(binary, (character) => character.charCodeAt(0));
+  };
+
+  const persistPushSubscription = async (client, user, subscription) => {
+    const keys = subscription.toJSON().keys || {};
+    if (!keys.p256dh || !keys.auth) throw new Error("This device did not provide valid push notification keys.");
+    const { error } = await client.from("game_push_subscriptions").upsert({
+      user_id: user.id,
+      endpoint: subscription.endpoint,
+      p256dh: keys.p256dh,
+      auth_secret: keys.auth,
+      user_agent: navigator.userAgent
+    }, { onConflict: "user_id,endpoint" });
+    if (error) throw error;
+  };
+
+  const enableGameNotifications = async () => {
+    try {
+      if (!googleUser) throw new Error("Please sign in with Google or Facebook before enabling game notifications.");
+      if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+        throw new Error("Push notifications are not supported by this browser. Install the NO TEEN app in Chrome on Android.");
+      }
+      if (Notification.permission === "denied") {
+        throw new Error("Notifications are blocked. Allow notifications for NO TEEN in your phone's app settings.");
+      }
+      const permission = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
+      if (permission !== "granted") throw new Error("Please allow notifications to receive game invitations.");
+      const registration = await navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" });
+      const keyResponse = await fetch("/api/push/key", { cache: "no-store" });
+      if (!keyResponse.ok) throw new Error("Push notifications are not configured yet. Please try again later.");
+      const { publicKey } = await keyResponse.json();
+      let subscription = await registration.pushManager.getSubscription();
+      if (!subscription) subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: decodePushKey(publicKey) });
+      const client = await getOnlineClient();
+      await persistPushSubscription(client, onlineUserRef.current || googleUser, subscription);
+      setPushNotificationStatus("Game invitation notifications are enabled on this device.");
+    } catch (error) {
+      setPushNotificationStatus(error.message || "Could not enable game notifications.");
+    }
+  };
+
+  const notifyGameInvite = async (client, inviteId) => {
+    try {
+      const { data } = await client.auth.getSession();
+      const token = data.session?.access_token;
+      if (!token) return;
+      await fetch("/api/push/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ inviteId })
+      });
+    } catch (error) {
+      console.warn("Game invitation push could not be sent:", error?.message || error);
+    }
+  };
+
   const signOutSharedAccount = async () => {
     try {
       const client = await getOnlineClientWithoutAuth();
+      if (onlineUserRef.current && "serviceWorker" in navigator) {
+        try {
+          const registration = await navigator.serviceWorker.ready;
+          const subscription = await registration.pushManager.getSubscription();
+          if (subscription) await client.from("game_push_subscriptions").delete().eq("user_id", onlineUserRef.current.id).eq("endpoint", subscription.endpoint);
+        } catch {}
+      }
       const { error } = await client.auth.signOut();
       if (error) throw error;
       onlineUserRef.current = null;
@@ -793,8 +863,12 @@ function App() {
         applyOnlineRoom(room);
         await watchOnlineRoom(room);
       }
-      const { error } = await client.from("game_invites").insert({ sender_id: onlineUserRef.current.id, recipient_id: target.user_id, room_id: room.id, room_code: room.room_code, sender_name: getOnlineDisplayName(onlineUserRef.current) });
+      const { data: invite, error } = await client.from("game_invites").insert({
+        sender_id: onlineUserRef.current.id, recipient_id: target.user_id, room_id: room.id,
+        room_code: room.room_code, sender_name: getOnlineDisplayName(onlineUserRef.current), game: "little-chess"
+      }).select("id").single();
       if (error) throw error;
+      await notifyGameInvite(client, invite.id);
       setOnlineStatus("Invitation sent to " + target.username + ".");
     } catch (error) { setOnlineStatus(error.message || "Could not send the invitation."); }
     finally { setOnlineBusy(false); }
@@ -822,6 +896,34 @@ function App() {
     } catch (error) { setOnlineStatus(error.message || "Could not respond to the invitation."); }
     finally { setOnlineBusy(false); }
   };
+
+  useEffect(() => {
+    if (!sharedAuthReady || !googleUser || pushInviteGame !== "little-chess" || !pushInviteId || !["accept", "decline"].includes(pushInviteAction)) return;
+    let active = true;
+    (async () => {
+      try {
+        const client = await getOnlineClient();
+        const { data: invite, error } = await client.from("game_invites")
+          .select("id,sender_id,room_id,room_code,sender_name,created_at,game")
+          .eq("id", pushInviteId).eq("recipient_id", googleUser.id).eq("status", "pending").maybeSingle();
+        if (error) throw error;
+        if (!active) return;
+        if (!invite) {
+          setOnlineStatus("This game invitation is no longer available.");
+          return;
+        }
+        await respondToLittleChessInvite(invite, pushInviteAction === "accept");
+      } catch (error) {
+        if (active) setOnlineStatus(error.message || "Could not process the notification invitation.");
+      } finally {
+        const url = new URL(window.location.href);
+        url.searchParams.delete("pushInvite");
+        url.searchParams.delete("pushAction");
+        window.history.replaceState(window.history.state, "", url.toString());
+      }
+    })();
+    return () => { active = false; };
+  }, [sharedAuthReady, googleUser]);
 
   const commitOnlineKingKill = async () => {
     if (!onlineRoom || !canPlayOnline || onlineBusy || !state.kingKillPower?.[state.turn]) return;
@@ -910,6 +1012,25 @@ function App() {
   }, []);
 
   useEffect(() => {
+    if (!sharedAuthReady || !googleUser || !("Notification" in window) || Notification.permission !== "granted") return;
+    let active = true;
+    (async () => {
+      try {
+        const client = await getOnlineClient();
+        const registration = await navigator.serviceWorker.ready;
+        const subscription = await registration.pushManager.getSubscription();
+        if (subscription && active) {
+          await persistPushSubscription(client, googleUser, subscription);
+          setPushNotificationStatus("Game invitation notifications are enabled on this device.");
+        }
+      } catch (error) {
+        if (active) setPushNotificationStatus(error.message || "Could not refresh this device's notification registration.");
+      }
+    })();
+    return () => { active = false; };
+  }, [sharedAuthReady, googleUser]);
+
+  useEffect(() => {
     if (screen === "game" && mode === "online" && googleUser) setOnlineListOpen(true);
     if (!(googleUser && (screen === "games" || (screen === "game" && mode === "online")))) { setOnlineUsers([]); setOnlineInvites([]); return; }
     let active = true;
@@ -965,6 +1086,7 @@ function App() {
   // as soon as the online lobby opens. Guest mode never reaches this route.
   useEffect(() => {
     if (screen !== "game" || mode !== "online" || !googleUser || !sharedAuthReady) return;
+    if (pushInviteGame === "little-chess" && pushInviteId && ["accept", "decline"].includes(pushInviteAction)) return;
     const userId = googleUser.id;
     if (!userId || autoRoomAttemptRef.current === userId) return;
     autoRoomAttemptRef.current = userId;
@@ -1415,6 +1537,7 @@ function App() {
             <label className="setting-row"><span><strong>Sound Effects</strong><small>Moves, captures and game events</small></span><input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} /></label>
             <label className="setting-row"><span><strong>Touch Sounds</strong><small>Button taps and typing-style clicks</small></span><input type="checkbox" checked={touchOn} onChange={(e) => setTouchOn(e.target.checked)} /></label>
             <label className="setting-track"><span><strong>Music Style</strong><small>Choose your background melody</small></span><select value={musicStyle} onChange={(e) => setMusicStyle(e.target.value)}><option value="piano">Soft Piano</option><option value="ambient">Calm Ambient</option><option value="classic">Classic Melody</option></select></label>
+            <div className="setting-row"><span><strong>Game Invitations</strong><small>{pushNotificationStatus}</small></span><button className="online-primary-button" onClick={enableGameNotifications}>Enable</button></div>
           </section>
         </div>}
         <header className="topbar">
@@ -1569,6 +1692,7 @@ function App() {
             <label className="setting-row"><span><strong>Sound Effects</strong><small>Moves, captures and game events</small></span><input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} /></label>
             <label className="setting-row"><span><strong>Touch Sounds</strong><small>Button taps and typing-style clicks</small></span><input type="checkbox" checked={touchOn} onChange={(e) => setTouchOn(e.target.checked)} /></label>
             <label className="setting-track"><span><strong>Music Style</strong><small>Choose your background melody</small></span><select value={musicStyle} onChange={(e) => setMusicStyle(e.target.value)}><option value="piano">Soft Piano</option><option value="ambient">Calm Ambient</option><option value="classic">Classic Melody</option></select></label>
+            <div className="setting-row"><span><strong>Game Invitations</strong><small>{pushNotificationStatus}</small></span><button className="online-primary-button" onClick={enableGameNotifications}>Enable</button></div>
           </section>
         </div>}
         <header className="topbar">
@@ -1633,6 +1757,7 @@ function App() {
             <label className="setting-row"><span><strong>Sound Effects</strong><small>Moves, captures and game events</small></span><input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} /></label>
             <label className="setting-row"><span><strong>Touch Sounds</strong><small>Button taps and typing-style clicks</small></span><input type="checkbox" checked={touchOn} onChange={(e) => setTouchOn(e.target.checked)} /></label>
             <label className="setting-track"><span><strong>Music Style</strong><small>Choose your background melody</small></span><select value={musicStyle} onChange={(e) => setMusicStyle(e.target.value)}><option value="piano">Soft Piano</option><option value="ambient">Calm Ambient</option><option value="classic">Classic Melody</option></select></label>
+            <div className="setting-row"><span><strong>Game Invitations</strong><small>{pushNotificationStatus}</small></span><button className="online-primary-button" onClick={enableGameNotifications}>Enable</button></div>
           </section>
         </div>}
         <header className="topbar game-topbar">
@@ -1648,7 +1773,7 @@ function App() {
           </div>
         </header>
         {sharedAuthReady ? (
-          <iframe key={`${noTeenMode}-${iframeBuildId}`} title="NO TEEN classic game" src={`/no-teen.html?mode=${noTeenMode}&build=${iframeBuildId}${guestMode ? "&guest=1" : ""}`} style={{width:"100%",height:"calc(100dvh - 88px)",border:0,borderRadius:16,background:"#101a19"}} />
+          <iframe key={`${noTeenMode}-${iframeBuildId}`} title="NO TEEN classic game" src={`/no-teen.html?mode=${noTeenMode}&build=${iframeBuildId}${guestMode ? "&guest=1" : ""}${pushInviteGame === "no-teen" && pushInviteId ? `&pushInvite=${encodeURIComponent(pushInviteId)}&pushAction=${encodeURIComponent(pushInviteAction || "open")}` : ""}`} style={{width:"100%",height:"calc(100dvh - 88px)",border:0,borderRadius:16,background:"#101a19"}} />
         ) : (
           <div style={{padding:20,color:"#f4ead5",textAlign:"center"}}>Checking shared sign-in…</div>
         )}
@@ -1711,6 +1836,7 @@ function App() {
           <label className="setting-row"><span><strong>Sound Effects</strong><small>Moves, captures and game events</small></span><input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} /></label>
           <label className="setting-row"><span><strong>Touch Sounds</strong><small>Button taps and typing-style clicks</small></span><input type="checkbox" checked={touchOn} onChange={(e) => setTouchOn(e.target.checked)} /></label>
           <label className="setting-track"><span><strong>Music Style</strong><small>Choose your background melody</small></span><select value={musicStyle} onChange={(e) => setMusicStyle(e.target.value)}><option value="piano">Soft Piano</option><option value="ambient">Calm Ambient</option><option value="classic">Classic Melody</option></select></label>
+            <div className="setting-row"><span><strong>Game Invitations</strong><small>{pushNotificationStatus}</small></span><button className="online-primary-button" onClick={enableGameNotifications}>Enable</button></div>
         </section>
       </div>}
       {state.variant !== "fun" ? (
