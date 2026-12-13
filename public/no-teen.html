@@ -309,7 +309,7 @@ window.addEventListener('message',async(event)=>{
 });
 function applyRoomSnapshot(r){
  if(!r||!onlineRoom)return;
- onlineRoom=r;remoteSelection=null;updateRoomPlayerNames();
+ onlineRoom=r;document.body.classList.toggle('nt-game-active',mode.value!=='online'||!!onlineRoom);remoteSelection=null;updateRoomPlayerNames();
  turn=r.current_turn===r.host_id?'W':'B';
  if(r.board_state&&Array.isArray(r.board_state.board)){
   const incoming=r.board_state.board;
@@ -627,7 +627,7 @@ function showMoveEffect(from,to,player){
  draw();
  setTimeout(()=>{if(moveEffect?.id===id){moveEffect=null;draw();}},700);
 }
-function setup(){hideWinner();document.body.classList.toggle('nt-game-active',mode.value!=='online');board=Array(24).fill(null);turn='W';placed={W:0,B:0};selected=null;lastMove=null;remoteSelection=null;removeMode=false;over=false;history=[];draw();say('سفید کی باری ہے۔ کسی خالی نقطے کو دبائیں اور پہلا مہرہ رکھیں۔');}
+function setup(){hideWinner();document.body.classList.toggle('nt-game-active',mode.value!=='online'||!!onlineRoom);board=Array(24).fill(null);turn='W';placed={W:0,B:0};selected=null;lastMove=null;remoteSelection=null;removeMode=false;over=false;history=[];draw();say('سفید کی باری ہے۔ کسی خالی نقطے کو دبائیں اور پہلا مہرہ رکھیں۔');}
 function say(t){status.textContent=t}
 function count(c){return board.filter(x=>x===c).length}
 function inMill(i,c){return mills.some(m=>m.includes(i)&&m.every(n=>board[n]===c))}
