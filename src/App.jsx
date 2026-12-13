@@ -1537,7 +1537,7 @@ function App() {
             <label className="setting-row"><span><strong>Sound Effects</strong><small>Moves, captures and game events</small></span><input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} /></label>
             <label className="setting-row"><span><strong>Touch Sounds</strong><small>Button taps and typing-style clicks</small></span><input type="checkbox" checked={touchOn} onChange={(e) => setTouchOn(e.target.checked)} /></label>
             <label className="setting-track"><span><strong>Music Style</strong><small>Choose your background melody</small></span><select value={musicStyle} onChange={(e) => setMusicStyle(e.target.value)}><option value="piano">Soft Piano</option><option value="ambient">Calm Ambient</option><option value="classic">Classic Melody</option></select></label>
-            <div className="setting-row"><span><strong>Game Invitations</strong><small>{pushNotificationStatus}</small></span><button className="online-primary-button" onClick={enableGameNotifications}>Enable</button></div>
+            <div className="setting-row"><span><strong>Game Invitations</strong><small>{pushNotificationStatus}</small></span><button className="signup-google-button" style={{width:"auto",minHeight:38,padding:"8px 14px",flexShrink:0}} onClick={enableGameNotifications}>Enable</button></div>
           </section>
         </div>}
         <header className="topbar">
@@ -1692,7 +1692,7 @@ function App() {
             <label className="setting-row"><span><strong>Sound Effects</strong><small>Moves, captures and game events</small></span><input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} /></label>
             <label className="setting-row"><span><strong>Touch Sounds</strong><small>Button taps and typing-style clicks</small></span><input type="checkbox" checked={touchOn} onChange={(e) => setTouchOn(e.target.checked)} /></label>
             <label className="setting-track"><span><strong>Music Style</strong><small>Choose your background melody</small></span><select value={musicStyle} onChange={(e) => setMusicStyle(e.target.value)}><option value="piano">Soft Piano</option><option value="ambient">Calm Ambient</option><option value="classic">Classic Melody</option></select></label>
-            <div className="setting-row"><span><strong>Game Invitations</strong><small>{pushNotificationStatus}</small></span><button className="online-primary-button" onClick={enableGameNotifications}>Enable</button></div>
+            <div className="setting-row"><span><strong>Game Invitations</strong><small>{pushNotificationStatus}</small></span><button className="signup-google-button" style={{width:"auto",minHeight:38,padding:"8px 14px",flexShrink:0}} onClick={enableGameNotifications}>Enable</button></div>
           </section>
         </div>}
         <header className="topbar">
@@ -1757,7 +1757,7 @@ function App() {
             <label className="setting-row"><span><strong>Sound Effects</strong><small>Moves, captures and game events</small></span><input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} /></label>
             <label className="setting-row"><span><strong>Touch Sounds</strong><small>Button taps and typing-style clicks</small></span><input type="checkbox" checked={touchOn} onChange={(e) => setTouchOn(e.target.checked)} /></label>
             <label className="setting-track"><span><strong>Music Style</strong><small>Choose your background melody</small></span><select value={musicStyle} onChange={(e) => setMusicStyle(e.target.value)}><option value="piano">Soft Piano</option><option value="ambient">Calm Ambient</option><option value="classic">Classic Melody</option></select></label>
-            <div className="setting-row"><span><strong>Game Invitations</strong><small>{pushNotificationStatus}</small></span><button className="online-primary-button" onClick={enableGameNotifications}>Enable</button></div>
+            <div className="setting-row"><span><strong>Game Invitations</strong><small>{pushNotificationStatus}</small></span><button className="signup-google-button" style={{width:"auto",minHeight:38,padding:"8px 14px",flexShrink:0}} onClick={enableGameNotifications}>Enable</button></div>
           </section>
         </div>}
         <header className="topbar game-topbar">
@@ -1836,7 +1836,7 @@ function App() {
           <label className="setting-row"><span><strong>Sound Effects</strong><small>Moves, captures and game events</small></span><input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} /></label>
           <label className="setting-row"><span><strong>Touch Sounds</strong><small>Button taps and typing-style clicks</small></span><input type="checkbox" checked={touchOn} onChange={(e) => setTouchOn(e.target.checked)} /></label>
           <label className="setting-track"><span><strong>Music Style</strong><small>Choose your background melody</small></span><select value={musicStyle} onChange={(e) => setMusicStyle(e.target.value)}><option value="piano">Soft Piano</option><option value="ambient">Calm Ambient</option><option value="classic">Classic Melody</option></select></label>
-            <div className="setting-row"><span><strong>Game Invitations</strong><small>{pushNotificationStatus}</small></span><button className="online-primary-button" onClick={enableGameNotifications}>Enable</button></div>
+            <div className="setting-row"><span><strong>Game Invitations</strong><small>{pushNotificationStatus}</small></span><button className="signup-google-button" style={{width:"auto",minHeight:38,padding:"8px 14px",flexShrink:0}} onClick={enableGameNotifications}>Enable</button></div>
         </section>
       </div>}
       {state.variant !== "fun" ? (
