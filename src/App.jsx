@@ -167,6 +167,19 @@ function App() {
   const audioContextRef = useRef(null);
   const [language, setLanguage] = useState(() => { try { return localStorage.getItem("no-teen-language") === "ur" ? "ur" : "en"; } catch { return "en"; } });
   useEffect(() => { try { localStorage.setItem("no-teen-language", language); } catch {} document.documentElement.lang = language; return watchLanguage(document.body, language); }, [language]);
+  const [languageMenuOpen, setLanguageMenuOpen] = useState(false);
+  const renderLanguageControl = () => (
+    <div className="setting-row language-setting-row">
+      <span><strong>Language</strong><small>{language === "en" ? "Current language: English" : "موجودہ زبان: اردو"}</small></span>
+      <div className="language-picker">
+        <button type="button" className="online-secondary-button language-trigger" aria-expanded={languageMenuOpen} onClick={() => setLanguageMenuOpen(open => !open)}>{language === "en" ? "Language · English ▾" : "زبان · اردو ▾"}</button>
+        {languageMenuOpen && <div className="language-options" role="group" aria-label="Choose language">
+          <button type="button" className={language === "en" ? "selected" : ""} onClick={() => { setLanguage("en"); setLanguageMenuOpen(false); }}>English</button>
+          <button type="button" className={language === "ur" ? "selected" : ""} onClick={() => { setLanguage("ur"); setLanguageMenuOpen(false); }}>اردو</button>
+        </div>}
+      </div>
+    </div>
+  );
   const [capturingPiece, setCapturingPiece] = useState(null);
   const [thinking, setThinking] = useState(false);
   const [captureFlash, setCaptureFlash] = useState([]);
@@ -1617,8 +1630,8 @@ function App() {
         {settingsOpen && <div className="settings-backdrop" onClick={() => setSettingsOpen(false)}>
           <section className="settings-panel" role="dialog" aria-modal="true" aria-label="Sound settings" onClick={(e) => e.stopPropagation()}>
             <div className="settings-heading"><h2>⚙ Settings</h2><button className="settings-close" onClick={() => setSettingsOpen(false)}>×</button></div>
-            <div className="setting-row"><span><strong>Language / زبان</strong><small>{language === "en" ? "Choose application language" : "ایپلیکیشن کی زبان منتخب کریں"}</small></span><div style={{display:"flex",gap:6}}><button type="button" className={language === "en" ? "signup-google-button" : "online-secondary-button"} style={{width:"auto",minHeight:36,padding:"6px 12px"}} onClick={() => setLanguage("en")}>English</button><button type="button" className={language === "ur" ? "signup-google-button" : "online-secondary-button"} style={{width:"auto",minHeight:36,padding:"6px 12px"}} onClick={() => setLanguage("ur")}>اردو</button></div></div>
-            <div className="setting-row"><span><strong>Language / زبان</strong><small>{language === "en" ? "Choose application language" : "ایپلیکیشن کی زبان منتخب کریں"}</small></span><div style={{display:"flex",gap:6}}><button type="button" className={language === "en" ? "signup-google-button" : "online-secondary-button"} style={{width:"auto",minHeight:36,padding:"6px 12px"}} onClick={() => setLanguage("en")}>English</button><button type="button" className={language === "ur" ? "signup-google-button" : "online-secondary-button"} style={{width:"auto",minHeight:36,padding:"6px 12px"}} onClick={() => setLanguage("ur")}>اردو</button></div></div>
+            {renderLanguageControl()}
+            {renderLanguageControl()}
             <label className="setting-row"><span><strong>Background Music</strong><small>Soft continuous game melody</small></span><input type="checkbox" checked={musicOn} onChange={(e) => setMusicOn(e.target.checked)} /></label>
             <label className="setting-row"><span><strong>Sound Effects</strong><small>Moves, captures and game events</small></span><input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} /></label>
             <label className="setting-row"><span><strong>Touch Sounds</strong><small>Button taps and typing-style clicks</small></span><input type="checkbox" checked={touchOn} onChange={(e) => setTouchOn(e.target.checked)} /></label>
@@ -1755,7 +1768,7 @@ function App() {
         {settingsOpen && <div className="settings-backdrop" onClick={() => setSettingsOpen(false)}>
           <section className="settings-panel" role="dialog" aria-modal="true" aria-label="Sound settings" onClick={(e) => e.stopPropagation()}>
             <div className="settings-heading"><h2>⚙ Settings</h2><button className="settings-close" onClick={() => setSettingsOpen(false)}>×</button></div>
-            <div className="setting-row"><span><strong>Language / زبان</strong><small>{language === "en" ? "Choose application language" : "ایپلیکیشن کی زبان منتخب کریں"}</small></span><div style={{display:"flex",gap:6}}><button type="button" className={language === "en" ? "signup-google-button" : "online-secondary-button"} style={{width:"auto",minHeight:36,padding:"6px 12px"}} onClick={() => setLanguage("en")}>English</button><button type="button" className={language === "ur" ? "signup-google-button" : "online-secondary-button"} style={{width:"auto",minHeight:36,padding:"6px 12px"}} onClick={() => setLanguage("ur")}>اردو</button></div></div>
+            {renderLanguageControl()}
             <label className="setting-row"><span><strong>Background Music</strong><small>Soft continuous game melody</small></span><input type="checkbox" checked={musicOn} onChange={(e) => setMusicOn(e.target.checked)} /></label>
             <label className="setting-row"><span><strong>Sound Effects</strong><small>Moves, captures and game events</small></span><input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} /></label>
             <label className="setting-row"><span><strong>Touch Sounds</strong><small>Button taps and typing-style clicks</small></span><input type="checkbox" checked={touchOn} onChange={(e) => setTouchOn(e.target.checked)} /></label>
@@ -1813,7 +1826,7 @@ function App() {
         {settingsOpen && <div className="settings-backdrop" onClick={() => setSettingsOpen(false)}>
           <section className="settings-panel" role="dialog" aria-modal="true" aria-label="Sound settings" onClick={(e) => e.stopPropagation()}>
             <div className="settings-heading"><h2>⚙ Settings</h2><button className="settings-close" onClick={() => setSettingsOpen(false)}>×</button></div>
-            <div className="setting-row"><span><strong>Language / زبان</strong><small>{language === "en" ? "Choose application language" : "ایپلیکیشن کی زبان منتخب کریں"}</small></span><div style={{display:"flex",gap:6}}><button type="button" className={language === "en" ? "signup-google-button" : "online-secondary-button"} style={{width:"auto",minHeight:36,padding:"6px 12px"}} onClick={() => setLanguage("en")}>English</button><button type="button" className={language === "ur" ? "signup-google-button" : "online-secondary-button"} style={{width:"auto",minHeight:36,padding:"6px 12px"}} onClick={() => setLanguage("ur")}>اردو</button></div></div>
+            {renderLanguageControl()}
             <label className="setting-row"><span><strong>Background Music</strong><small>Soft continuous game melody</small></span><input type="checkbox" checked={musicOn} onChange={(e) => setMusicOn(e.target.checked)} /></label>
             <label className="setting-row"><span><strong>Sound Effects</strong><small>Moves, captures and game events</small></span><input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} /></label>
             <label className="setting-row"><span><strong>Touch Sounds</strong><small>Button taps and typing-style clicks</small></span><input type="checkbox" checked={touchOn} onChange={(e) => setTouchOn(e.target.checked)} /></label>
@@ -1887,7 +1900,7 @@ function App() {
       {settingsOpen && <div className="settings-backdrop" onClick={() => setSettingsOpen(false)}>
         <section className="settings-panel" role="dialog" aria-modal="true" aria-label="Sound settings" onClick={(e) => e.stopPropagation()}>
           <div className="settings-heading"><h2>⚙ Settings</h2><button className="settings-close" onClick={() => setSettingsOpen(false)}>×</button></div>
-            <div className="setting-row"><span><strong>Language / زبان</strong><small>{language === "en" ? "Choose application language" : "ایپلیکیشن کی زبان منتخب کریں"}</small></span><div style={{display:"flex",gap:6}}><button type="button" className={language === "en" ? "signup-google-button" : "online-secondary-button"} style={{width:"auto",minHeight:36,padding:"6px 12px"}} onClick={() => setLanguage("en")}>English</button><button type="button" className={language === "ur" ? "signup-google-button" : "online-secondary-button"} style={{width:"auto",minHeight:36,padding:"6px 12px"}} onClick={() => setLanguage("ur")}>اردو</button></div></div>
+            {renderLanguageControl()}
           <label className="setting-row"><span><strong>Background Music</strong><small>Soft continuous game melody</small></span><input type="checkbox" checked={musicOn} onChange={(e) => setMusicOn(e.target.checked)} /></label>
           <label className="setting-row"><span><strong>Sound Effects</strong><small>Moves, captures and game events</small></span><input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} /></label>
           <label className="setting-row"><span><strong>Touch Sounds</strong><small>Button taps and typing-style clicks</small></span><input type="checkbox" checked={touchOn} onChange={(e) => setTouchOn(e.target.checked)} /></label>
