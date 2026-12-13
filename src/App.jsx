@@ -1915,7 +1915,13 @@ function App() {
       {kingKillAnnouncement && <div role="alert" aria-live="assertive" style={{ position: "fixed", zIndex: 10000, top: "14%", left: "50%", transform: "translateX(-50%)", width: "min(92vw, 440px)", padding: "14px 18px", borderRadius: 16, background: "linear-gradient(135deg, #102b4e, #0752a4)", color: "#fff", border: "2px solid #e8cf91", boxShadow: "0 12px 34px rgba(0,0,0,.4)", textAlign: "center", fontWeight: 800, pointerEvents: "none" }}>{kingKillAnnouncement}</div>}
       {mode === "online" && googleUser ? (
         <div className="online-game-layout">
-          <section className="online-board-column"><Board
+          <section className="online-board-column">
+            <div className={`player-info-bar player-info-top ${state.turn === 1 ? "active" : ""}`}>
+              <div className="mini-piece gold" />
+              <div className="player-info-copy"><strong>{onlineRoom?.host_id === onlineUserRef.current?.id ? getOnlineDisplayName(googleUser) : onlineUsers.find((player) => player.user_id === onlineRoom?.host_id)?.username || "Opponent"}</strong><span>{state.counts[1]} pieces remaining</span></div>
+              <small>{state.turn === 1 ? "YOUR TURN" : "PLAYER"}</small>
+            </div>
+            <Board
           state={pendingCapture ? { ...state, board: pendingCapture.board } : state}
           selected={selected}
           destinations={destinations}
@@ -1926,19 +1932,14 @@ function App() {
           captureCelebration={captureCelebration}
           onPoint={handlePoint}
           onSwipe={handleSwipe}
-        /></section>
-          <aside className="online-side-panel">
-            <section className="players-row">
-            <div className={`player-card ${state.turn === 1 ? "active" : ""}`}>
-              <div className="mini-piece gold" />
-              <div><strong>{mode === "online" && onlineRoom ? (onlineRoom.host_id === onlineUserRef.current?.id ? getOnlineDisplayName(googleUser) : onlineUsers.find((player) => player.user_id === onlineRoom.host_id)?.username || "Opponent") : (mode === "online" ? "You" : "Player 1")}</strong><span>{state.counts[1]} pieces · 🔥 {state.killStreak?.[1] || 0} streak · 👑 {state.kingKillPower?.[1] || 0} power</span></div>
-            </div>
-            <div className="turn-pill">{visibleWinner ? "Winner" : thinking ? "Thinking…" : `P${state.turn} TURN`}</div>
-            <div className={`player-card right ${state.turn === 2 ? "active" : ""}`}>
-              <div><strong>{mode === "ai" ? "Computer" : mode === "online" && onlineRoom ? (onlineRoom.guest_id === onlineUserRef.current?.id ? getOnlineDisplayName(googleUser) : onlineUsers.find((player) => player.user_id === onlineRoom.guest_id)?.username || (onlineRoom.guest_id ? "Opponent" : "Waiting for player…")) : (mode === "online" ? "Opponent" : "Player 2")}</strong><span>{state.counts[2]} pieces · 🔥 {state.killStreak?.[2] || 0} streak · 👑 {state.kingKillPower?.[2] || 0} power</span></div>
+        />
+            <div className={`player-info-bar player-info-bottom ${state.turn === 2 ? "active" : ""}`}>
               <div className="mini-piece navy" />
+              <div className="player-info-copy"><strong>{onlineRoom?.guest_id === onlineUserRef.current?.id ? getOnlineDisplayName(googleUser) : onlineUsers.find((player) => player.user_id === onlineRoom?.guest_id)?.username || (onlineRoom?.guest_id ? "Opponent" : "Waiting for player…")}</strong><span>{state.counts[2]} pieces remaining</span></div>
+              <small>{state.turn === 2 ? "YOUR TURN" : "PLAYER"}</small>
             </div>
           </section>
+          <aside className="online-side-panel">
                   {mode === "online" && googleUser && (
         <section className="online-room-panel online-lobby-panel">
           <div className="online-panel-heading">Play Online</div>
@@ -1983,17 +1984,9 @@ function App() {
         </div>
       ) : mode !== "online" ? (
         <>
-          <section className="players-row">
-            <div className={`player-card ${state.turn === 1 ? "active" : ""}`}>
-              <div className="mini-piece gold" />
-              <div><strong>Player 1</strong><span>{state.counts[1]} pieces · 🔥 {state.killStreak?.[1] || 0} streak · 👑 {state.kingKillPower?.[1] || 0} power</span></div>
-            </div>
-            <div className="turn-pill">{visibleWinner ? "Winner" : thinking ? "Thinking…" : `P${state.turn} TURN`}</div>
-            <div className={`player-card right ${state.turn === 2 ? "active" : ""}`}>
-              <div><strong>{mode === "ai" ? "Computer" : "Player 2"}</strong><span>{state.counts[2]} pieces · 🔥 {state.killStreak?.[2] || 0} streak · 👑 {state.kingKillPower?.[2] || 0} power</span></div>
-              <div className="mini-piece navy" />
-            </div>
-          </section>
+          <div className={`player-info-bar player-info-top ${state.turn === 1 ? "active" : ""}`}>
+            <div className="mini-piece gold" /><div className="player-info-copy"><strong>Player 1</strong><span>{state.counts[1]} pieces remaining</span></div><small>{state.turn === 1 ? "YOUR TURN" : "PLAYER"}</small>
+          </div>
           <Board
           state={pendingCapture ? { ...state, board: pendingCapture.board } : state}
           selected={selected}
@@ -2006,6 +1999,9 @@ function App() {
           onPoint={handlePoint}
           onSwipe={handleSwipe}
         />
+          <div className={`player-info-bar player-info-bottom ${state.turn === 2 ? "active" : ""}`}>
+            <div className="mini-piece navy" /><div className="player-info-copy"><strong>{mode === "ai" ? "Computer" : "Player 2"}</strong><span>{state.counts[2]} pieces remaining</span></div><small>{state.turn === 2 ? "YOUR TURN" : "PLAYER"}</small>
+          </div>
           {pendingCapture?.canContinue && (
             <div className="capture-finish-row">
               <button className="secondary" onClick={finishPendingCapture}>Finish Turn</button>
