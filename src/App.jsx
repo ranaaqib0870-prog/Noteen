@@ -86,17 +86,31 @@ function App() {
   const [sharedAuthReady, setSharedAuthReady] = useState(false);
   const [appUpdating, setAppUpdating] = useState(false);
   const [deferredInstallPrompt, setDeferredInstallPrompt] = useState(null);
-  const [isInstalled, setIsInstalled] = useState(() => { try { return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true; } catch { return false; } });
+  const [isInstalled, setIsInstalled] = useState(() => {
+    try {
+      return window.localStorage.getItem("no-teen-app-installed") === "1" ||
+        window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+    } catch { return false; }
+  });
+  const [installNudgeOpen, setInstallNudgeOpen] = useState(() => {
+    try {
+      return !(window.localStorage.getItem("no-teen-app-installed") === "1" ||
+        window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true);
+    } catch { return true; }
+  });
   const installApp = async () => {
-    if (isInstalled) return;
+    if (isInstalled) { setInstallNudgeOpen(false); return; }
     if (!deferredInstallPrompt) {
-      window.alert("To install NO TEEN: open the browser menu (⋮) and choose Install app or Add to Home screen. This one app icon opens both NO TEEN and Little Chess.");
+      window.alert("Install NO TEEN from the browser menu (⋮) → Install app / Add to Home screen. Only one NO TEEN icon is needed for both games.");
       return;
     }
     try {
       deferredInstallPrompt.prompt();
       const choice = await deferredInstallPrompt.userChoice;
-      if (choice?.outcome === "accepted") setIsInstalled(true);
+      if (choice?.outcome === "accepted") {
+        setInstallNudgeOpen(false);
+        setScreen("welcome");
+      }
     } catch {}
     setDeferredInstallPrompt(null);
   };
@@ -609,8 +623,21 @@ function App() {
   };
 
   useEffect(() => {
-    const onInstallPrompt = (event) => { event.preventDefault(); setDeferredInstallPrompt(event); };
-    const onInstalled = () => { setIsInstalled(true); setDeferredInstallPrompt(null); };
+    const onInstallPrompt = (event) => {
+      event.preventDefault();
+      setDeferredInstallPrompt(event);
+      try {
+        if (window.localStorage.getItem("no-teen-app-installed") !== "1") setInstallNudgeOpen(true);
+      } catch { setInstallNudgeOpen(true); }
+    };
+    const onInstalled = () => {
+      try { window.localStorage.setItem("no-teen-app-installed", "1"); } catch {}
+      setIsInstalled(true);
+      setDeferredInstallPrompt(null);
+      setInstallNudgeOpen(false);
+      // After installation, show the normal app entry screen with Login / Sign Up and Guest Play.
+      setScreen("welcome");
+    };
     window.addEventListener("beforeinstallprompt", onInstallPrompt);
     window.addEventListener("appinstalled", onInstalled);
     return () => { window.removeEventListener("beforeinstallprompt", onInstallPrompt); window.removeEventListener("appinstalled", onInstalled); };
@@ -1330,6 +1357,17 @@ function App() {
   if (screen === "welcome") {
     return (
       <main className="app-shell menu-screen signup-screen">
+        {installNudgeOpen && !isInstalled && <div role="dialog" aria-modal="true" aria-label="Install NO TEEN app" style={{position:"fixed",inset:0,zIndex:2000,display:"grid",placeItems:"center",padding:"22px",background:"rgba(3,10,24,.86)",backdropFilter:"blur(8px)"}}>
+          <section className="signup-card" style={{width:"min(100%,420px)",textAlign:"center",border:"1px solid rgba(225,194,133,.55)",boxShadow:"0 24px 70px rgba(0,0,0,.45)"}}>
+            <div className="signup-emblem"><span>NT</span><i>♟</i></div>
+            <p className="eyebrow">ONE APP · ONE ICON · TWO GAMES</p>
+            <h2>Install NO TEEN</h2>
+            <p>ایک ہی NO TEEN ایپ انسٹال کریں۔ اس کے اندر NO TEEN اور Little Chess دونوں کھیلیں، ایک ہی لاگ اِن دونوں گیمز کے لیے استعمال ہوگا۔</p>
+            <button className="signup-google-button" onClick={installApp} style={{width:"100%"}}>⬇ Install App</button>
+            {!deferredInstallPrompt && <small style={{display:"block",marginTop:10}}>اگر انسٹال کا بٹن نہ کھلے تو براؤزر کے ⋮ مینو میں Install app یا Add to Home screen منتخب کریں۔</small>}
+            <button className="signup-guest-button" style={{width:"100%",marginTop:10}} onClick={() => setInstallNudgeOpen(false)}>Continue without installing <span>→</span></button>
+          </section>
+        </div>}
         <header className="topbar signup-topbar">
           <div className="brand-mark">NT</div>
           <div><h1>NO TEEN Games</h1><p>نو ترین گیمز</p></div>
