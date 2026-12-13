@@ -1629,7 +1629,7 @@ function App() {
             intro: "We welcome questions, bug reports and feedback about NO TEEN and Little Chess.",
             sections: [
               ["What to include", "When reporting a problem, mention which game you were playing, your device and browser, what you expected to happen, and what happened instead. Do not send passwords, verification codes or private account details."],
-              ["Support contact", "A verified public support email address has not yet been provided for this app. Please do not rely on an unverified email address. Add the official support email here before submitting the site for advertising review."]
+              ["Support contact", "For support, questions and bug reports, email rana.aqib.0870@gmail.com. Do not send passwords, verification codes or private account details."]
             ]
           }
         };
