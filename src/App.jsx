@@ -85,6 +85,21 @@ function App() {
   const savedAudioSettings = (() => { try { return JSON.parse(localStorage.getItem("game-audio-settings") || "null"); } catch { return null; } })();
   const [sharedAuthReady, setSharedAuthReady] = useState(false);
   const [appUpdating, setAppUpdating] = useState(false);
+  const [deferredInstallPrompt, setDeferredInstallPrompt] = useState(null);
+  const [isInstalled, setIsInstalled] = useState(() => { try { return window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true; } catch { return false; } });
+  const installApp = async () => {
+    if (isInstalled) return;
+    if (!deferredInstallPrompt) {
+      window.alert("To install NO TEEN: open the browser menu (⋮) and choose Install app or Add to Home screen. This one app icon opens both NO TEEN and Little Chess.");
+      return;
+    }
+    try {
+      deferredInstallPrompt.prompt();
+      const choice = await deferredInstallPrompt.userChoice;
+      if (choice?.outcome === "accepted") setIsInstalled(true);
+    } catch {}
+    setDeferredInstallPrompt(null);
+  };
   // A fresh iframe URL on every app load prevents legacy game HTML from staying cached.
   const [iframeBuildId] = useState(() => Date.now().toString(36));
   const handleAppUpdate = async () => {
@@ -476,6 +491,7 @@ function App() {
   }, [sharedAuthReady, googleUser, screen, mode, noTeenMode]);
 
   const startGame = (nextMode) => {
+    if (nextMode === "online" && typeof navigator !== "undefined" && !navigator.onLine) { window.alert("Play Online requires an internet connection. Computer and Two Players modes work offline."); return; }
     if (nextMode === "online" && guestMode) return;
     if (nextMode === "online" && !googleUser) {
       try { window.sessionStorage.setItem("no-teen-pending-online", "little-chess"); } catch {}
@@ -592,10 +608,23 @@ function App() {
     }
   };
 
+  useEffect(() => {
+    const onInstallPrompt = (event) => { event.preventDefault(); setDeferredInstallPrompt(event); };
+    const onInstalled = () => { setIsInstalled(true); setDeferredInstallPrompt(null); };
+    window.addEventListener("beforeinstallprompt", onInstallPrompt);
+    window.addEventListener("appinstalled", onInstalled);
+    return () => { window.removeEventListener("beforeinstallprompt", onInstallPrompt); window.removeEventListener("appinstalled", onInstalled); };
+  }, []);
+
   // Initialize the shared Supabase browser session before loading NO TEEN's iframe.
   // Both games use the same project, publishable key, origin, and default auth storage.
   useEffect(() => {
     let active = true;
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      setGoogleUser(null);
+      setSharedAuthReady(true);
+      return () => { active = false; };
+    }
     (async () => {
       try {
         const client = await getOnlineClientWithoutAuth();
@@ -1304,7 +1333,8 @@ function App() {
         <header className="topbar signup-topbar">
           <div className="brand-mark">NT</div>
           <div><h1>NO TEEN Games</h1><p>نو ترین گیمز</p></div>
-          <button className="update-button" onClick={handleAppUpdate} disabled={appUpdating}>{appUpdating ? "Updating…" : "↻ Update"}</button>
+          <button className="update-button" onClick={installApp} disabled={isInstalled}>{isInstalled ? "✓ Installed" : "⬇ Install App"}</button>
+           <button className="update-button" onClick={handleAppUpdate} disabled={appUpdating}>{appUpdating ? "Updating…" : "↻ Update"}</button>
         </header>
         <section className="signup-card signup-portal">
           <div className="signup-emblem"><span>NT</span><i>♟</i></div>
@@ -1389,6 +1419,7 @@ function App() {
           <p className="eyebrow">CHOOSE YOUR GAME</p>
           <h2>Select a Game</h2>
           <p className="game-choice-subtitle">دو گیمز میں سے ایک منتخب کریں</p>
+          <button className="update-button" style={{marginTop:12}} onClick={installApp} disabled={isInstalled} aria-label="Install NO TEEN app">{isInstalled ? "✓ App Installed" : "⬇ Install NO TEEN App"}</button>
         </section>
 
         {googleUser && !guestMode && <section className="mode-list see-online-list">
@@ -1535,7 +1566,7 @@ function App() {
           <h2>Choose a game mode</h2>
         </section>
         <section className="mode-list">
-          {!guestMode && <button onClick={() => { if (!googleUser) { try { window.sessionStorage.setItem("no-teen-pending-online", "no-teen"); } catch {} setScreen("auth"); return; } setNoTeenMode("online"); setScreen("no-teen-game"); }}>
+          {!guestMode && <button onClick={() => { if (typeof navigator !== "undefined" && !navigator.onLine) { window.alert("Play Online requires an internet connection. Computer and Two Players modes work offline."); return; } if (!googleUser) { try { window.sessionStorage.setItem("no-teen-pending-online", "no-teen"); } catch {} setScreen("auth"); return; } setNoTeenMode("online"); setScreen("no-teen-game"); }}>
             <span className="mode-icon">↗</span>
             <span><strong>Play Online</strong><small>Find online players and invite friends</small></span>
             <span className="chevron">›</span>

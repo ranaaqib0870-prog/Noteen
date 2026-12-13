@@ -666,7 +666,7 @@ document.getElementById('new').addEventListener('click',setup);
 document.getElementById('winnerClose').addEventListener('click',hideWinner);
 document.getElementById('winnerPlayAgain').addEventListener('click',()=>{hideWinner();if(mode.value==='online'){createOnlineRoom();}else{setup();}});
 document.getElementById('undo').addEventListener('click',restore);
-mode.addEventListener('change',()=>{setup();onlinePanel.style.display=mode.value==='online'?'block':'none';cpuDifficultyBox.style.display=mode.value==='cpu'?'block':'none';seeOnlineBtn.style.display=mode.value==='online'?'block':'none';document.body.classList.toggle('online-auth-pending',mode.value==='online'&&!onlineUser);if(mode.value==='online'){say('آن لائن کھیل کے لیے Google سے لاگ اِن کریں۔');initializeOnlineAuth().catch(e=>onlineMessage(e.message||'لاگ اِن چیک نہیں ہو سکا۔'));}else{onlineRoom=null;stopRoomChannel();}});
+mode.addEventListener('change',()=>{if(mode.value==='online'&&!navigator.onLine){mode.value='cpu';say('آن لائن کھیلنے کے لیے انٹرنیٹ ضروری ہے۔ Computer اور Two Players آف لائن چلتے ہیں۔');}setup();onlinePanel.style.display=mode.value==='online'?'block':'none';cpuDifficultyBox.style.display=mode.value==='cpu'?'block':'none';seeOnlineBtn.style.display=mode.value==='online'?'block':'none';document.body.classList.toggle('online-auth-pending',mode.value==='online'&&!onlineUser);if(mode.value==='online'){say('آن لائن کھیل کے لیے Google سے لاگ اِن کریں۔');initializeOnlineAuth().catch(e=>onlineMessage(e.message||'لاگ اِن چیک نہیں ہو سکا۔'));}else{onlineRoom=null;stopRoomChannel();}});
 const ntSettings=document.getElementById('ntSettings');
 const ntAudioDefaults={musicOn:true,effectsOn:true,touchOn:true,musicStyle:'piano'};
 function readNtAudioSettings(){try{return {...ntAudioDefaults,...JSON.parse(localStorage.getItem('game-audio-settings')||'{}')};}catch{return {...ntAudioDefaults};}}
@@ -679,6 +679,7 @@ document.getElementById('ntSaveSettings').addEventListener('click',()=>{const se
 document.getElementById('ntUpdateBtn').addEventListener('click',()=>{const u=new URL(location.href);u.searchParams.set('build_refresh',String(Date.now()));location.replace(u.toString());});
 document.getElementById('findOpponent').addEventListener('click',findOpponentOnlineRoom);
 document.getElementById('joinRoom').addEventListener('click',joinOnlineRoom);
+if(mode.value==='online'&&!navigator.onLine){mode.value='cpu';onlinePanel.style.display='none';cpuDifficultyBox.style.display='block';seeOnlineBtn.style.display='none';say('آن لائن کھیلنے کے لیے انٹرنیٹ ضروری ہے۔ Computer اور Two Players آف لائن چلتے ہیں۔');}
 setup();
 if(mode.value==='online'){
  document.body.classList.toggle('online-auth-pending',!onlineUser);
