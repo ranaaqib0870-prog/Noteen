@@ -63,6 +63,8 @@ function App() {
   const pushInviteId = initialParams.get("pushInvite");
   const pushInviteAction = initialParams.get("pushAction");
   const pushInviteGame = initialParams.get("game");
+  const shareInviteCode = (initialParams.get("invite") || "").trim().toUpperCase();
+  const shareInviteGame = pushInviteGame === "no-teen" ? "no-teen" : "little-chess";
   const isLittleChessMode = requestedGame === "little-chess" && ["local", "ai", "online"].includes(requestedMode);
   const isNoTeenMode = requestedGame === "no-teen" && ["local", "cpu", "online"].includes(requestedMode);
   const updateReturn = (() => { try { const value = JSON.parse(window.sessionStorage.getItem("no-teen-update-return") || "null"); return value && typeof value === "object" ? value : null; } catch { return null; } })();
@@ -73,6 +75,8 @@ function App() {
   const normalInitialScreen = validScreens.includes(updateReturn?.screen) ? updateReturn.screen : noTeenOnlineReturn ? "no-teen-game"
     : onlineReturn ? "game"
     : pendingNoTeenSignupReturn === "1" ? "games"
+    : shareInviteCode && shareInviteGame === "no-teen" ? "no-teen-game"
+    : shareInviteCode ? "game"
     : isNoTeenMode ? "no-teen-game"
     : isLittleChessMode ? "game"
     : requestedGame === "no-teen" ? "no-teen-modes"
@@ -686,7 +690,9 @@ function App() {
     try {
       const client = await getOnlineClientWithoutAuth();
       const pending = window.sessionStorage.getItem("no-teen-pending-online");
-      const redirectTo = `${window.location.origin}/`;
+      const redirectUrl = new URL("/", window.location.origin);
+      if (shareInviteCode) { redirectUrl.searchParams.set("game", shareInviteGame); redirectUrl.searchParams.set("mode", "online"); redirectUrl.searchParams.set("invite", shareInviteCode); }
+      const redirectTo = redirectUrl.toString();
       const { error } = await client.auth.signInWithOAuth({ provider, options: { redirectTo } });
       if (error) throw error;
       if (pending) window.sessionStorage.setItem("no-teen-pending-online", pending);
@@ -855,6 +861,20 @@ function App() {
       .subscribe((status) => {
         if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") setOnlineStatus("Live connection issue. Please check your internet and retry.");
       });
+  };
+
+  const shareLittleChessInvitation = async () => {
+    if (!onlineRoom?.room_code) { setOnlineStatus("Your game room is not ready yet."); return; }
+    const inviteUrl = new URL("/", window.location.origin);
+    inviteUrl.searchParams.set("game", "little-chess");
+    inviteUrl.searchParams.set("mode", "online");
+    inviteUrl.searchParams.set("invite", onlineRoom.room_code);
+    const message = `♟️ ${getOnlineDisplayName(googleUser)} نے آپ کو Little Chess کھیلنے کی دعوت دی ہے! دعوت قبول کرنے کے لیے یہ لنک کھولیں: ${inviteUrl.toString()}`;
+    try {
+      if (navigator.share) await navigator.share({ title: "Little Chess — Game Invitation", text: message, url: inviteUrl.toString() });
+      else if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(message); setOnlineStatus("Invitation link copied. Send it to your WhatsApp or Facebook friends."); }
+      else window.prompt("Copy this game invitation link:", inviteUrl.toString());
+    } catch (error) { if (error?.name !== "AbortError") setOnlineStatus("Could not open sharing. Please copy the invitation link."); }
   };
 
   const createOnlineRoom = async () => {
@@ -1126,6 +1146,27 @@ function App() {
   useEffect(() => {
     if (screen !== "game" || mode !== "online" || !googleUser || !sharedAuthReady) return;
     if (pushInviteGame === "little-chess" && pushInviteId && ["accept", "decline"].includes(pushInviteAction)) return;
+    if (shareInviteCode && shareInviteGame === "little-chess") {
+      const inviteKey = "shared-room:" + shareInviteCode;
+      if (autoRoomAttemptRef.current === inviteKey) return;
+      autoRoomAttemptRef.current = inviteKey;
+      let active = true;
+      (async () => {
+        try {
+          const client = await getOnlineClient();
+          const { data, error } = await client.rpc("join_little_chess_room", { p_room_code: shareInviteCode });
+          if (error) throw error;
+          if (!active) return;
+          applyOnlineRoom(data);
+          await watchOnlineRoom(data);
+          setGameVariant(data.board_state?.variant === "fun" ? "fun" : "hard");
+          setOnlineStatus("Invitation accepted. You joined the game room.");
+        } catch (error) {
+          if (active) { autoRoomAttemptRef.current = ""; setOnlineStatus(error.message || "This invitation is no longer available."); }
+        }
+      })();
+      return () => { active = false; };
+    }
     const userId = googleUser.id;
     if (!userId || autoRoomAttemptRef.current === userId) return;
     autoRoomAttemptRef.current = userId;
@@ -1146,7 +1187,7 @@ function App() {
       }
     })();
     return () => { active = false; };
-  }, [screen, mode, googleUser, sharedAuthReady]);
+  }, [screen, mode, googleUser, sharedAuthReady, shareInviteCode, shareInviteGame]);
 
   useEffect(() => {
     if (screen !== "game" || mode !== "online") return;
@@ -1539,6 +1580,11 @@ function App() {
           <h2>INSTALL THIS GAME</h2>
           <p>Install this game and continue with this app</p>
           <button className="signup-google-button" onClick={installApp} style={{width:"100%"}}>⬇ Install This Game</button>
+          {shareInviteCode && <div style={{marginTop:16,padding:14,borderRadius:14,background:"rgba(218,190,130,.12)",border:"1px solid rgba(225,194,133,.45)"}}>
+            <strong>🎮 Game Invitation</strong>
+            <p style={{lineHeight:1.6}}>آپ کو {shareInviteGame === "no-teen" ? "NO TEEN" : "Little Chess"} کھیلنے کی دعوت ملی ہے۔ پہلے دعوت قبول کریں، پھر آن لائن گیم کھل جائے گی۔</p>
+            <button className="signup-google-button" style={{width:"100%",marginBottom:8}} onClick={() => { if (shareInviteGame === "no-teen") { setNoTeenMode("online"); setScreen("no-teen-game"); } else { setMode("online"); setScreen("game"); } }}>✓ Accept Invitation</button>
+          </div>}
           {!deferredInstallPrompt && <small style={{display:"block",marginTop:12}}>اگر انسٹال کا پیغام نہ کھلے تو براؤزر کے ⋮ مینو میں Install app یا Add to Home screen منتخب کریں۔</small>}
           <p style={{marginTop:20,marginBottom:0}}>
             <a href="/" onClick={(event) => { event.preventDefault(); setScreen("welcome"); }} style={{color:"inherit",textDecoration:"underline",textUnderlineOffset:"4px",cursor:"pointer"}}>Continue with this app</a>
@@ -1824,7 +1870,7 @@ function App() {
           {renderAccountMenu()}
         </header>
         {sharedAuthReady ? (
-          <iframe key={`${noTeenMode}-${iframeBuildId}`} title="NO TEEN classic game" src={`/no-teen.html?mode=${noTeenMode}&build=${iframeBuildId}${guestMode ? "&guest=1" : ""}${pushInviteGame === "no-teen" && pushInviteId ? `&pushInvite=${encodeURIComponent(pushInviteId)}&pushAction=${encodeURIComponent(pushInviteAction || "open")}` : ""}`} style={{width:"100%",height:"calc(100dvh - 88px)",border:0,borderRadius:16,background:"#101a19"}} />
+          <iframe key={`${noTeenMode}-${iframeBuildId}`} title="NO TEEN classic game" src={`/no-teen.html?mode=${noTeenMode}&build=${iframeBuildId}${guestMode ? "&guest=1" : ""}${shareInviteCode && shareInviteGame === "no-teen" ? `&invite=${encodeURIComponent(shareInviteCode)}` : ""}${pushInviteGame === "no-teen" && pushInviteId ? `&pushInvite=${encodeURIComponent(pushInviteId)}&pushAction=${encodeURIComponent(pushInviteAction || "open")}` : ""}`} style={{width:"100%",height:"calc(100dvh - 88px)",border:0,borderRadius:16,background:"#101a19"}} />
         ) : (
           <div style={{padding:20,color:"#f4ead5",textAlign:"center"}}>Checking shared sign-in…</div>
         )}
@@ -1962,7 +2008,7 @@ function App() {
             <div className="online-room-info">
               <div>Room code: <strong>{onlineRoom.room_code}</strong></div>
               <div>{onlineStatus}</div>
-              {onlineRoom.status === "waiting" && <button className="online-secondary-button" onClick={() => navigator.clipboard?.writeText(onlineRoom.room_code)}>Copy Room Code</button>}
+              {onlineRoom.status === "waiting" && <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button className="online-primary-button" onClick={shareLittleChessInvitation}>Invite Friends · WhatsApp / Facebook</button><button className="online-secondary-button" onClick={() => navigator.clipboard?.writeText(onlineRoom.room_code)}>Copy Room Code</button></div>}
             </div>
           )}
           {onlineRoom?.status === "playing" && <div className="online-status-message">{canPlayOnline ? "Your move" : "Waiting for opponent…"}</div>}
