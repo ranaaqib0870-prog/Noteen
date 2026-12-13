@@ -1086,6 +1086,7 @@ function App() {
   // as soon as the online lobby opens. Guest mode never reaches this route.
   useEffect(() => {
     if (screen !== "game" || mode !== "online" || !googleUser || !sharedAuthReady) return;
+    if (pushInviteGame === "little-chess" && pushInviteId && ["accept", "decline"].includes(pushInviteAction)) return;
     const userId = googleUser.id;
     if (!userId || autoRoomAttemptRef.current === userId) return;
     autoRoomAttemptRef.current = userId;
