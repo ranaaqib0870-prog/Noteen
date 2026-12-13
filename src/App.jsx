@@ -877,10 +877,10 @@ function App() {
     inviteUrl.searchParams.set("game", "little-chess");
     inviteUrl.searchParams.set("mode", "online");
     inviteUrl.searchParams.set("invite", onlineRoom.room_code);
-    const message = `♟️ ${getOnlineDisplayName(googleUser)} نے آپ کو Little Chess کھیلنے کی دعوت دی ہے! دعوت قبول کرنے کے لیے یہ لنک کھولیں: ${inviteUrl.toString()}`;
+    const message = `♟️ ${getOnlineDisplayName(googleUser)} نے آپ کو Little Chess کھیلنے کی دعوت دی ہے! دعوت قبول کرنے کے لیے لنک کھولیں۔`;
     try {
       if (navigator.share) await navigator.share({ title: "Little Chess — Game Invitation", text: message, url: inviteUrl.toString() });
-      else if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(message); setOnlineStatus("Invitation link copied. Send it to your WhatsApp or Facebook friends."); }
+      else if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(message + "\\n" + inviteUrl.toString()); setOnlineStatus("Invitation link copied. Send it to your WhatsApp or Facebook friends."); }
       else window.prompt("Copy this game invitation link:", inviteUrl.toString());
     } catch (error) { if (error?.name !== "AbortError") setOnlineStatus("Could not open sharing. Please copy the invitation link."); }
   };
