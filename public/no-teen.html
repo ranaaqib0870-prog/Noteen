@@ -717,4 +717,14 @@ if(mode.value==='online'){
 }
 })();
 </script>
-</body></html>
+<script>
+(function(){
+ const enToUr={"NO TEEN — نو ترین":"NO TEEN — نو ترین","نو ترین — روایتی نو مہروں کا کھیل":"NO TEEN — Traditional Nine Men's Morris","Computer Difficulty":"کمپیوٹر کی مشکل","Easy":"آسان","Medium":"درمیانہ","Hard":"مشکل","سفید":"White","9 مہرے باقی":"9 pieces remaining","PLAYER 1":"PLAYER 1","کالا":"Black","PLAYER 2":"PLAYER 2","کھیل شروع کرنے کے لیے موڈ منتخب کریں۔":"Choose a mode to start playing.","Play with computer":"کمپیوٹر کے ساتھ کھیلیں","Two players":"دو کھلاڑی","Play online":"آن لائن کھیلیں","آن لائن کھلاڑی دیکھیں":"See online players","آن لائن کھیل":"Online game","پہلے NO TEEN کے مرکزی صفحے پر Google سے رجسٹریشن مکمل کریں۔":"First complete Google sign-in on the NO TEEN home page.","آن لائن کھلاڑی تلاش کریں":"Find online players","اس وقت آن لائن کھلاڑی — دعوت بھیجیں":"Online players — send an invitation","آن لائن کھلاڑی تلاش کیے جا رہے ہیں…":"Searching for online players…","روم جوائن":"Join room","نیا کھیل":"New game","واپس":"Back","کھیلنے کا طریقہ":"How to play","1۔ دونوں کھلاڑی باری باری 9، 9 مہرے لگائیں۔":"1. Both players take turns placing 9 pieces each.","2۔ اپنی تین مہروں کی سیدھی قطار بنائیں تو مخالف کا ایک مہرہ ہٹائیں۔":"2. Make a straight row of three pieces to remove one opponent piece.","3۔ تمام مہرے لگنے کے بعد مہرہ ملحقہ خالی نقطے پر چلائیں۔":"3. After placing all pieces, move to an adjacent empty point.","4۔ صرف 3 مہرے رہ جائیں تو کسی بھی خالی نقطے پر جا سکتے ہیں۔":"4. With only 3 pieces left, you may move to any empty point.","5۔ جس کے مہرے 2 رہ جائیں یا چال نہ ہو، وہ ہار جائے گا۔":"5. A player with only 2 pieces or no legal move loses.","NO TEEN • نو ترین":"NO TEEN","Player Wins!":"Player Wins!","Play Again":"Play Again","Close Result":"Close Result"};
+ const urToEn=Object.fromEntries(Object.entries(enToUr).map(([en,ur])=>[ur,en]));
+ const originals=new WeakMap(), applied=new WeakMap();
+ function convert(s,lang){let out=s;const map=lang==="ur"?enToUr:urToEn;for(const [a,b] of Object.entries(map))if(out.includes(a))out=out.split(a).join(b);return out;}
+ function apply(){const lang=localStorage.getItem("no-teen-language")||"en";const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=walker.nextNode()){const cur=n.nodeValue||"";if(applied.get(n)===cur){if(lang==="en"&&originals.has(n)){n.nodeValue=originals.get(n);applied.delete(n);}continue;}originals.set(n,cur);const next=convert(cur,lang); if(next!==cur){applied.set(n,next);n.nodeValue=next;}else applied.delete(n);}document.documentElement.lang=lang;}
+ apply();new MutationObserver(apply).observe(document.body,{subtree:true,childList:true,characterData:true});
+ window.addEventListener("storage",apply);window.addEventListener("pageshow",apply);
+})();
+</script></body></html>
