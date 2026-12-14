@@ -27,3 +27,12 @@ The currently deployed appearance of both games is the approved baseline. Preser
 ## Important
 
 This file records the approved design baseline and change policy. It does not itself technically prevent a developer or deployment from changing UI code. The backup branch preserves the baseline commit for recovery.
+
+## Explicitly approved visual exception — 2026-12-14
+
+For Little Chess only, the user approved a Dynamic Board Layout System:
+- Keep the board's fixed size, background/color, line color and line styling, and all piece colors/designs unchanged.
+- Change only playable point positions/angles and the connecting paths between points between consecutive games.
+- Both players in an online room must receive the same deterministic layout; repeated rooms should receive a new layout.
+- Against the computer, the selected Easy / Medium / Hard level selects a layout tier as well as the existing AI strength.
+- Do not change NO TEEN or any unrelated screen, feature, data, login, or deployment setting.
