@@ -1052,3 +1052,41 @@ body:has(.game-screen) {
   transform: translateY(1px) !important;
   filter: brightness(1.08) !important;
 }
+
+
+/* Little Chess online: when both players are in the room, show the board as the active screen.
+   Keep the lobby (room creation, player list and invitations) out of the live match. */
+.game-screen.online-expanded .online-game-layout.online-match-active {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+}
+.game-screen.online-expanded .online-game-layout.online-match-active > .online-board-column {
+  width: 100%;
+  max-width: 560px;
+  height: 100%;
+  min-width: 0;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+.game-screen.online-expanded .online-game-layout.online-match-active .board-wrap {
+  width: 100%;
+  min-height: 0;
+  flex: 1 1 auto;
+  display: grid;
+  place-items: center;
+}
+.game-screen.online-expanded .online-game-layout.online-match-active .wood-board {
+  width: min(88vw, 430px);
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  aspect-ratio: 72 / 100;
+}
+.game-screen.online-expanded .online-game-layout.online-match-active .player-info-bar {
+  width: 100%;
+}
+@media (max-width: 700px) {
+  .game-screen.online-expanded .online-game-layout.online-match-active {
+    grid-template-rows: minmax(0, 1fr);
+  }
+}
