@@ -6,7 +6,9 @@ const HARD_LAYOUTS = {
   classic: { inactive: [0, 4, 30, 34], diagonals: "both", shape: "classic" },
   offset: { inactive: [1, 3, 31, 33], diagonals: "backslash", shape: "offset" },
   slash: { inactive: [5, 9, 25, 29], diagonals: "slash", shape: "slash" },
-  woven: { inactive: [6, 8, 26, 28], diagonals: "woven", shape: "woven" }
+  woven: { inactive: [6, 8, 26, 28], diagonals: "woven", shape: "woven" },
+  arc: { inactive: [2, 10, 24, 32], diagonals: "both", shape: "arc" },
+  maze: { inactive: [2, 8, 26, 32], diagonals: "woven", shape: "maze" }
 };
 export const LITTLE_CHESS_LAYOUT_IDS = Object.freeze(Object.keys(HARD_LAYOUTS));
 
@@ -21,6 +23,8 @@ function makeHardLayout(layoutId = "classic") {
     if (spec.shape === "offset") { x += (row - 3) * 1.4; y += (col - 2) * 0.8; }
     if (spec.shape === "slash") { x += (col - 2) * 1.2; y += (row - 3) * 0.9; }
     if (spec.shape === "woven") { x += (row - 3) * 1.0 + (col - 2) * 0.6; y += (col - 2) * 1.1 - (row - 3) * 0.45; }
+    if (spec.shape === "arc") { x += (row - 3) * 0.8; y += (col - 2) * 1.3; }
+    if (spec.shape === "maze") { x += (row - 3) * 1.1 + (col - 2) * 0.2; y += (col - 2) * 1.0 - (row - 3) * 0.3; }
     return { x: Math.max(7.5, Math.min(92.5, x)), y: Math.max(7.5, Math.min(92.5, y)) };
   });
   const connections = [], captureTriples = [];
@@ -69,7 +73,7 @@ function layoutOf(state) {
   };
 }
 export function getLayoutIdForDifficulty(difficulty = "medium", previousLayoutId = null) {
-  const pools = { easy: ["classic", "offset"], medium: ["offset", "slash"], hard: ["slash", "woven"] };
+  const pools = { easy: ["classic", "arc"], medium: ["offset", "slash"], hard: ["woven", "maze"] };
   const pool = pools[difficulty] || pools.medium;
   const choices = pool.filter((id) => id !== previousLayoutId);
   const available = choices.length ? choices : pool;
