@@ -2146,8 +2146,8 @@ function App() {
         </div>
       ) : mode !== "online" ? (
         <>
-          <div className={`player-info-bar player-info-top ${state.turn === 1 ? "active" : ""}`}>
-            <div className="mini-piece gold" /><div className="player-info-copy"><strong>Player 1</strong><span>{state.counts[1]} pieces remaining</span></div><small>{state.turn === 1 ? "YOUR TURN" : "PLAYER"}</small>
+          <div className={`player-info-bar player-info-top ${(mode === "ai" ? state.turn === 2 : state.turn === 1) ? "active" : ""}`}>
+            <div className={`mini-piece ${mode === "ai" ? "navy" : "gold"}`} /><div className="player-info-copy"><strong>{mode === "ai" ? "Computer" : "Player 1"}</strong><span>{state.counts[mode === "ai" ? 2 : 1]} pieces remaining</span></div><small>{(mode === "ai" ? state.turn === 2 : state.turn === 1) ? (mode === "ai" ? "OPPONENT'S TURN" : "YOUR TURN") : "OPPONENT"}</small>
           </div>
           <Board
           state={pendingCapture ? { ...state, board: pendingCapture.board } : state}
@@ -2161,8 +2161,8 @@ function App() {
           onPoint={handlePoint}
           onSwipe={handleSwipe}
         />
-          <div className={`player-info-bar player-info-bottom ${state.turn === 2 ? "active" : ""}`}>
-            <div className="mini-piece navy" /><div className="player-info-copy"><strong>{mode === "ai" ? "Computer" : "Player 2"}</strong><span>{state.counts[2]} pieces remaining</span></div><small>{state.turn === 2 ? "YOUR TURN" : "PLAYER"}</small>
+          <div className={`player-info-bar player-info-bottom ${(mode === "ai" ? state.turn === 1 : state.turn === 2) ? "active" : ""}`}>
+            <div className={`mini-piece ${mode === "ai" ? "gold" : "navy"}`} /><div className="player-info-copy"><strong>{mode === "ai" ? "You" : "Player 2"}</strong><span>{state.counts[mode === "ai" ? 1 : 2]} pieces remaining</span></div><small>{(mode === "ai" ? state.turn === 1 : state.turn === 2) ? "YOUR TURN" : (mode === "ai" ? "YOU" : "PLAYER")}</small>
           </div>
           {pendingCapture?.canContinue && (
             <div className="capture-finish-row">
