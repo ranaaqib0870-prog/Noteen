@@ -1013,3 +1013,42 @@ body:has(.game-screen) {
   background: linear-gradient(135deg, #25866b, #155b4b);
   border-color: #a8ebc8;
 }
+
+
+/* Explicit, isolated styling for the three Little Chess difficulty choices. */
+.settings-panel .difficulty-option {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  min-height: 54px !important;
+  padding: 13px 18px !important;
+  border: 2px solid #d9bd7b !important;
+  border-radius: 14px !important;
+  color: #f7e9c8 !important;
+  font-size: 17px !important;
+  font-weight: 800 !important;
+  letter-spacing: .04em !important;
+  text-shadow: 0 1px 2px rgba(0,0,0,.35) !important;
+  box-shadow: 0 5px 14px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.14) !important;
+}
+.settings-panel .difficulty-easy {
+  background: linear-gradient(135deg, #24785e, #10513f) !important;
+  border-color: #82d7ad !important;
+  color: #f1fff7 !important;
+}
+.settings-panel .difficulty-medium {
+  background: linear-gradient(135deg, #294b78, #142b4b) !important;
+  border-color: #9db8dd !important;
+  color: #f3f7ff !important;
+}
+.settings-panel .difficulty-hard {
+  background: linear-gradient(135deg, #f0d99e, #bd914a) !important;
+  border-color: #ffe8b4 !important;
+  color: #17243b !important;
+  text-shadow: none !important;
+}
+.settings-panel .difficulty-option:active {
+  transform: translateY(1px) !important;
+  filter: brightness(1.08) !important;
+}
