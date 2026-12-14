@@ -115,11 +115,11 @@ body.nt-game-active .nt-player-bar{display:flex;width:100%;min-height:35px;margi
 <div id="ntReactionBar" class="nt-reaction-bar" style="display:none">
   <div class="nt-turn-timer"><span id="ntTurnTimerFill"></span></div>
   <div class="nt-reaction-buttons">
-    <button type="button" data-nt-reaction="بھائی کیا مسئلہ ہے؟ جلدی چلو!">😅 جلدی چلو</button>
-    <button type="button" data-nt-reaction="سو گئے کیا؟ چال چلو یار!">😴 سو گئے؟</button>
-    <button type="button" data-nt-reaction="ٹائم نکل رہا ہے! ⏳">⏳ ٹائم</button>
-    <button type="button" data-nt-reaction="واہ کیا چال ہے! 👏">👏 واہ</button>
-    <button type="button" data-nt-reaction="چیک / خطرناک! 🔥">🔥 خطرناک</button>
+    <button type="button" data-nt-reaction="بھائی کیا مسئلہ ہے؟ جلدی چلو!" data-emoji="😅">😅 جلدی چلو</button>
+    <button type="button" data-nt-reaction="سو گئے کیا؟ چال چلو یار!" data-emoji="😴">😴 سو گئے؟</button>
+    <button type="button" data-nt-reaction="ٹائم نکل رہا ہے! ⏳" data-emoji="⏳">⏳ ٹائم</button>
+    <button type="button" data-nt-reaction="واہ کیا چال ہے! 👏" data-emoji="👏">👏 واہ</button>
+    <button type="button" data-nt-reaction="چیک / خطرناک! 🔥" data-emoji="🔥">🔥 خطرناک</button>
     <button type="button" id="ntNudgeButton" class="nt-nudge-button" aria-label="Opponent turn reminder" hidden>جلدی چلو!</button>
   </div>
   <div id="ntReactionFloat" class="nt-reaction-float" aria-live="polite" hidden><span id="ntReactionEmoji"></span><strong id="ntReactionMessage"></strong><small id="ntReactionSender"></small></div>
@@ -881,7 +881,7 @@ function updateNoTeenTurnTimer(){
  const nudge=document.getElementById('ntNudgeButton');
  if(nudge){nudge.hidden=!(waitingForOpponent&&elapsed>=10);nudge.classList.toggle('pulse',waitingForOpponent&&elapsed>=10);}
 }
-document.querySelectorAll('[data-nt-reaction]').forEach(button=>button.addEventListener('click',()=>sendNoTeenReaction(button.dataset.ntReaction,'💬')));
+document.querySelectorAll('[data-nt-reaction]').forEach(button=>button.addEventListener('click',()=>sendNoTeenReaction(button.dataset.ntReaction,button.dataset.emoji||'💬')));
 document.getElementById('ntNudgeButton')?.addEventListener('click',()=>sendNoTeenReaction('جلدی چلو! ⏳','⏳'));
 document.getElementById('copyInviteLinkBtn')?.addEventListener('click',copyNoTeenInvite);
 window.setInterval(updateNoTeenTurnTimer,1000);
