@@ -1127,7 +1127,7 @@ body:has(.game-screen) {
 
 
 /* Online reactions and turn pacing; existing Little Chess board geometry is untouched. */
-.online-reaction-tools { width:100%; display:grid; gap:6px; margin-top:3px; }
+.online-reaction-tools { position:fixed; z-index:90; left:50%; bottom:max(8px, env(safe-area-inset-bottom)); transform:translateX(-50%); width:min(94vw,620px); box-sizing:border-box; display:grid; gap:6px; margin:0; padding:7px 9px; border:1px solid rgba(218,190,130,.4); border-radius:14px; background:rgba(9,23,45,.96); box-shadow:0 8px 24px rgba(0,0,0,.35); }
 .online-turn-timer { height:4px; overflow:hidden; border-radius:99px; background:rgba(255,255,255,.14); }
 .online-turn-timer span { display:block; height:100%; border-radius:inherit; background:linear-gradient(90deg,#d9b86f,#e6c887); transition:width .35s linear; }
 .online-reaction-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:5px; }
