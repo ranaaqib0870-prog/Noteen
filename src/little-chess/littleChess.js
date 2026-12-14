@@ -75,11 +75,13 @@ export function getLayoutIdForDifficulty(difficulty = "medium", previousLayoutId
   const available = choices.length ? choices : pool;
   return available[Math.floor(Math.random() * available.length)];
 }
-export function getLayoutIdForSeed(seed) {
+export function getLayoutIdForSeed(seed, previousLayoutId = null) {
   const value = String(seed ?? "little-chess");
   let hash = 2166136261;
   for (let i = 0; i < value.length; i++) hash = Math.imul(hash ^ value.charCodeAt(i), 16777619);
-  return LITTLE_CHESS_LAYOUT_IDS[(hash >>> 0) % LITTLE_CHESS_LAYOUT_IDS.length];
+  const choices = LITTLE_CHESS_LAYOUT_IDS.filter((id) => id !== previousLayoutId);
+  const available = choices.length ? choices : LITTLE_CHESS_LAYOUT_IDS;
+  return available[(hash >>> 0) % available.length];
 }
 export function createInitialState(variant = "hard", layoutId = "classic") {
   const layout = layoutFor(variant, layoutId), board = Array(layout.cols * layout.rows).fill(0), points = layout.activePoints, count = layout.pieceCount;
