@@ -750,7 +750,7 @@ function showMoveEffect(from,to,player){
  draw();
  setTimeout(()=>{if(moveEffect?.id===id){moveEffect=null;draw();}},700);
 }
-function setup(){hideWinner();document.body.classList.toggle('nt-game-active',mode.value!=='online'||!!onlineRoom&&['playing','finished'].includes(onlineRoom.status));board=Array(24).fill(null);turn='W';placed={W:0,B:0};selected=null;lastMove=null;remoteSelection=null;removeMode=false;over=false;history=[];draw();say('سفید کی باری ہے۔ کسی خالی نقطے کو دبائیں اور پہلا مہرہ رکھیں۔');}
+function setup(){hideWinner();turnStartedAt=Date.now();lastRoomTurnKey=null;document.body.classList.toggle('nt-game-active',mode.value!=='online'||!!onlineRoom&&['playing','finished'].includes(onlineRoom.status));board=Array(24).fill(null);turn='W';placed={W:0,B:0};selected=null;lastMove=null;remoteSelection=null;removeMode=false;over=false;history=[];draw();say('سفید کی باری ہے۔ کسی خالی نقطے کو دبائیں اور پہلا مہرہ رکھیں۔');}
 function say(t){status.textContent=t}
 function count(c){return board.filter(x=>x===c).length}
 function inMill(i,c){return mills.some(m=>m.includes(i)&&m.every(n=>board[n]===c))}
