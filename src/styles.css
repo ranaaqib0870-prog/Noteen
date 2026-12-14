@@ -1052,3 +1052,75 @@ body:has(.game-screen) {
   transform: translateY(1px) !important;
   filter: brightness(1.08) !important;
 }
+
+
+/* Match NO TEEN's online flow: lobby first, then a clean full-screen match.
+   The Little Chess board component and its geometry remain unchanged. */
+.game-screen.online-match-active {
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  min-height: 0;
+  max-height: 100dvh;
+  padding: max(4px, env(safe-area-inset-top)) 4px max(4px, env(safe-area-inset-bottom));
+  overflow: hidden;
+}
+.game-screen.online-match-active > .online-game-layout {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  overflow: hidden;
+}
+.game-screen.online-match-active .online-board-column {
+  width: min(calc(100vw - 8px), calc(100dvh - 104px), 600px);
+  max-width: 600px;
+  height: auto;
+  min-height: 0;
+  margin: auto;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 5px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  box-sizing: border-box;
+}
+.game-screen.online-match-active .online-board-column .board-wrap {
+  width: 100%;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+}
+.game-screen.online-match-active .online-board-column .wood-board {
+  width: min(100%, 430px);
+  height: auto;
+  max-width: 100%;
+  max-height: calc(100dvh - 190px);
+  aspect-ratio: 72 / 100;
+}
+.game-screen.online-match-active .player-info-bar {
+  width: 100%;
+  flex: 0 0 auto;
+}
+.game-screen.online-match-active .game-actions,
+.game-screen.online-match-active .capture-finish-row {
+  display: none;
+}
+@media (max-width: 700px) {
+  .game-screen.online-match-active {
+    padding-left: 4px;
+    padding-right: 4px;
+  }
+  .game-screen.online-match-active .online-board-column {
+    width: min(calc(100vw - 8px), calc(100dvh - 104px));
+  }
+}
