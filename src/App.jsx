@@ -33,17 +33,31 @@ function appSound(enabled, type) {
   if (!enabled) return;
   try {
     const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContext) return;
     const ctx = new AudioContext();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = "sine";
-    osc.frequency.value = type === "capture" ? 180 : type === "win" ? 520 : 330;
-    gain.gain.setValueAtTime(0.08, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.16);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start();
-    osc.stop(ctx.currentTime + 0.16);
+    const now = ctx.currentTime;
+    const notes = type === "move" ? [[523.25, 0, 0.12], [659.25, 0.045, 0.19]] : [[type === "capture" ? 180 : 520, 0, 0.16]];
+    notes.forEach(([frequency, delay, duration]) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const overtone = ctx.createOscillator();
+      const overtoneGain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(frequency, now + delay);
+      overtone.type = "triangle";
+      overtone.frequency.setValueAtTime(frequency * 2.01, now + delay);
+      gain.gain.setValueAtTime(0.0001, now + delay);
+      gain.gain.exponentialRampToValueAtTime(type === "move" ? 0.055 : 0.08, now + delay + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + delay + duration);
+      overtoneGain.gain.setValueAtTime(0.0001, now + delay);
+      overtoneGain.gain.exponentialRampToValueAtTime(type === "move" ? 0.012 : 0.018, now + delay + 0.008);
+      overtoneGain.gain.exponentialRampToValueAtTime(0.0001, now + delay + duration * 0.72);
+      osc.connect(gain); gain.connect(ctx.destination);
+      overtone.connect(overtoneGain); overtoneGain.connect(ctx.destination);
+      osc.start(now + delay); osc.stop(now + delay + duration + 0.02);
+      overtone.start(now + delay); overtone.stop(now + delay + duration + 0.02);
+    });
+    window.setTimeout(() => { if (ctx.state !== "closed") ctx.close().catch(() => {}); }, 450);
   } catch {}
 }
 
