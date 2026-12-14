@@ -972,3 +972,34 @@ body:has(.game-screen) {
 /* Keep the approved Little Chess board dimensions unchanged; player bars stay outside it. */
 .online-board-column .board-wrap { flex: 0 0 auto; min-height: auto; }
 .game-screen.online-expanded .online-board-column .wood-board { height: auto; width: min(88vw, 430px); max-width: 100%; max-height: none; aspect-ratio: 72 / 100; }
+
+
+/* Little Chess level picker: match the app's navy, champagne-gold and emerald palette. */
+.settings-panel .online-secondary-button,
+.settings-panel .signup-google-button {
+  width: 100%;
+  min-height: 48px;
+  border: 1px solid rgba(230, 200, 135, .52);
+  border-radius: 13px;
+  padding: 11px 16px;
+  background: linear-gradient(145deg, #203b62, #102541);
+  color: #f6e6bf;
+  font: inherit;
+  font-weight: 800;
+  letter-spacing: .02em;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.10), 0 5px 14px rgba(0,0,0,.22);
+  cursor: pointer;
+}
+.settings-panel .online-secondary-button:hover,
+.settings-panel .signup-google-button:hover {
+  border-color: #f0d99e;
+  background: linear-gradient(145deg, #294a72, #173252);
+}
+.settings-panel .signup-google-button {
+  background: linear-gradient(135deg, #e8ca83, #bd9250);
+  color: #14213a;
+  border-color: #f6dfa6;
+}
+.settings-panel .signup-google-button:hover {
+  background: linear-gradient(135deg, #f1d995, #c9a15e);
+}
