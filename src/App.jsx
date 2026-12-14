@@ -1607,7 +1607,8 @@ function App() {
   ) : null;
 
   const renderAccountMenu = () => (
-    <div style={{position:"relative",marginLeft:"auto"}}>
+    <div style={{position:"relative",marginLeft:"auto",display:"flex",alignItems:"center",gap:8}}>
+      <button type="button" className="icon-button" aria-label="Settings" title="Settings" onClick={() => { setAccountMenuOpen(false); setSettingsOpen(true); }} style={{width:42,height:42,flexShrink:0}}>⚙</button>
       <button className="signup-user-chip" onClick={() => { setAccountMenuOpen((open) => !open); setInvitationBellOpen(false); }} aria-expanded={accountMenuOpen} aria-label="Open player menu" style={{cursor:"pointer",border:"1px solid rgba(218,190,130,.45)",background:"rgba(255,255,255,.07)",color:"inherit",display:"flex",alignItems:"center",gap:8,maxWidth:190}}>
         <span style={{width:32,height:32,borderRadius:"50%",display:"grid",placeItems:"center",background:"#d9b86f",color:"#172b42",fontWeight:900,flexShrink:0}}>{(googleUser ? getOnlineDisplayName(googleUser) : "Guest").trim().charAt(0).toUpperCase() || "U"}</span>
         <span style={{overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{googleUser ? getOnlineDisplayName(googleUser) : "Guest"} ▾</span>
