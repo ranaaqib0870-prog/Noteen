@@ -1006,14 +1006,18 @@ function App() {
 
   const createOnlineRoom = async () => {
     setOnlineBusy(true);
+    setOnlineStatus("آن لائن مخالف تلاش کیا جا رہا ہے…");
     try {
       const client = await getOnlineClient();
-      const { data, error } = await client.rpc("create_little_chess_room", { p_variant: gameVariant });
+      const { data, error } = await client.rpc("matchmake_little_chess_room", { p_variant: gameVariant });
       if (error) throw error;
       applyOnlineRoom(data);
       await watchOnlineRoom(data);
+      setOnlineStatus(data.status === "playing"
+        ? "مخالف مل گیا! آپ دونوں ایک ہی روم میں ہیں۔"
+        : "آپ کا مشترکہ روم تیار ہے؛ دوسرا کھلاڑی اسی میں شامل ہو جائے گا۔");
     } catch (error) {
-      setOnlineStatus(error.message || "Could not create the room. Please try again.");
+      setOnlineStatus(error.message || "Could not find an opponent. Please try again.");
     } finally { setOnlineBusy(false); }
   };
 
@@ -1330,14 +1334,14 @@ function App() {
     (async () => {
       try {
         const client = await getOnlineClient();
-        const { data, error } = await client.rpc("create_little_chess_room", { p_variant: gameVariant });
+        const { data, error } = await client.rpc("matchmake_little_chess_room", { p_variant: gameVariant });
         if (error) throw error;
         if (!active) return;
         applyOnlineRoom(data);
         await watchOnlineRoom(data);
         if (active) setOnlineStatus(data.status === "playing"
-          ? "Your active online room has been reopened."
-          : "Your online room was created automatically. Invite an online player or wait for an invitation.");
+          ? "Opponent found. You are both in the same room."
+          : "Shared matchmaking room is ready. Another player will join this same room.");
       } catch (error) {
         if (active) setOnlineStatus(error.message || "Automatic room creation failed. You can retry with Create Room.");
       }
@@ -2256,7 +2260,8 @@ function App() {
           {onlineInvites.length > 0 && <div className="online-invites-panel"><strong>Game invitations</strong>{onlineInvites.map((invite) => <div className="online-invite-row" key={invite.id}><span>{invite.sender_name || "A player"} invited you to Little Chess · Online match · Room {invite.room_code}</span><div><button className="online-primary-button" onClick={() => respondToLittleChessInvite(invite, true)} disabled={onlineBusy}>Accept</button><button className="online-secondary-button" onClick={() => respondToLittleChessInvite(invite, false)} disabled={onlineBusy}>Decline</button></div></div>)}</div>}
           {!onlineRoom ? (
             <div className="online-room-actions">
-              <div className="online-status-message">{onlineStatus || "Preparing your online room…"}</div>
+              <div className="online-status-message">{onlineStatus || "آپ مخالف تلاش کر سکتے ہیں یا روم کوڈ سے شامل ہو سکتے ہیں۔"}</div>
+              <button className="online-primary-button" onClick={createOnlineRoom} disabled={onlineBusy}>Find Opponent · Create Shared Room</button>
               <input className="online-room-code-input" aria-label="Room code" value={roomCodeInput} onChange={(event) => setRoomCodeInput(event.target.value.toUpperCase().slice(0, 6))} placeholder="Enter 6-character room code" maxLength={6} />
               <button className="online-secondary-button" onClick={joinOnlineRoom} disabled={onlineBusy}>Join Room</button>
             </div>
