@@ -428,7 +428,7 @@ function showIncomingInvite(invite){
  const actions=document.createElement('div');actions.className='invite-actions';
  const accept=document.createElement('button');accept.textContent='دعوت قبول کریں';
  accept.addEventListener('click',async()=>{accept.disabled=true;try{await acceptGameInvite(invite);card.remove();}catch(e){accept.disabled=false;onlineMessage('دعوت قبول نہیں ہوئی: '+(e.message||'دوبارہ کوشش کریں۔'));}});
- const decline=document.createElement('button');decline.className='secondary';decline.textContent='بعد میں';
+ const decline=document.createElement('button');decline.className='secondary';decline.textContent='دعوت رد کریں';
  decline.addEventListener('click',async()=>{decline.disabled=true;const {error}=await supabase.from('game_invites').update({status:'declined'}).eq('id',invite.id).eq('status','pending');if(error){decline.disabled=false;onlineMessage('دعوت رد نہیں ہو سکی: '+error.message);return;}card.remove();});
  actions.append(accept,decline);card.appendChild(actions);box.appendChild(card);
 }
@@ -854,6 +854,7 @@ function finishTurn(){selected=null;let prev=turn;turn=other(turn);turnStartedAt
 }
 function showNoTeenReaction(payload){
  const box=document.getElementById('ntReactionFloat');if(!box)return;
+ if(effectsEnabled)playNotificationTone();
  document.getElementById('ntReactionEmoji').textContent=payload.emoji||'💬';
  document.getElementById('ntReactionMessage').textContent=payload.message||'';
  document.getElementById('ntReactionSender').textContent=payload.sender||'Player';
