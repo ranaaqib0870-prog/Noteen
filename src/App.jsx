@@ -209,6 +209,7 @@ function App() {
   const aiTimer = useRef(null);
   const [onlineRoom, setOnlineRoom] = useState(null);
   const onlineRoomIdRef = useRef(null);
+  const onlineRoomSnapshotRef = useRef("");
   const onlineGameStateRef = useRef(null);
   const [onlineStatus, setOnlineStatus] = useState("");
   const [roomCodeInput, setRoomCodeInput] = useState("");
@@ -816,6 +817,9 @@ function App() {
 
   const applyOnlineRoom = (room) => {
     if (!room || room.board_state?.game !== "little-chess") return;
+    const snapshotKey = JSON.stringify(room);
+    if (snapshotKey === onlineRoomSnapshotRef.current) return;
+    onlineRoomSnapshotRef.current = snapshotKey;
     const boardState = room.board_state;
     const variant = boardState.variant === "fun" ? "fun" : "hard";
     const pairKey = room.host_id && room.guest_id ? [room.host_id, room.guest_id].sort().join(":") : "";
