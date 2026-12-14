@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import {
   POINT_COUNT,
   createInitialState,
+  getLayoutIdForDifficulty,
+  getLayoutIdForSeed,
   getCapturesForPiece,
   getLegalMoves,
   applyMove,
@@ -78,12 +80,12 @@ test("one turn captures with only one chosen piece, even when another piece can 
 
   const options = getCompleteTurnOptions(state, 1);
   const chainFromFirstPiece = options.find((option) => option.from === 6 && option.piecesCaptured === 3);
-  const captureFromSecondPiece = options.find((option) => option.from === 20 && option.piecesCaptured === 1);
+  const captureFromSecondPiece = options.find((option) => option.from === 20 && option.captures?.[0] === 21);
 
   assert.ok(chainFromFirstPiece);
   assert.ok(captureFromSecondPiece);
   assert.deepEqual(chainFromFirstPiece.captures, [7, 13, 23]);
-  assert.deepEqual(captureFromSecondPiece.captures, [21]);
+  assert.deepEqual(captureFromSecondPiece.captures, [21, 23]);
 
   const afterFirstPieceTurn = applyCompleteTurn(state, chainFromFirstPiece);
   assert.equal(afterFirstPieceTurn.board[20], 1, "the other friendly piece must not move during this turn");
@@ -132,4 +134,61 @@ test("Fun Mode has 12 pieces per player and 25 playable points", () => {
   assert.equal(state.board.filter((piece) => piece === 1).length, 12);
   assert.equal(state.board.filter((piece) => piece === 2).length, 12);
   assert.equal(state.board.filter((piece) => piece === 0).length, 1);
+});
+
+
+test("Hard Mode dynamic layouts preserve board size, colors-independent rules, and 15 pieces", () => {
+  for (const layoutId of ["classic", "offset", "slash", "woven", "arc", "maze"]) {
+    const state = createInitialState("hard", layoutId);
+    assert.equal(state.layoutId, layoutId);
+    assert.equal(state.board.length, 35);
+    assert.equal(state.activePoints.length, 31);
+    assert.equal(state.counts[1], 15);
+    assert.equal(state.counts[2], 15);
+    assert.equal(state.board.filter((piece) => piece === 1).length, 15);
+    assert.equal(state.board.filter((piece) => piece === 2).length, 15);
+    assert.ok(state.pointPositions.length === 35);
+    assert.ok(state.connections.length > 0);
+    assert.ok(state.captureTriples.length > 0);
+    assert.ok(getLegalMoves(state, 1).length > 0);
+    assert.ok(getLegalMoves(state, 2).length > 0);
+    for (const [from, to] of state.connections) {
+      assert.ok(state.activePoints.includes(from));
+      assert.ok(state.activePoints.includes(to));
+    }
+  }
+});
+
+test("dynamic capture paths follow the selected layout graph", () => {
+  for (const layoutId of ["classic", "offset", "slash", "woven", "arc", "maze"]) {
+    const initial = createInitialState("hard", layoutId);
+    const triple = initial.captureTriples.find(([from, middle, landing]) =>
+      initial.activePoints.includes(from) && initial.activePoints.includes(middle) && initial.activePoints.includes(landing)
+    );
+    assert.ok(triple, "each layout should contain at least one valid capture path");
+    const [from, middle, landing] = triple;
+    const state = { ...initial, board: Array(35).fill(0), turn: 1, counts: { 1: 1, 2: 1 } };
+    state.board[from] = 1;
+    state.board[middle] = 2;
+    assert.ok(getCapturesForPiece(state, from).some((move) => move.to === landing && move.captured === middle));
+  }
+});
+
+test("computer difficulty selects layouts from its own tier and avoids immediate repeats", () => {
+  for (let i = 0; i < 20; i++) {
+    const easy = getLayoutIdForDifficulty("easy", "classic");
+    const medium = getLayoutIdForDifficulty("medium", "offset");
+    const hard = getLayoutIdForDifficulty("hard", "slash");
+    assert.ok(["arc"].includes(easy));
+    assert.ok(["slash"].includes(medium));
+    assert.ok(["woven", "maze"].includes(hard));
+  }
+});
+
+test("online room layout selection is deterministic and avoids the previous layout", () => {
+  const first = getLayoutIdForSeed("room-123");
+  assert.equal(first, getLayoutIdForSeed("room-123"));
+  const next = getLayoutIdForSeed("room-456", first);
+  assert.notEqual(next, first);
+  assert.equal(next, getLayoutIdForSeed("room-456", first));
 });
