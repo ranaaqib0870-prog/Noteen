@@ -1825,6 +1825,7 @@ function App() {
     return (
       <main className="app-shell menu-screen">
         <header className="topbar">
+          <button className="icon-button" onClick={() => setScreen("games")} aria-label="Back to games" title="Back to Games">{icons.back}</button>
           <div className="brand-mark">LC</div>
           <div>
             <h1>Little Chess</h1>
