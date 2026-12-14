@@ -80,7 +80,7 @@ test("one turn captures with only one chosen piece, even when another piece can 
 
   const options = getCompleteTurnOptions(state, 1);
   const chainFromFirstPiece = options.find((option) => option.from === 6 && option.piecesCaptured === 3);
-  const captureFromSecondPiece = options.find((option) => option.from === 20 && option.piecesCaptured === 1);
+  const captureFromSecondPiece = options.find((option) => option.from === 20 && option.captures?.[0] === 21);
 
   assert.ok(chainFromFirstPiece);
   assert.ok(captureFromSecondPiece);
