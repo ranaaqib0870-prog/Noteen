@@ -2,26 +2,94 @@ export const COLS = 5;
 export const ROWS = 7;
 export const POINT_COUNT = COLS * ROWS;
 
-const HARD_INACTIVE = new Set([0, 4, 30, 34]);
+const HARD_LAYOUTS = {
+  classic: { inactive: [0, 4, 30, 34], diagonals: "both", shape: "classic" },
+  offset: { inactive: [1, 3, 31, 33], diagonals: "backslash", shape: "offset" },
+  slash: { inactive: [5, 9, 25, 29], diagonals: "slash", shape: "slash" },
+  woven: { inactive: [6, 8, 26, 28], diagonals: "woven", shape: "woven" }
+};
+export const LITTLE_CHESS_LAYOUT_IDS = Object.freeze(Object.keys(HARD_LAYOUTS));
 
-function layoutFor(variant = "hard") {
+function makeHardLayout(layoutId = "classic") {
+  const id = HARD_LAYOUTS[layoutId] ? layoutId : "classic";
+  const spec = HARD_LAYOUTS[id];
+  const inactive = new Set(spec.inactive);
+  const activePoints = Array.from({ length: 35 }, (_, i) => i).filter((i) => !inactive.has(i));
+  const pointPositions = Array.from({ length: 35 }, (_, point) => {
+    const row = Math.floor(point / 5), col = point % 5;
+    let x = 8 + col * 21, y = 8 + row * 14;
+    if (spec.shape === "offset") { x += (row - 3) * 1.4; y += (col - 2) * 0.8; }
+    if (spec.shape === "slash") { x += (col - 2) * 1.2; y += (row - 3) * 0.9; }
+    if (spec.shape === "woven") { x += (row - 3) * 1.0 + (col - 2) * 0.6; y += (col - 2) * 1.1 - (row - 3) * 0.45; }
+    return { x: Math.max(7.5, Math.min(92.5, x)), y: Math.max(7.5, Math.min(92.5, y)) };
+  });
+  const connections = [], captureTriples = [];
+  const directions = [[0, 1], [1, 0], [1, 1], [1, -1]];
+  const allowed = (row, col, dr, dc) => {
+    if (!dr || !dc) return true;
+    if (spec.diagonals === "backslash") return dr === 1 && dc === 1;
+    if (spec.diagonals === "slash") return dr === 1 && dc === -1;
+    if (spec.diagonals === "woven") return (row + col) % 2 === 0;
+    return true;
+  };
+  const active = (point) => point >= 0 && point < 35 && !inactive.has(point);
+  for (let row = 0; row < 7; row++) for (let col = 0; col < 5; col++) {
+    const from = row * 5 + col;
+    if (!active(from)) continue;
+    for (const [dr, dc] of directions) {
+      if (!allowed(row, col, dr, dc)) continue;
+      const mr = row + dr, mc = col + dc, tr = row + dr * 2, tc = col + dc * 2;
+      if (mr < 0 || mr >= 7 || mc < 0 || mc >= 5) continue;
+      const middle = mr * 5 + mc;
+      if (!active(middle)) continue;
+      connections.push([from, middle]);
+      if (tr >= 0 && tr < 7 && tc >= 0 && tc < 5) {
+        const landing = tr * 5 + tc;
+        if (active(landing)) captureTriples.push([from, middle, landing]);
+      }
+    }
+  }
+  return { cols: 5, rows: 7, activePoints, pointPositions, connections, captureTriples, pieceCount: 15, layoutId: id };
+}
+
+function layoutFor(variant = "hard", layoutId = "classic") {
   return variant === "fun"
     ? { cols: 5, rows: 5, activePoints: Array.from({ length: 25 }, (_, i) => i), pieceCount: 12 }
-    : { cols: 5, rows: 7, activePoints: Array.from({ length: 35 }, (_, i) => i).filter((i) => !HARD_INACTIVE.has(i)), pieceCount: 15 };
+    : makeHardLayout(layoutId);
 }
 function layoutOf(state) {
   const variant = state?.variant === "fun" ? "fun" : "hard";
-  const fallback = layoutFor(variant);
-  return { cols: Number(state?.cols) || fallback.cols, rows: Number(state?.rows) || fallback.rows, activePoints: Array.isArray(state?.activePoints) ? state.activePoints : fallback.activePoints };
+  const fallback = layoutFor(variant, state?.layoutId || "classic");
+  return {
+    cols: Number(state?.cols) || fallback.cols,
+    rows: Number(state?.rows) || fallback.rows,
+    activePoints: Array.isArray(state?.activePoints) ? state.activePoints : fallback.activePoints,
+    connections: Array.isArray(state?.connections) ? state.connections : fallback.connections,
+    captureTriples: Array.isArray(state?.captureTriples) ? state.captureTriples : fallback.captureTriples
+  };
 }
-export function createInitialState(variant = "hard") {
-  const layout = layoutFor(variant), board = Array(layout.cols * layout.rows).fill(0), points = layout.activePoints, count = layout.pieceCount;
+export function getLayoutIdForDifficulty(difficulty = "medium", previousLayoutId = null) {
+  const pools = { easy: ["classic", "offset"], medium: ["offset", "slash"], hard: ["slash", "woven"] };
+  const pool = pools[difficulty] || pools.medium;
+  const choices = pool.filter((id) => id !== previousLayoutId);
+  const available = choices.length ? choices : pool;
+  return available[Math.floor(Math.random() * available.length)];
+}
+export function getLayoutIdForSeed(seed) {
+  const value = String(seed ?? "little-chess");
+  let hash = 2166136261;
+  for (let i = 0; i < value.length; i++) hash = Math.imul(hash ^ value.charCodeAt(i), 16777619);
+  return LITTLE_CHESS_LAYOUT_IDS[(hash >>> 0) % LITTLE_CHESS_LAYOUT_IDS.length];
+}
+export function createInitialState(variant = "hard", layoutId = "classic") {
+  const layout = layoutFor(variant, layoutId), board = Array(layout.cols * layout.rows).fill(0), points = layout.activePoints, count = layout.pieceCount;
   for (let i = 0; i < count; i++) board[points[i]] = 1;
   for (let i = 0; i < count; i++) board[points[points.length - count + i]] = 2;
   const kingsEnabled = variant !== "fun";
   return {
     board, turn: 1, counts: { 1: count, 2: count }, variant: variant === "fun" ? "fun" : "hard",
     cols: layout.cols, rows: layout.rows, activePoints: layout.activePoints,
+    ...(variant === "fun" ? {} : { layoutId: layout.layoutId, pointPositions: layout.pointPositions, connections: layout.connections, captureTriples: layout.captureTriples }),
     kingPoints: kingsEnabled ? { 1: points[7], 2: points[points.length - count + 7] } : null,
     kingKillPower: kingsEnabled ? { 1: 0, 2: 0 } : null,
     captureTotals: kingsEnabled ? { 1: 0, 2: 0 } : null,
@@ -34,6 +102,7 @@ export function isConnected(from, to, state = null) {
   const layout = layoutOf(state || {});
   if (from < 0 || to < 0 || from >= layout.cols * layout.rows || to >= layout.cols * layout.rows) return false;
   if (!layout.activePoints.includes(from) || !layout.activePoints.includes(to)) return false;
+  if (Array.isArray(layout.connections)) return layout.connections.some(([a, b]) => (a === from && b === to) || (a === to && b === from));
   const dr = rowOf(to, layout.cols) - rowOf(from, layout.cols), dc = colOf(to, layout.cols) - colOf(from, layout.cols);
   return Math.abs(dr) <= 1 && Math.abs(dc) <= 1 && (dr !== 0 || dc !== 0);
 }
@@ -41,6 +110,16 @@ export function getCapturesForPiece(state, from) {
   const layout = layoutOf(state), player = state.board[from];
   if (!player || !layout.activePoints.includes(from)) return [];
   const captures = [];
+  if (Array.isArray(layout.captureTriples)) {
+    for (const [a, middle, landing] of layout.captureTriples) {
+      const target = a === from ? landing : landing === from ? a : null;
+      if (target == null) continue;
+      if (state.board[middle] !== 0 && state.board[middle] !== player && state.board[target] === 0) {
+        captures.push({ from, to: target, captured: middle, path: [target] });
+      }
+    }
+    return captures;
+  }
   for (let rd = -1; rd <= 1; rd++) for (let cd = -1; cd <= 1; cd++) {
     if (!rd && !cd) continue;
     const mr = rowOf(from, layout.cols) + rd, mc = colOf(from, layout.cols) + cd;
