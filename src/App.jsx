@@ -224,6 +224,7 @@ function App() {
   const supabaseRef = useRef(null);
   const onlineUserRef = useRef(null);
   const roomChannelRef = useRef(null);
+  const roomPollRef = useRef(null);
   const presenceChannelRef = useRef(null);
   const inviteChannelRef = useRef(null);
   const autoRoomAttemptRef = useRef("");
@@ -903,14 +904,32 @@ function App() {
   };
   const watchOnlineRoom = async (room) => {
     const client = supabaseRef.current;
+    if (!client || !room?.id) return;
+    if (roomPollRef.current) { window.clearInterval(roomPollRef.current); roomPollRef.current = null; }
     if (roomChannelRef.current) await client.removeChannel(roomChannelRef.current);
+    const refreshRoom = async () => {
+      try {
+        const { data, error } = await client.from("game_rooms").select("*").eq("id", room.id).maybeSingle();
+        if (error) throw error;
+        if (data?.board_state?.game === "little-chess" && onlineRoomIdRef.current === room.id) {
+          const current = onlineRoomIdRef.current;
+          if (current) applyOnlineRoom(data);
+        }
+      } catch (error) {
+        setOnlineStatus(error.message || "Could not refresh the online room.");
+      }
+    };
     roomChannelRef.current = client.channel("little-chess-room-" + room.id)
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "game_rooms", filter: "id=eq." + room.id }, (payload) => {
-        if (payload.new?.board_state?.game === "little-chess") applyOnlineRoom(payload.new);
+        if (payload.new?.board_state?.game === "little-chess" && onlineRoomIdRef.current === room.id) applyOnlineRoom(payload.new);
       })
       .subscribe((status) => {
-        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") setOnlineStatus("Live connection issue. Please check your internet and retry.");
+        if (status === "SUBSCRIBED") refreshRoom();
+        else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") setOnlineStatus("Live connection issue. Checking the room again…");
       });
+    // Realtime is primary; this light refresh is a fallback for devices where
+    // the database change feed is delayed or unavailable.
+    roomPollRef.current = window.setInterval(refreshRoom, 2500);
   };
 
   const shareLittleChessInvitation = async () => {
@@ -1115,6 +1134,7 @@ function App() {
     if (captureAudioRef.current) captureAudioRef.current.pause();
     if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
     clearTimeout(kingDeathTimer.current);
+    if (roomPollRef.current) window.clearInterval(roomPollRef.current);
     if (roomChannelRef.current && supabaseRef.current) supabaseRef.current.removeChannel(roomChannelRef.current);
     if (presenceChannelRef.current && supabaseRef.current) supabaseRef.current.removeChannel(presenceChannelRef.current);
     if (inviteChannelRef.current && supabaseRef.current) supabaseRef.current.removeChannel(inviteChannelRef.current);
@@ -2052,7 +2072,7 @@ function App() {
   }
 
   return (
-    <main className="app-shell game-screen">
+    <main className={`app-shell game-screen ${mode === "online" && googleUser ? "online-expanded" : ""} ${mode === "online" && ["playing", "finished"].includes(onlineRoom?.status) ? "online-match-active" : ""}`}>
       {exitConfirmOpen && <div className="settings-backdrop" style={{zIndex:10000}} onClick={() => { if (!exitConfirmBusy) setExitConfirmOpen(false); }}>
         <section className="settings-panel" role="dialog" aria-modal="true" aria-labelledby="littleChessExitTitle" onClick={(e) => e.stopPropagation()}>
           <div className="settings-heading"><h2 id="littleChessExitTitle">Exit Game?</h2></div>
@@ -2099,7 +2119,7 @@ function App() {
       {captureNotice && <div className="capture-notice" role="status" aria-live="assertive" style={{ position: "absolute", width: 1, height: 1, padding: 0, margin: -1, overflow: "hidden", clip: "rect(0, 0, 0, 0)", whiteSpace: "nowrap", border: 0 }}>{captureNotice}</div>}
       {kingKillAnnouncement && <div role="alert" aria-live="assertive" style={{ position: "fixed", zIndex: 10000, top: "14%", left: "50%", transform: "translateX(-50%)", width: "min(92vw, 440px)", padding: "14px 18px", borderRadius: 16, background: "linear-gradient(135deg, #102b4e, #0752a4)", color: "#fff", border: "2px solid #e8cf91", boxShadow: "0 12px 34px rgba(0,0,0,.4)", textAlign: "center", fontWeight: 800, pointerEvents: "none" }}>{kingKillAnnouncement}</div>}
       {mode === "online" && googleUser ? (
-        <div className="online-game-layout">
+        <div className={`online-game-layout ${["playing", "finished"].includes(onlineRoom?.status) ? "online-match-active" : ""}`}>
           <section className="online-board-column">
             <div className={`player-info-bar player-info-top ${state.turn === 1 ? "active" : ""}`}>
               <div className="mini-piece gold" />
@@ -2124,7 +2144,7 @@ function App() {
               <small>{state.turn === 2 ? "YOUR TURN" : "PLAYER"}</small>
             </div>
           </section>
-          <aside className="online-side-panel">
+          {!["playing", "finished"].includes(onlineRoom?.status) && <aside className="online-side-panel">
                   {mode === "online" && googleUser && (
         <section className="online-room-panel online-lobby-panel">
           <div className="online-panel-heading">Play Online</div>
@@ -2137,9 +2157,7 @@ function App() {
           {onlineInvites.length > 0 && <div className="online-invites-panel"><strong>Game invitations</strong>{onlineInvites.map((invite) => <div className="online-invite-row" key={invite.id}><span>{invite.sender_name || "A player"} invited you</span><div><button className="online-primary-button" onClick={() => respondToLittleChessInvite(invite, true)} disabled={onlineBusy}>Accept</button><button className="online-secondary-button" onClick={() => respondToLittleChessInvite(invite, false)} disabled={onlineBusy}>Decline</button></div></div>)}</div>}
           {!onlineRoom ? (
             <div className="online-room-actions">
-              <button className="online-primary-button" onClick={createOnlineRoom} disabled={onlineBusy}>
-                {onlineBusy ? "Please wait…" : "Create Room"}
-              </button>
+              <div className="online-status-message">{onlineStatus || "Preparing your online room…"}</div>
               <input className="online-room-code-input" aria-label="Room code" value={roomCodeInput} onChange={(event) => setRoomCodeInput(event.target.value.toUpperCase().slice(0, 6))} placeholder="Enter 6-character room code" maxLength={6} />
               <button className="online-secondary-button" onClick={joinOnlineRoom} disabled={onlineBusy}>Join Room</button>
             </div>
@@ -2165,7 +2183,7 @@ function App() {
             <button onClick={() => restart()} disabled={mode === "online"}><span>{icons.restart}</span><small>Restart</small></button>
             <button onClick={() => setScreen("rules")}><span>{icons.rules}</span><small>Rules</small></button>
           </div>
-          </aside>
+          </aside>}
         </div>
       ) : mode !== "online" ? (
         <>
