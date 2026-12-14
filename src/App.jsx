@@ -268,6 +268,7 @@ function App() {
           const { error } = await client.rpc("cancel_waiting_little_chess_room", { p_room_id: onlineRoom.id });
           if (error) throw error;
         }
+        if (roomPollRef.current) { window.clearInterval(roomPollRef.current); roomPollRef.current = null; }
         if (roomChannelRef.current) {
           await client.removeChannel(roomChannelRef.current);
           roomChannelRef.current = null;
@@ -480,6 +481,24 @@ function App() {
   const winner = getWinner(state);
   const kingDeathPending = [1, 2].some((player) => previousKingPointsRef.current?.[player] != null && state.kingPoints?.[player] == null);
   const visibleWinner = winner && !kingDeathEffect && !kingDeathPending ? winner : null;
+
+  useEffect(() => {
+    if (mode !== "online" || onlineRoom?.status !== "finished" || !visibleWinner) return;
+    const timer = window.setTimeout(async () => {
+      try {
+        if (roomPollRef.current) { window.clearInterval(roomPollRef.current); roomPollRef.current = null; }
+        if (roomChannelRef.current && supabaseRef.current) { await supabaseRef.current.removeChannel(roomChannelRef.current); roomChannelRef.current = null; }
+        setOnlineRoom(null);
+        onlineRoomSnapshotRef.current = "";
+        onlineRoomIdRef.current = null;
+        onlineGameStateRef.current = null;
+        setOnlineReaction(null);
+        setOnlineStatus("Match finished. Preparing a new room…");
+        await createOnlineRoom();
+      } catch (error) { setOnlineStatus(error.message || "Could not prepare the next room."); }
+    }, 5000);
+    return () => window.clearTimeout(timer);
+  }, [mode, onlineRoom?.id, onlineRoom?.status, visibleWinner]);
   const isAiTurn = mode === "ai" && state.turn === 2;
   const canPlayOnline = mode !== "online" || (onlineRoom?.status === "playing" && onlineRoom.current_turn === onlineUserRef.current?.id && !onlineBusy);
 
