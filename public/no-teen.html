@@ -78,7 +78,23 @@ body.nt-game-active .nt-player-bar{display:flex;width:100%;min-height:35px;margi
 
 
 </style>
-</head>
+<style>
+.game-stack{position:relative}
+.nt-reaction-bar{width:min(100%,620px);margin:7px auto 0;padding:6px 8px;gap:6px;border:1px solid rgba(230,200,135,.3);border-radius:12px;background:rgba(9,23,45,.92);box-sizing:border-box}
+.nt-turn-timer{height:4px;border-radius:99px;background:rgba(255,255,255,.13);overflow:hidden}
+.nt-turn-timer span{display:block;height:100%;width:0;background:linear-gradient(90deg,#d9b66f,#f6e2a7);transition:width .35s linear}
+.nt-reaction-buttons{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}
+.nt-reaction-buttons button{border:1px solid rgba(230,200,135,.35);border-radius:999px;padding:6px 9px;background:#20395d;color:#fff4d9;font:600 11px inherit}
+.nt-reaction-buttons button:disabled{opacity:.45}
+.nt-reaction-buttons .nt-nudge-button{background:linear-gradient(135deg,#f1d58e,#bd9250);color:#17243b;font-weight:900}
+.nt-nudge-button.pulse{animation:nt-nudge-pulse .9s ease-in-out infinite alternate}
+.nt-reaction-float{position:absolute;z-index:30;left:50%;top:50%;transform:translate(-50%,-50%);width:min(92%,390px);padding:12px 14px;border:1px solid #e6c887;border-radius:18px;background:rgba(10,26,48,.96);color:#fff4d9;box-shadow:0 12px 32px #0008;text-align:center;display:grid;gap:5px;pointer-events:none}
+.nt-reaction-float[hidden]{display:none!important}
+.nt-reaction-float.show{animation:nt-reaction-pop .45s cubic-bezier(.2,.8,.2,1)}
+.nt-reaction-float span{font-size:27px}.nt-reaction-float small{opacity:.72}
+@keyframes nt-nudge-pulse{to{box-shadow:0 0 0 6px rgba(230,200,135,.22)}}
+@keyframes nt-reaction-pop{0%{opacity:0;transform:translate(-50%,-40%) scale(.8)}70%{opacity:1;transform:translate(-50%,-52%) scale(1.04)}100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+</style></head>
 <body>
 <div class="wrap">
 <header class="head"><div class="sub">نو ترین — روایتی نو مہروں کا کھیل</div><div class="head-tools"><button type="button" id="ntSettingsOpen" class="head-tool secondary">⚙ Settings</button></div></header>
@@ -96,6 +112,18 @@ body.nt-game-active .nt-player-bar{display:flex;width:100%;min-height:35px;margi
 </svg>
 </section>
 <div class="nt-player-bar" id="pW"><span class="dot white"></span><span class="nt-player-name" id="wname">سفید</span><strong id="wcount">9 مہرے باقی</strong><small>PLAYER 1</small></div>
+<div id="ntReactionBar" class="nt-reaction-bar" style="display:none">
+  <div class="nt-turn-timer"><span id="ntTurnTimerFill"></span></div>
+  <div class="nt-reaction-buttons">
+    <button type="button" data-nt-reaction="بھائی کیا مسئلہ ہے؟ جلدی چلو!">😅 جلدی چلو</button>
+    <button type="button" data-nt-reaction="سو گئے کیا؟ چال چلو یار!">😴 سو گئے؟</button>
+    <button type="button" data-nt-reaction="ٹائم نکل رہا ہے! ⏳">⏳ ٹائم</button>
+    <button type="button" data-nt-reaction="واہ کیا چال ہے! 👏">👏 واہ</button>
+    <button type="button" data-nt-reaction="چیک / خطرناک! 🔥">🔥 خطرناک</button>
+    <button type="button" id="ntNudgeButton" class="nt-nudge-button" hidden>جلدی چلو!</button>
+  </div>
+  <div id="ntReactionFloat" class="nt-reaction-float" aria-live="polite" hidden><span id="ntReactionEmoji"></span><strong id="ntReactionMessage"></strong><small id="ntReactionSender"></small></div>
+</div>
 </div>
 <aside class="side">
 <div class="status" id="status" aria-live="polite">کھیل شروع کرنے کے لیے موڈ منتخب کریں۔</div>
@@ -110,7 +138,7 @@ body.nt-game-active .nt-player-bar{display:flex;width:100%;min-height:35px;margi
 <div id="onlineUsersBox" style="display:block;margin:0 0 10px;padding:10px;border-radius:10px;background:#09172d;border:1px solid rgba(230,200,135,.25)">
 <div style="font-weight:800;color:var(--gold);margin-bottom:6px">اس وقت آن لائن کھلاڑی — دعوت بھیجیں</div>
 <div id="onlineUsersList" style="font-size:13px;line-height:1.8;color:var(--cream)">آن لائن کھلاڑی تلاش کیے جا رہے ہیں…</div></div>
-<div id="invitationBox" aria-live="polite"></div><button type="button" id="shareInviteBtn" style="display:none;width:100%;margin:8px 0">دوستوں کو گیم کی دعوت بھیجیں</button>
+<div id="invitationBox" aria-live="polite"></div><button type="button" id="shareInviteBtn" style="display:none;width:100%;margin:8px 0">Invite Player · دعوت بھیجیں</button><button type="button" id="copyInviteLinkBtn" class="secondary" style="display:none;width:100%;margin:0 0 8px">لنک + روم کوڈ کاپی کریں</button>
 <div style="display:flex;gap:6px"><input id="roomCode" maxlength="6" placeholder="روم کوڈ" inputmode="text" autocapitalize="characters" style="min-width:0;flex:1;border:1px solid #8b794f;border-radius:10px;padding:10px;background:#09172d;color:#fff;font:inherit;text-transform:uppercase"><button id="joinRoom">روم جوائن</button></div>
 </div>
 <div id="roomInfo" style="margin-top:9px;color:var(--cream);font-size:13px;line-height:1.7"></div>
@@ -150,6 +178,7 @@ seeOnlineBtn.style.display=mode.value==='online'?'block':'none';
 seeOnlineBtn.addEventListener('click',()=>{const box=document.getElementById('onlineUsersBox');const visible=box.style.display!=='none';box.style.display=visible?'none':'block';seeOnlineBtn.textContent=visible?'آن لائن کھلاڑی دیکھیں':'آن لائن کھلاڑی چھپائیں';});
 let supabase=null;
 let onlineUser=null, onlineRoom=null, roomChannel=null, presenceChannel=null, inviteChannel=null, onlineUsers=[], sendingMove=false, authSubscription=null;
+let turnStartedAt=Date.now(), reactionCooldownUntil=0, reactionCooldownTimer=null;
 async function ensureSupabase(){
  if(!supabase){
   const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2.120.0');
@@ -282,12 +311,25 @@ async function ensureOnlineUser(){
 }
 function onlineMessage(t){roomInfo.textContent=t;refreshShareInviteButton();}
 function refreshShareInviteButton(){
- const button=document.getElementById('shareInviteBtn');
- if(button)button.style.display=mode.value==='online'&&onlineRoom?.status==='waiting'&&onlineRoom?.host_id===onlineUser?.id?'block':'none';
+ const visible=mode.value==='online'&&onlineRoom?.status==='waiting'&&onlineRoom?.host_id===onlineUser?.id;
+ const button=document.getElementById('shareInviteBtn'),copy=document.getElementById('copyInviteLinkBtn');
+ if(button)button.style.display=visible?'block':'none';
+ if(copy)copy.style.display=visible?'block':'none';
+}
+function getNoTeenInviteUrl(){
+ if(!onlineRoom?.room_code)return '';
+ const url=new URL('/',location.origin);url.searchParams.set('game','no-teen');url.searchParams.set('mode','online');url.searchParams.set('invite',onlineRoom.room_code);url.searchParams.set('host',displayName(onlineUser));url.searchParams.set('difficulty',cpuDifficulty);
+ return url.toString();
+}
+async function copyNoTeenInvite(){
+ const url=getNoTeenInviteUrl();if(!url){onlineMessage('پہلے آن لائن روم تیار ہونے دیں۔');return;}
+ const content='NO TEEN invitation — room '+onlineRoom.room_code+String.fromCharCode(10)+url;
+ try{await navigator.clipboard.writeText(content);onlineMessage('دعوت کا لنک اور روم کوڈ کاپی ہو گیا ہے۔');}
+ catch{window.prompt('لنک اور روم کوڈ کاپی کریں:',content);}
 }
 async function shareCurrentGameInvitation(){
  if(!onlineRoom?.room_code){onlineMessage('پہلے آن لائن روم تیار ہونے دیں۔');return;}
- const url=new URL('/',location.origin);url.searchParams.set('game','no-teen');url.searchParams.set('mode','online');url.searchParams.set('invite',onlineRoom.room_code);
+ const url=new URL(getNoTeenInviteUrl());
  const message='🎮 '+displayName(onlineUser)+' نے آپ کو NO TEEN کھیلنے کی دعوت دی ہے! قبول کرنے کے لیے لنک کھولیں۔';
  try{
   if(navigator.share)await navigator.share({title:'NO TEEN — Game Invitation',text:message,url:url.toString()});
@@ -341,8 +383,11 @@ window.addEventListener('message',async(event)=>{
 });
 function applyRoomSnapshot(r){
  if(!r||!onlineRoom)return;
+ const previousTurn=turn;
  onlineRoom=r;document.body.classList.toggle('nt-game-active',mode.value!=='online'||!!onlineRoom&&['playing','finished'].includes(onlineRoom.status));remoteSelection=null;updateRoomPlayerNames();
  turn=r.current_turn===r.host_id?'W':'B';
+ if(previousTurn!==turn)turnStartedAt=Date.now();
+ refreshShareInviteButton();
  if(r.board_state&&Array.isArray(r.board_state.board)){
   const incoming=r.board_state.board;
   const previous=board?[...board]:null;
@@ -367,6 +412,7 @@ async function watchRoom(r){
  stopRoomChannel();
  roomChannel=supabase.channel('no-teen-room-'+r.id)
  .on('broadcast',{event:'piece-selected'},({payload})=>{if(!payload||payload.userId===onlineUser?.id)return;remoteSelection=Number.isInteger(payload.index)?{index:payload.index,player:payload.player}:null;draw();})
+ .on('broadcast',{event:'game-reaction'},({payload})=>{if(!payload||payload.userId===onlineUser?.id)return;showNoTeenReaction(payload);})
  .on('postgres_changes',{event:'UPDATE',schema:'public',table:'game_rooms',filter:'id=eq.'+r.id},payload=>{
   if(payload.new && onlineRoom){applyRoomSnapshot(payload.new);if(payload.new.status==='playing')onlineMessage('روم کوڈ: '+payload.new.room_code+' — کھیل جاری ہے');}
  })
@@ -378,7 +424,7 @@ function showIncomingInvite(invite){
  if(box.querySelector('[data-invite-id="'+invite.id+'"]'))return;
   playNotificationTone();
  const card=document.createElement('div');card.className='invite-card';card.dataset.inviteId=invite.id;
- const message=document.createElement('div');message.textContent=(invite.sender_name||'ایک کھلاڑی')+' آپ کو NO TEEN کھیلنے کی دعوت دے رہا ہے۔';card.appendChild(message);
+ const message=document.createElement('div');message.textContent=(invite.sender_name||'ایک کھلاڑی')+' آپ کو NO TEEN آن لائن میچ (Room '+(invite.room_code||'')+') کی دعوت دے رہا ہے۔';card.appendChild(message);
  const actions=document.createElement('div');actions.className='invite-actions';
  const accept=document.createElement('button');accept.textContent='دعوت قبول کریں';
  accept.addEventListener('click',async()=>{accept.disabled=true;try{await acceptGameInvite(invite);card.remove();}catch(e){accept.disabled=false;onlineMessage('دعوت قبول نہیں ہوئی: '+(e.message||'دوبارہ کوشش کریں۔'));}});
@@ -801,11 +847,43 @@ function tap(i){if(over||(mode.value==='cpu'&&turn==='B')||(mode.value==='online
  const from=selected, movingPlayer=turn;save();board[i]=turn;board[from]=null;selected=null;if(mode.value==='online')broadcastPieceSelection(null);remoteSelection=null;showMoveEffect(from,i,movingPlayer);
  if(inMill(i,turn)){removeMode=true;draw();say('تین کی قطار! مخالف کا ایک مہرہ ہٹائیں۔');if(mode.value==='online')syncOnlineMove('move-mill');return;}finishTurn();
 }
-function finishTurn(){selected=null;let prev=turn;turn=other(turn);if(placed.W===9&&placed.B===9){if(count(turn)<3||!hasMove(turn)){over=true;say(`${prev==='W'?'سفید':'کالا'} جیت گیا!`);draw();if(mode.value==='online')syncOnlineMove('finish');showWinner(prev);return;}}
+function finishTurn(){selected=null;let prev=turn;turn=other(turn);turnStartedAt=Date.now();if(placed.W===9&&placed.B===9){if(count(turn)<3||!hasMove(turn)){over=true;say(`${prev==='W'?'سفید':'کالا'} جیت گیا!`);draw();if(mode.value==='online')syncOnlineMove('finish');showWinner(prev);return;}}
  draw();say(mode.value==='online'?(turn===onlinePlayer()?'آپ کی باری ہے۔':'مخالف کھلاڑی کی باری ہے۔'):`${turn==='W'?'سفید':'کالے'} کی باری ہے۔ ${placed[turn]<9?'خالی جگہ پر مہرہ رکھیں۔':'اپنا مہرہ منتخب کرکے چلائیں۔'}`);
  if(mode.value==='online')syncOnlineMove('turn');
  if(mode.value==='cpu'&&turn==='B'&&!over)setTimeout(cpu,cpuDifficulty==='easy'?1800:cpuDifficulty==='medium'?1300:900);
 }
+function showNoTeenReaction(payload){
+ const box=document.getElementById('ntReactionFloat');if(!box)return;
+ document.getElementById('ntReactionEmoji').textContent=payload.emoji||'💬';
+ document.getElementById('ntReactionMessage').textContent=payload.message||'';
+ document.getElementById('ntReactionSender').textContent=payload.sender||'Player';
+ box.hidden=false;box.classList.remove('show');void box.offsetWidth;box.classList.add('show');
+ window.clearTimeout(box._hideTimer);box._hideTimer=window.setTimeout(()=>{box.hidden=true;box.classList.remove('show');},4200);
+}
+async function sendNoTeenReaction(message,emoji='💬'){
+ if(mode.value!=='online'||!onlineRoom||onlineRoom.status!=='playing'||!roomChannel||!onlineUser)return;
+ const now=Date.now();if(now<reactionCooldownUntil)return;
+ reactionCooldownUntil=now+3000;
+ document.querySelectorAll('[data-nt-reaction],#ntNudgeButton').forEach(button=>button.disabled=true);
+ clearTimeout(reactionCooldownTimer);reactionCooldownTimer=setTimeout(()=>document.querySelectorAll('[data-nt-reaction],#ntNudgeButton').forEach(button=>button.disabled=false),3000);
+ const payload={message,emoji,sender:displayName(onlineUser),userId:onlineUser.id,id:now};
+ showNoTeenReaction(payload);
+ try{await roomChannel.send({type:'broadcast',event:'game-reaction',payload});}catch(e){onlineMessage('ری ایکشن نہیں بھیجا جا سکا۔');}
+}
+function updateNoTeenTurnTimer(){
+ const bar=document.getElementById('ntReactionBar');if(!bar)return;
+ const active=mode.value==='online'&&onlineRoom?.status==='playing';
+ bar.style.display=active?'grid':'none';if(!active)return;
+ const elapsed=Math.max(0,Math.floor((Date.now()-turnStartedAt)/1000));
+ const fill=document.getElementById('ntTurnTimerFill');if(fill)fill.style.width=Math.min(100,elapsed/30*100)+'%';
+ const waitingForOpponent=turn!==onlinePlayer();
+ const nudge=document.getElementById('ntNudgeButton');
+ if(nudge){nudge.hidden=!(waitingForOpponent&&elapsed>=10);nudge.classList.toggle('pulse',waitingForOpponent&&elapsed>=10);}
+}
+document.querySelectorAll('[data-nt-reaction]').forEach(button=>button.addEventListener('click',()=>sendNoTeenReaction(button.dataset.ntReaction,'💬')));
+document.getElementById('ntNudgeButton')?.addEventListener('click',()=>sendNoTeenReaction('جلدی چلو! ⏳','⏳'));
+document.getElementById('copyInviteLinkBtn')?.addEventListener('click',copyNoTeenInvite);
+window.setInterval(updateNoTeenTurnTimer,1000);
 function hasMove(c){if(count(c)<=3)return board.includes(null);return board.some((v,i)=>v===c&&adj[i].some(n=>board[n]===null))}
 function cpu(){
  if(over||turn!=='B'||removeMode)return;
