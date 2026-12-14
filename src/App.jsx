@@ -267,6 +267,7 @@ function App() {
         }
       }
       setOnlineRoom(null);
+      onlineRoomSnapshotRef.current = "";
       onlineRoomIdRef.current = null;
       onlineGameStateRef.current = null;
       onlineGameStateRef.current = null;
@@ -549,6 +550,7 @@ function App() {
     if (nextMode === "online") autoRoomAttemptRef.current = "";
     restart(nextMode, gameVariant, nextDifficulty);
     setOnlineRoom(null);
+      onlineRoomSnapshotRef.current = "";
       onlineRoomIdRef.current = null;
     setOnlineStatus(nextMode === "online" ? "Create a room or join with a room code." : "");
     setRoomCodeInput("");
@@ -708,6 +710,7 @@ function App() {
       setUnreadInviteCount(0);
       setInvitationBellOpen(false);
       setOnlineRoom(null);
+      onlineRoomSnapshotRef.current = "";
       onlineRoomIdRef.current = null;
       setOnlineStatus("");
       try { ["no-teen-pending-online", "no-teen-game-auth-return", "no-teen-guest-mode"].forEach((key) => window.sessionStorage.removeItem(key)); } catch {}
