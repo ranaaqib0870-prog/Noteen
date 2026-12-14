@@ -1071,22 +1071,35 @@ function App() {
     try {
       const client = await getOnlineClient();
       if (accept) {
-        const { data, error } = await client.rpc("join_little_chess_room", { p_room_code: invite.room_code });
-        if (error) throw error;
-        applyOnlineRoom(data);
-        await watchOnlineRoom(data);
-        autoRoomAttemptRef.current = onlineUserRef.current?.id || googleUser?.id || "";
-        setGameVariant(data.board_state?.variant === "fun" ? "fun" : "hard");
+        // Lock this user to the invitation flow before changing screens, so the
+        // lobby auto-match effect cannot race and open a separate waiting room.
+        const userId = onlineUserRef.current?.id || googleUser?.id || "";
+        if (userId) autoRoomAttemptRef.current = userId;
         setMode("online");
         setScreen("game");
+        setOnlineStatus("دعوت قبول ہو گئی ہے؛ گیم بورڈ کھولا جا رہا ہے…");
+        const { data, error } = await client.rpc("join_little_chess_room", { p_room_code: invite.room_code });
+        if (error) throw error;
+        if (!data || data.board_state?.game !== "little-chess" || data.status !== "playing") {
+          throw new Error("یہ دعوتی روم شروع نہیں ہو سکا۔ دوست سے نیا دعوت نامہ بھیجنے کو کہیں۔");
+        }
+        // Force a complete board hydration even if an older lobby snapshot for
+        // this room is still cached in the component refs.
+        onlineRoomSnapshotRef.current = "";
+        onlineRoomIdRef.current = null;
+        onlineGameStateRef.current = null;
+        applyOnlineRoom(data);
+        await watchOnlineRoom(data);
+        setGameVariant(data.board_state?.variant === "fun" ? "fun" : "hard");
       }
       const { error } = await client.from("game_invites").update({ status: accept ? "accepted" : "declined" }).eq("id", invite.id).eq("status", "pending");
       if (error) throw error;
       setOnlineInvites((items) => items.filter((item) => item.id !== invite.id));
-       setUnreadInviteCount((count) => Math.min(count, Math.max(0, onlineInvites.length - 1)));
-      if (accept) setOnlineStatus("You joined " + (invite.sender_name || "the player") + "'s room.");
-    } catch (error) { setOnlineStatus(error.message || "Could not respond to the invitation."); }
-    finally { setOnlineBusy(false); }
+      setUnreadInviteCount((count) => Math.max(0, count - 1));
+      if (accept) setOnlineStatus("You joined " + (invite.sender_name || "the player") + "'s room. Game board is ready.");
+    } catch (error) {
+      setOnlineStatus(error.message || "Could not respond to the invitation.");
+    } finally { setOnlineBusy(false); }
   };
 
   useEffect(() => {
