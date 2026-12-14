@@ -512,17 +512,19 @@ async function syncOnlineMove(moveLabel){
 }
 let board,turn,placed,selected,removeMode,over,history=[];
 let moveEffect=null, lastMove=null, remoteSelection=null, captureEffects=[], effectTimers=[], activeBoardDrag=null, ignoreNextBoardClick=false;
-let musicEnabled=true, effectsEnabled=true, touchEnabled=true, musicStyle="piano", musicContext=null, musicTimer=null, musicNoteIndex=0;
+let musicEnabled=true, effectsEnabled=true, touchEnabled=true, musicStyle="piano", musicVolume=.8, musicContext=null, musicTimer=null, musicNoteIndex=0;
 let notificationSoundEnabled=true, notificationAudioUnlocked=false;
 const musicProgressions={
  piano:[[130.81,164.81,196,246.94],[110,130.81,164.81,196],[87.31,110,130.81,164.81],[98,123.47,146.83,196]],
  ambient:[[110,138.59,164.81,207.65],[98,123.47,146.83,185],[82.41,110,130.81,164.81],[92.5,116.54,138.59,185]],
- classic:[[146.83,185,220,261.63],[123.47,146.83,185,220],[98,123.47,146.83,185],[110,138.59,164.81,220]]
+ classic:[[146.83,185,220,261.63],[123.47,146.83,185,220],[98,123.47,146.83,185],[110,138.59,164.81,220]],
+  custom:[[146.83,174.61,220,261.63],[130.81,164.81,196,246.94],[110,146.83,174.61,220],[123.47,155.56,196,233.08]]
 };
 const musicMelodies={
  piano:[523.25,392,440,329.63,392,493.88,440,392,349.23,440,523.25,587.33,523.25,440,392,349.23],
  ambient:[440,392,329.63,392,493.88,440,392,329.63,349.23,392,440,523.25,493.88,440,392,349.23],
- classic:[587.33,523.25,440,493.88,659.25,587.33,493.88,440,523.25,493.88,392,440,587.33,523.25,440,392]
+ classic:[587.33,523.25,440,493.88,659.25,587.33,493.88,440,523.25,493.88,392,440,587.33,523.25,440,392],
+  custom:[659.25,587.33,523.25,440,493.88,523.25,587.33,659.25,587.33,523.25,493.88,440,392,440,523.25,493.88]
 };
 let musicStep=0, musicMaster=null, musicFilter=null;
 function playMusicVoice(frequency,duration,type,volume,attack=.025,release=.2,detune=0){
@@ -554,7 +556,7 @@ function playMusicStep(){
  const chords=musicProgressions[style]||musicProgressions.piano;
  const melody=musicMelodies[style]||musicMelodies.piano;
  const chord=chords[Math.floor(beat/4)];
- if(style==='piano'){
+ if(style==='piano'||style==='custom'){
   if(beat%4===0)playPianoNote(chord[0]/2,.035);
   if(beat%2===0)playPianoNote(melody[Math.floor(musicStep/2)%melody.length],.05);
   if(beat%4===2)playPianoNote(chord[2],.027);
@@ -580,7 +582,7 @@ function startBackgroundMusic(){
   if(!musicContext||musicContext.state==='closed'){
    musicContext=new AudioContext();
    musicMaster=musicContext.createGain();musicFilter=musicContext.createBiquadFilter();
-   musicFilter.type='lowpass';musicFilter.frequency.value=5200;musicMaster.gain.value=.32;
+   musicFilter.type='lowpass';musicFilter.frequency.value=5200;musicMaster.gain.value=.32*musicVolume;
    musicFilter.connect(musicMaster);musicMaster.connect(musicContext.destination);
   }
   musicContext.resume?.();
@@ -606,7 +608,9 @@ function applyAudioSettings(settings){
  musicEnabled=!!settings.musicOn;
  effectsEnabled=!!settings.effectsOn;
  touchEnabled=!!settings.touchOn;
- musicStyle=settings.musicStyle||'piano';
+ musicStyle=settings.musicStyle==='custom'?'custom':'piano';
+ musicVolume=Number.isFinite(settings.musicVolume)?Math.max(0,Math.min(1,settings.musicVolume)):.8;
+ if(musicMaster)musicMaster.gain.value=.32*musicVolume;
  if(musicEnabled)startBackgroundMusic();else stopBackgroundMusic();
 }
 try{const saved=JSON.parse(localStorage.getItem('game-audio-settings')||'null');if(saved)applyAudioSettings(saved);}catch(e){}
