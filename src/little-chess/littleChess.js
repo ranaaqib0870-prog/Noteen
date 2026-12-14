@@ -211,41 +211,77 @@ export function applyKingKillPower(state, player = state.turn) {
   const board = [...state.board]; board[target] = 0;
   return { ...state, board, kingPoints: { ...state.kingPoints, [opponent]: null }, kingKillPower: { ...state.kingKillPower, [player]: state.kingKillPower[player] - 1 }, counts: { ...state.counts, [opponent]: Math.max(0, state.counts[opponent] - 1) } };
 }
-function positionalScore(state, player) {
+function positionalScore(state) {
   const layout = layoutOf(state);
-  let score = state.counts[player] * 100 - state.counts[player === 1 ? 2 : 1] * 100;
-  if (state.kingPoints) score += state.kingPoints[player] == null ? -100000 : 0;
-  for (const i of layout.activePoints) if (state.board[i] === player) {
-    const edgeRow = rowOf(i, layout.cols) === 0 || rowOf(i, layout.cols) === layout.rows - 1;
-    const edgeCol = colOf(i, layout.cols) === 0 || colOf(i, layout.cols) === layout.cols - 1;
-    if (edgeRow || edgeCol) score += 3;
+  let score = (state.counts[2] - state.counts[1]) * 125;
+  if (state.kingPoints) {
+    if (state.kingPoints[2] == null) return -1000000;
+    if (state.kingPoints[1] == null) return 1000000;
+    score += (state.kingKillPower?.[2] || 0) * 520;
+    score -= (state.kingKillPower?.[1] || 0) * 520;
   }
+  for (const point of layout.activePoints) {
+    const owner = state.board[point];
+    if (!owner) continue;
+    const row = rowOf(point, layout.cols), col = colOf(point, layout.cols);
+    const centerDistance = Math.abs(row - (layout.rows - 1) / 2) + Math.abs(col - (layout.cols - 1) / 2);
+    const centralValue = Math.max(0, 5 - centerDistance) * 2.5;
+    const edgeRow = row === 0 || row === layout.rows - 1;
+    const edgeCol = col === 0 || col === layout.cols - 1;
+    const value = centralValue + (edgeRow || edgeCol ? 1 : 0);
+    score += owner === 2 ? value : -value;
+  }
+  // Reward useful mobility without letting the computer prefer aimless movement.
+  const mobility2 = getLegalMoves(state, 2).length;
+  const mobility1 = getLegalMoves(state, 1).length;
+  score += Math.min(mobility2, 24) * 1.8 - Math.min(mobility1, 24) * 1.8;
   return score;
 }
+function orderedOptions(options) {
+  return [...options].sort((a, b) =>
+    ((b.piecesCaptured || b.captures?.length || (b.captured != null ? 1 : 0)) -
+     (a.piecesCaptured || a.captures?.length || (a.captured != null ? 1 : 0))) ||
+    ((b.path?.length || 1) - (a.path?.length || 1))
+  );
+}
 export function chooseAiMove(state, difficulty = "medium") {
-  const options = getCompleteTurnOptions(state, 2);
+  const options = orderedOptions(getCompleteTurnOptions(state, 2));
   if (!options.length) return null;
   if (difficulty === "easy") {
     const captures = options.filter((o) => (o.piecesCaptured || o.captures?.length || 0) > 0);
     if (captures.length && Math.random() < 0.55) return captures[Math.floor(Math.random() * captures.length)];
     return options[Math.floor(Math.random() * options.length)];
   }
-  const depth = difficulty === "hard" ? 3 : 2; let best = null, bestScore = -Infinity;
+  const depth = difficulty === "hard" ? 3 : 2;
+  let best = [], bestScore = -Infinity, alpha = -Infinity;
   for (const option of options) {
     const next = applyCompleteTurn(state, option);
-    const score = positionalScore(next, 2) - (difficulty === "hard" ? minimax(next, depth - 1, false) : 0);
-    if (score > bestScore) { bestScore = score; best = option; }
+    const score = minimax(next, depth - 1, false, alpha, Infinity);
+    if (score > bestScore + 0.01) { bestScore = score; best = [option]; }
+    else if (Math.abs(score - bestScore) <= 0.01) best.push(option);
+    alpha = Math.max(alpha, bestScore);
   }
-  return best;
+  // Small variation only between equally strong moves; never sacrifice a better line.
+  return best[Math.floor(Math.random() * best.length)] || options[0];
 }
-function minimax(state, depth, maximizing) {
-  if (depth <= 0 || getWinner(state)) return positionalScore(state, 2);
-  const player = maximizing ? 2 : 1, options = getCompleteTurnOptions(state, player);
-  if (!options.length) return positionalScore(state, 2);
+function minimax(state, depth, maximizing, alpha = -Infinity, beta = Infinity) {
+  const winner = getWinner(state);
+  if (winner) return winner === 2 ? 1000000 + depth : -1000000 - depth;
+  if (depth <= 0) return positionalScore(state);
+  const player = maximizing ? 2 : 1;
+  const options = orderedOptions(getCompleteTurnOptions(state, player));
+  if (!options.length) return player === 2 ? -1000000 - depth : 1000000 + depth;
   let score = maximizing ? -Infinity : Infinity;
   for (const option of options) {
-    const value = minimax(applyCompleteTurn(state, option), depth - 1, !maximizing);
-    score = maximizing ? Math.max(score, value) : Math.min(score, value);
+    const value = minimax(applyCompleteTurn(state, option), depth - 1, !maximizing, alpha, beta);
+    if (maximizing) {
+      score = Math.max(score, value);
+      alpha = Math.max(alpha, score);
+    } else {
+      score = Math.min(score, value);
+      beta = Math.min(beta, score);
+    }
+    if (beta <= alpha) break;
   }
   return score;
 }

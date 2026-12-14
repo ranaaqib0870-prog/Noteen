@@ -972,3 +972,83 @@ body:has(.game-screen) {
 /* Keep the approved Little Chess board dimensions unchanged; player bars stay outside it. */
 .online-board-column .board-wrap { flex: 0 0 auto; min-height: auto; }
 .game-screen.online-expanded .online-board-column .wood-board { height: auto; width: min(88vw, 430px); max-width: 100%; max-height: none; aspect-ratio: 72 / 100; }
+
+
+/* Little Chess level picker: match the app's navy, champagne-gold and emerald palette. */
+.settings-panel .online-secondary-button,
+.settings-panel .signup-google-button {
+  width: 100%;
+  min-height: 48px;
+  border: 1px solid rgba(230, 200, 135, .52);
+  border-radius: 13px;
+  padding: 11px 16px;
+  background: linear-gradient(145deg, #203b62, #102541);
+  color: #f6e6bf;
+  font: inherit;
+  font-weight: 800;
+  letter-spacing: .02em;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.10), 0 5px 14px rgba(0,0,0,.22);
+  cursor: pointer;
+}
+.settings-panel .online-secondary-button:hover,
+.settings-panel .signup-google-button:hover {
+  border-color: #f0d99e;
+  background: linear-gradient(145deg, #294a72, #173252);
+}
+.settings-panel .signup-google-button {
+  background: linear-gradient(135deg, #e8ca83, #bd9250);
+  color: #14213a;
+  border-color: #f6dfa6;
+}
+.settings-panel .signup-google-button:hover {
+  background: linear-gradient(135deg, #f1d995, #c9a15e);
+}
+
+.settings-panel .online-secondary-button:first-of-type {
+  background: linear-gradient(135deg, #1d765e, #104b40);
+  border-color: rgba(142, 220, 184, .72);
+  color: #f0fff7;
+}
+.settings-panel .online-secondary-button:first-of-type:hover {
+  background: linear-gradient(135deg, #25866b, #155b4b);
+  border-color: #a8ebc8;
+}
+
+
+/* Explicit, isolated styling for the three Little Chess difficulty choices. */
+.settings-panel .difficulty-option {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 100% !important;
+  min-height: 54px !important;
+  padding: 13px 18px !important;
+  border: 2px solid #d9bd7b !important;
+  border-radius: 14px !important;
+  color: #f7e9c8 !important;
+  font-size: 17px !important;
+  font-weight: 800 !important;
+  letter-spacing: .04em !important;
+  text-shadow: 0 1px 2px rgba(0,0,0,.35) !important;
+  box-shadow: 0 5px 14px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.14) !important;
+}
+.settings-panel .difficulty-easy {
+  background: linear-gradient(135deg, #24785e, #10513f) !important;
+  border-color: #82d7ad !important;
+  color: #f1fff7 !important;
+}
+.settings-panel .difficulty-medium {
+  background: linear-gradient(135deg, #294b78, #142b4b) !important;
+  border-color: #9db8dd !important;
+  color: #f3f7ff !important;
+}
+.settings-panel .difficulty-hard {
+  background: linear-gradient(135deg, #f0d99e, #bd914a) !important;
+  border-color: #ffe8b4 !important;
+  color: #17243b !important;
+  text-shadow: none !important;
+}
+.settings-panel .difficulty-option:active {
+  transform: translateY(1px) !important;
+  filter: brightness(1.08) !important;
+}

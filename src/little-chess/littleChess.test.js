@@ -10,7 +10,8 @@ import {
   applyMove,
   getWinner,
   getCompleteTurnOptions,
-  applyCompleteTurn
+  applyCompleteTurn,
+  chooseAiMove
 } from "./littleChess.js";
 
 test("initial Hard Mode has 15 pieces for each player", () => {
@@ -191,4 +192,39 @@ test("online room layout selection is deterministic and avoids the previous layo
   const next = getLayoutIdForSeed("room-456", first);
   assert.notEqual(next, first);
   assert.equal(next, getLayoutIdForSeed("room-456", first));
+});
+
+
+test("strong computer takes a winning capture instead of making an unrelated move", () => {
+  const base = createInitialState("hard", "classic");
+  const [from, middle, landing] = base.captureTriples.find(([a, b, c]) =>
+    base.activePoints.includes(a) && base.activePoints.includes(b) && base.activePoints.includes(c)
+  );
+  const state = {
+    ...base,
+    board: Array(35).fill(0),
+    turn: 2,
+    counts: { 1: 1, 2: 1 },
+    kingPoints: null,
+    kingKillPower: null,
+    captureTotals: null,
+    killStreak: null
+  };
+  state.board[from] = 2;
+  state.board[middle] = 1;
+  const move = chooseAiMove(state, "hard");
+  assert.ok(move);
+  assert.equal(move.from, from);
+  assert.ok((move.captures || [move.captured]).includes(middle));
+  assert.equal(move.to, landing);
+});
+
+test("computer only returns a legal complete-turn option", () => {
+  const state = createInitialState("hard", "maze");
+  const move = chooseAiMove(state, "hard");
+  assert.ok(move);
+  assert.ok(getCompleteTurnOptions(state, 2).some((option) =>
+    option.from === move.from && option.to === move.to &&
+    JSON.stringify(option.captures || [option.captured]) === JSON.stringify(move.captures || [move.captured])
+  ));
 });
