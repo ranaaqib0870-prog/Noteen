@@ -280,7 +280,8 @@ function App() {
       onlineGameStateRef.current = null;
       onlineGameStateRef.current = null;
       setExitConfirmOpen(false);
-      setScreen("modes");
+      setScreen("game");
+      setOnlineStatus("آپ واپس آن لائن لابی میں آ گئے ہیں۔ نیا روم بنائیں یا کسی روم میں شامل ہوں۔");
     } catch (error) {
       setExitConfirmError(error.message || "Could not close the game. Please try again.");
     } finally { setExitConfirmBusy(false); }
@@ -493,8 +494,7 @@ function App() {
         onlineRoomIdRef.current = null;
         onlineGameStateRef.current = null;
         setOnlineReaction(null);
-        setOnlineStatus("Match finished. Preparing a new room…");
-        await createOnlineRoom();
+        setOnlineStatus("Match finished. آپ دونوں آن لائن لابی میں واپس آ گئے ہیں۔ نیا روم بنائیں یا شامل ہوں۔");
       } catch (error) { setOnlineStatus(error.message || "Could not prepare the next room."); }
     }, 5000);
     return () => window.clearTimeout(timer);
