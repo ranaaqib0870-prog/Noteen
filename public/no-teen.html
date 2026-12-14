@@ -178,7 +178,7 @@ seeOnlineBtn.style.display=mode.value==='online'?'block':'none';
 seeOnlineBtn.addEventListener('click',()=>{const box=document.getElementById('onlineUsersBox');const visible=box.style.display!=='none';box.style.display=visible?'none':'block';seeOnlineBtn.textContent=visible?'آن لائن کھلاڑی دیکھیں':'آن لائن کھلاڑی چھپائیں';});
 let supabase=null;
 let onlineUser=null, onlineRoom=null, roomChannel=null, presenceChannel=null, inviteChannel=null, onlineUsers=[], sendingMove=false, authSubscription=null;
-let turnStartedAt=Date.now(), reactionCooldownUntil=0, reactionCooldownTimer=null;
+let turnStartedAt=Date.now(), lastRoomTurnKey=null, reactionCooldownUntil=0, reactionCooldownTimer=null;
 async function ensureSupabase(){
  if(!supabase){
   const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2.120.0');
@@ -383,10 +383,10 @@ window.addEventListener('message',async(event)=>{
 });
 function applyRoomSnapshot(r){
  if(!r||!onlineRoom)return;
- const previousTurn=turn;
  onlineRoom=r;document.body.classList.toggle('nt-game-active',mode.value!=='online'||!!onlineRoom&&['playing','finished'].includes(onlineRoom.status));remoteSelection=null;updateRoomPlayerNames();
  turn=r.current_turn===r.host_id?'W':'B';
- if(previousTurn!==turn)turnStartedAt=Date.now();
+ const roomTurnKey=r.id+':'+r.current_turn;
+ if(roomTurnKey!==lastRoomTurnKey){turnStartedAt=Date.now();lastRoomTurnKey=roomTurnKey;}
  refreshShareInviteButton();
  if(r.board_state&&Array.isArray(r.board_state.board)){
   const incoming=r.board_state.board;
