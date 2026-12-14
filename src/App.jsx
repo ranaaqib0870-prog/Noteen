@@ -1866,9 +1866,9 @@ function App() {
             <div className="settings-heading"><h2>Choose Computer Level</h2><button className="settings-close" onClick={() => setDifficultyPickerOpen(false)} aria-label="Close">×</button></div>
             <p style={{lineHeight:1.55,opacity:.85}}>The level changes the computer's strength and, in Hard Mode, the board's point layout.</p>
             <div style={{display:"grid",gap:10,marginTop:14}}>
-              <button className="online-secondary-button" onClick={() => { setDifficultyPickerOpen(false); startGame("ai", "easy"); }}>Easy</button>
-              <button className="online-secondary-button" onClick={() => { setDifficultyPickerOpen(false); startGame("ai", "medium"); }}>Medium</button>
-              <button className="signup-google-button" onClick={() => { setDifficultyPickerOpen(false); startGame("ai", "hard"); }}>Hard</button>
+              <button className="difficulty-option difficulty-easy" onClick={() => { setDifficultyPickerOpen(false); startGame("ai", "easy"); }}>Easy</button>
+              <button className="difficulty-option difficulty-medium" onClick={() => { setDifficultyPickerOpen(false); startGame("ai", "medium"); }}>Medium</button>
+              <button className="difficulty-option difficulty-hard" onClick={() => { setDifficultyPickerOpen(false); startGame("ai", "hard"); }}>Hard</button>
             </div>
           </section>
         </div>}
