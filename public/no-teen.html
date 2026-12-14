@@ -511,6 +511,7 @@ async function syncOnlineMove(moveLabel){
  finally{sendingMove=false;}
 }
 let board,turn,placed,selected,removeMode,over,history=[];
+let cpuMoveTrail=[];
 let moveEffect=null, lastMove=null, remoteSelection=null, captureEffects=[], effectTimers=[], activeBoardDrag=null, ignoreNextBoardClick=false;
 let musicEnabled=true, effectsEnabled=true, touchEnabled=true, musicStyle="piano", musicVolume=.8, musicContext=null, musicTimer=null, musicNoteIndex=0;
 let notificationSoundEnabled=true, notificationAudioUnlocked=false;
@@ -704,7 +705,7 @@ function showMoveEffect(from,to,player){
  draw();
  setTimeout(()=>{if(moveEffect?.id===id){moveEffect=null;draw();}},700);
 }
-function setup(){hideWinner();document.body.classList.toggle('nt-game-active',mode.value!=='online'||!!onlineRoom&&['playing','finished'].includes(onlineRoom.status));board=Array(24).fill(null);turn='W';placed={W:0,B:0};selected=null;lastMove=null;remoteSelection=null;removeMode=false;over=false;history=[];draw();say('سفید کی باری ہے۔ کسی خالی نقطے کو دبائیں اور پہلا مہرہ رکھیں۔');}
+function setup(){hideWinner();document.body.classList.toggle('nt-game-active',mode.value!=='online'||!!onlineRoom&&['playing','finished'].includes(onlineRoom.status));board=Array(24).fill(null);turn='W';placed={W:0,B:0};selected=null;lastMove=null;remoteSelection=null;removeMode=false;over=false;history=[];cpuMoveTrail=[];draw();say('سفید کی باری ہے۔ کسی خالی نقطے کو دبائیں اور پہلا مہرہ رکھیں۔');}
 function say(t){status.textContent=t}
 function count(c){return board.filter(x=>x===c).length}
 function inMill(i,c){return mills.some(m=>m.includes(i)&&m.every(n=>board[n]===c))}
@@ -813,20 +814,64 @@ function cpu(){
  if(placed.B<9){for(let i=0;i<24;i++)if(board[i]===null)moves.push({from:null,to:i});}
  else{for(let i=0;i<24;i++)if(board[i]==='B')for(let j=0;j<24;j++)if(board[j]===null&&(count('B')===3||adj[i].includes(j)))moves.push({from:i,to:j});}
  if(!moves.length){over=true;say('سفید جیت گیا! کمپیوٹر کی کوئی چال نہیں۔');showWinner('W');return;}
- // Prefer a move that makes a mill, otherwise block an immediate white mill, else random.
  let chosen=null;
- if(cpuDifficulty!=='easy'){
-  chosen=moves.find(m=>{board[m.to]='B';let yes=inMill(m.to,'B');board[m.to]=null;return yes;});
-  if(!chosen)chosen=moves.find(m=>{board[m.to]='W';let yes=inMill(m.to,'W');board[m.to]=null;return yes;});
- }
- if(!chosen&&cpuDifficulty==='hard'){
-  chosen=moves.find(m=>{if(m.from!==null)board[m.from]=null;board[m.to]='B';const createsTwo= mills.some(line=>line.includes(m.to)&&line.filter(p=>board[p]==='B').length===2&&line.filter(p=>board[p]===null).length===1);if(m.from!==null)board[m.from]='B';board[m.to]=null;return createsTwo;});
+ if(placed.B<9){
+  if(cpuDifficulty!=='easy'){
+   chosen=moves.find(m=>{board[m.to]='B';const yes=inMill(m.to,'B');board[m.to]=null;return yes;});
+   if(!chosen)chosen=moves.find(m=>{board[m.to]='W';const yes=inMill(m.to,'W');board[m.to]=null;return yes;});
+  }
+ } else {
+  const scored=moves.map(m=>{
+   const beforeFrom=m.from===null?null:board[m.from], beforeTo=board[m.to];
+   if(m.from!==null)board[m.from]=null;
+   board[m.to]='B';
+   let score=0;
+   if(inMill(m.to,'B'))score+=cpuDifficulty==='easy'?18:cpuDifficulty==='hard'?150:100;
+   if(m.from!==null&&cpuMoveTrail.length){
+    const previous=cpuMoveTrail[cpuMoveTrail.length-1];
+    if(previous.from===m.to&&previous.to===m.from)score-=cpuDifficulty==='hard'?180:125;
+    if(cpuMoveTrail.slice(-3).some(p=>p.from===m.from))score-=cpuDifficulty==='hard'?48:28;
+   }
+   let ownOpen=0,whiteThreats=0;
+   for(const line of mills){
+    const bCount=line.filter(p=>board[p]==='B').length;
+    const wCount=line.filter(p=>board[p]==='W').length;
+    const empty=line.filter(p=>board[p]===null).length;
+    if(bCount===2&&empty===1)ownOpen++;
+    if(wCount===2&&empty===1)whiteThreats++;
+   }
+   score+=ownOpen*(cpuDifficulty==='hard'?34:cpuDifficulty==='medium'?23:8);
+   score+=Math.max(0,(cpuDifficulty==='hard'?2:1)-whiteThreats)*(cpuDifficulty==='hard'?10:4);
+   const mobility=board.reduce((total,p,i)=>total+(p==='B'?adj[i].filter(n=>board[n]===null).length:0),0);
+   score+=Math.min(mobility,18)*(cpuDifficulty==='hard'?2.2:1.2);
+   const center=[9,10,13,14];
+   if(center.includes(m.to))score+=cpuDifficulty==='hard'?5:2;
+   score+=(Math.random()-.5)*(cpuDifficulty==='hard'?1.5:cpuDifficulty==='medium'?5:12);
+   if(m.from!==null)board[m.from]=beforeFrom;
+   board[m.to]=beforeTo;
+   return {move:m,score};
+  });
+  scored.sort((a,b)=>b.score-a.score);
+  if(cpuDifficulty==='easy'){
+   const top=scored.slice(0,Math.max(1,Math.ceil(scored.length*.55)));
+   chosen=top[Math.floor(Math.random()*top.length)].move;
+  }else{
+   const best=scored[0].score;
+   const near=scored.filter(item=>item.score>=best-(cpuDifficulty==='hard'?2:7));
+   chosen=near[Math.floor(Math.random()*near.length)].move;
+  }
  }
  if(!chosen)chosen=moves[Math.floor(Math.random()*moves.length)];
  selected=chosen.from;draw();
  window.setTimeout(()=>{
   if(over||turn!=='B')return;
-  if(chosen.from!==null)board[chosen.from]=null;board[chosen.to]='B';placed.B=Math.max(placed.B,Math.min(9,placed.B+ (chosen.from===null?1:0)));
+  if(chosen.from!==null){
+   board[chosen.from]=null;
+   cpuMoveTrail.push({from:chosen.from,to:chosen.to});
+   cpuMoveTrail=cpuMoveTrail.slice(-8);
+  }
+  board[chosen.to]='B';
+  placed.B=Math.max(0,Math.min(9,placed.B+(chosen.from===null?1:0)));
   selected=null;
   if(chosen.from!==null)showMoveEffect(chosen.from,chosen.to,'B');
   if(inMill(chosen.to,'B')){let rem=canRemove('W');if(rem.length){const captured=rem[0];board[captured]=null;showCaptureEffect(captured,'W');}}

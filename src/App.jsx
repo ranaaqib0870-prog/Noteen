@@ -98,7 +98,7 @@ function App() {
     : requestedGame === "no-teen" ? "no-teen-modes"
     : requestedGame === "little-chess" ? "modes" : "welcome";
   // Browser visitors see the install landing first; the installed PWA opens the normal app.
-  const initialScreen = shareInviteCode ? "install" : isStandaloneApp ? normalInitialScreen : "install";
+  const initialScreen = (onlineReturn || noTeenOnlineReturn || shareInviteCode || updateReturn) ? normalInitialScreen : isStandaloneApp ? normalInitialScreen : "install";
   const [screen, setScreen] = useState(initialScreen);
   const [mode, setMode] = useState(["local", "ai", "online"].includes(updateReturn?.mode) ? updateReturn.mode : onlineReturn ? "online" : isLittleChessMode ? requestedMode : "local");
   const [gameVariant, setGameVariant] = useState(updateReturn?.gameVariant === "fun" ? "fun" : "hard");
