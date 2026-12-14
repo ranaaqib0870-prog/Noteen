@@ -802,7 +802,25 @@ function App() {
     if (!room || room.board_state?.game !== "little-chess") return;
     const boardState = room.board_state;
     const variant = boardState.variant === "fun" ? "fun" : "hard";
-    const roomLayoutId = variant === "fun" ? "classic" : (boardState.layoutId || (boardState.lastAction ? "classic" : getLayoutIdForSeed(room.id)));
+    const pairKey = room.host_id && room.guest_id ? [room.host_id, room.guest_id].sort().join(":") : "";
+    const previousPairLayoutKey = pairKey ? "little-chess-last-online-layout:" + pairKey : "";
+    const pendingRoomLayoutKey = pairKey ? "little-chess-pending-room-layout:" + pairKey + ":" + room.id : "";
+    let previousPairLayout = null, pendingRoomLayout = null;
+    try {
+      if (previousPairLayoutKey) previousPairLayout = window.localStorage.getItem(previousPairLayoutKey);
+      if (pendingRoomLayoutKey) pendingRoomLayout = window.localStorage.getItem(pendingRoomLayoutKey);
+    } catch {}
+    const roomLayoutId = variant === "fun" ? "classic" : (boardState.layoutId || (boardState.lastAction ? "classic" : pendingRoomLayout || getLayoutIdForSeed(room.id, previousPairLayout)));
+    if (pairKey && variant !== "fun") {
+      try {
+        if (boardState.layoutId) {
+          window.localStorage.setItem(previousPairLayoutKey, roomLayoutId);
+          window.localStorage.removeItem(pendingRoomLayoutKey);
+        } else if (!boardState.lastAction && !pendingRoomLayout) {
+          window.localStorage.setItem(pendingRoomLayoutKey, roomLayoutId);
+        }
+      } catch {}
+    }
     const variantInitial = createInitialState(variant, roomLayoutId);
     const incomingBoard = Array.isArray(boardState.board) ? boardState.board : null;
     const isFreshUnassignedRoom = !boardState.layoutId && !boardState.lastAction && incomingBoard && incomingBoard.filter(Boolean).length === 30;
