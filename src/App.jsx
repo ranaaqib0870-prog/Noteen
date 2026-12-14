@@ -3,6 +3,8 @@ import {
   COLS,
   ROWS,
   createInitialState,
+  getLayoutIdForDifficulty,
+  getLayoutIdForSeed,
   getCompleteTurnOptions,
   applyCompleteTurn,
   getWinner,
@@ -165,6 +167,7 @@ function App() {
   const [musicOn, setMusicOn] = useState(savedAudioSettings?.musicOn ?? true);
   const [touchOn, setTouchOn] = useState(savedAudioSettings?.touchOn ?? true);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [difficultyPickerOpen, setDifficultyPickerOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [legalPage, setLegalPage] = useState(null);
   const [musicStyle, setMusicStyle] = useState(savedAudioSettings?.musicStyle || "piano");
@@ -455,12 +458,15 @@ function App() {
   const isAiTurn = mode === "ai" && state.turn === 2;
   const canPlayOnline = mode !== "online" || (onlineRoom?.status === "playing" && onlineRoom.current_turn === onlineUserRef.current?.id && !onlineBusy);
 
-  const restart = (nextMode = mode, nextVariant = gameVariant) => {
+  const restart = (nextMode = mode, nextVariant = gameVariant, nextDifficulty = difficulty) => {
     clearTimeout(kingDeathTimer.current);
     setKingDeathEffect(null);
-    previousKingPointsRef.current = createInitialState(nextVariant).kingPoints;
-    setState(createInitialState(nextVariant));
+    const nextLayoutId = nextVariant === "hard" ? getLayoutIdForDifficulty(nextDifficulty, state.layoutId) : "classic";
+    const nextInitialState = createInitialState(nextVariant, nextLayoutId);
+    previousKingPointsRef.current = nextInitialState.kingPoints;
+    setState(nextInitialState);
     setGameVariant(nextVariant);
+    setDifficulty(nextDifficulty);
     setPowerMoves({ 1: true, 2: true });
     setPowerMoveArmed(false);
     setKingKillArmed(false);
@@ -515,7 +521,7 @@ function App() {
     }
   }, [sharedAuthReady, googleUser, screen, mode, noTeenMode]);
 
-  const startGame = (nextMode) => {
+  const startGame = (nextMode, nextDifficulty = difficulty) => {
     if (nextMode === "online" && typeof navigator !== "undefined" && !navigator.onLine) { window.alert("Play Online requires an internet connection. Computer and Two Players modes work offline."); return; }
     if (nextMode === "online" && guestMode) return;
     if (nextMode === "online" && !googleUser) {
@@ -524,7 +530,7 @@ function App() {
       return;
     }
     if (nextMode === "online") autoRoomAttemptRef.current = "";
-    restart(nextMode);
+    restart(nextMode, gameVariant, nextDifficulty);
     setOnlineRoom(null);
       onlineRoomIdRef.current = null;
     setOnlineStatus(nextMode === "online" ? "Create a room or join with a room code." : "");
@@ -796,8 +802,10 @@ function App() {
     if (!room || room.board_state?.game !== "little-chess") return;
     const boardState = room.board_state;
     const variant = boardState.variant === "fun" ? "fun" : "hard";
-    const variantInitial = createInitialState(variant);
+    const roomLayoutId = variant === "fun" ? "classic" : (boardState.layoutId || (boardState.lastAction ? "classic" : getLayoutIdForSeed(room.id)));
+    const variantInitial = createInitialState(variant, roomLayoutId);
     const incomingBoard = Array.isArray(boardState.board) ? boardState.board : null;
+    const isFreshUnassignedRoom = !boardState.layoutId && !boardState.lastAction && incomingBoard && incomingBoard.filter(Boolean).length === 30;
     const previousOnlineState = onlineGameStateRef.current;
     const sameRoom = onlineRoomIdRef.current === room.id;
     const previousCount = previousOnlineState?.board?.filter(Boolean).length ?? 0;
@@ -809,7 +817,7 @@ function App() {
     onlineRoomIdRef.current = room.id;
     setOnlineRoom(room);
     setGameVariant(variant);
-    let normalizedBoard = incomingBoard ? [...incomingBoard] : [...variantInitial.board];
+    let normalizedBoard = isFreshUnassignedRoom ? [...variantInitial.board] : incomingBoard ? [...incomingBoard] : [...variantInitial.board];
     // Preserve compatibility with legacy Hard Mode rooms created before the 31-point layout.
     if (incomingBoard && incomingBoard.length === 35 && boardState.variant !== "hard") {
       const cornerRemap = [[0, 15], [4, 16], [30, 18], [34, 19]];
@@ -1007,7 +1015,7 @@ function App() {
       const { data, error } = await client.rpc("submit_game_move", {
         p_room_id: onlineRoom.id,
         p_move: { type: "king_kill", player, target },
-        p_board_state: { game: "little-chess", variant: "hard", board: next.board, counts: next.counts, kingPoints: next.kingPoints, kingKillPower: next.kingKillPower, captureTotals: next.captureTotals, killStreak: next.killStreak, powerMoves, funChallenge, funBonuses, funCombos, lastAction: { type: "king-kill", player, target } },
+        p_board_state: { game: "little-chess", variant: "hard", layoutId: state.layoutId, board: next.board, counts: next.counts, kingPoints: next.kingPoints, kingKillPower: next.kingKillPower, captureTotals: next.captureTotals, killStreak: next.killStreak, powerMoves, funChallenge, funBonuses, funCombos, lastAction: { type: "king-kill", player, target } },
         p_next_turn: nextTurnUser
       });
       if (error) throw error;
@@ -1048,7 +1056,7 @@ function App() {
       const { data, error } = await client.rpc("submit_game_move", {
         p_room_id: onlineRoom.id,
         p_move: { type: "move", from: move.from, to: move.to, path: move.path || [move.to], captures: move.captures || (move.captured != null ? [move.captured] : []), powerMove: Boolean(move.powerMove) },
-        p_board_state: { game: "little-chess", variant: state.variant, board: next.board, counts: next.counts, kingPoints: next.kingPoints, kingKillPower: next.kingKillPower, captureTotals: next.captureTotals, killStreak: next.killStreak, powerMoves: nextPowerMoves, funChallenge: nextFunChallenge, funBonuses: nextFunBonuses, funCombos: nextFunCombos, lastAction: { type: "move", player, from: move.from, to: move.to, path: move.path || [move.to], captures: move.captures || (move.captured != null ? [move.captured] : []), powerMove: Boolean(move.powerMove) } },
+        p_board_state: { game: "little-chess", variant: state.variant, layoutId: state.layoutId, board: next.board, counts: next.counts, kingPoints: next.kingPoints, kingKillPower: next.kingKillPower, captureTotals: next.captureTotals, killStreak: next.killStreak, powerMoves: nextPowerMoves, funChallenge: nextFunChallenge, funBonuses: nextFunBonuses, funCombos: nextFunCombos, lastAction: { type: "move", player, from: move.from, to: move.to, path: move.path || [move.to], captures: move.captures || (move.captured != null ? [move.captured] : []), powerMove: Boolean(move.powerMove) } },
         p_next_turn: nextTurnUser
       });
       if (error) throw error;
@@ -1835,6 +1843,17 @@ function App() {
           </button>
         </section>
 
+        {difficultyPickerOpen && <div className="settings-backdrop" onClick={() => setDifficultyPickerOpen(false)}>
+          <section className="settings-panel" role="dialog" aria-modal="true" aria-label="Choose computer level" onClick={(event) => event.stopPropagation()}>
+            <div className="settings-heading"><h2>Choose Computer Level</h2><button className="settings-close" onClick={() => setDifficultyPickerOpen(false)} aria-label="Close">×</button></div>
+            <p style={{lineHeight:1.55,opacity:.85}}>The level changes the computer's strength and, in Hard Mode, the board's point layout.</p>
+            <div style={{display:"grid",gap:10,marginTop:14}}>
+              <button className="online-secondary-button" onClick={() => { setDifficultyPickerOpen(false); startGame("ai", "easy"); }}>Easy</button>
+              <button className="online-secondary-button" onClick={() => { setDifficultyPickerOpen(false); startGame("ai", "medium"); }}>Medium</button>
+              <button className="signup-google-button" onClick={() => { setDifficultyPickerOpen(false); startGame("ai", "hard"); }}>Hard</button>
+            </div>
+          </section>
+        </div>}
         <section className="mode-list">
           {!guestMode && <button onClick={() => startGame("online")}>
             <span className="mode-icon">↗</span>
@@ -1846,7 +1865,7 @@ function App() {
             <span><strong>Local 2 Players</strong><small>{gameVariant === "fun" ? "Fun Mode · 12 pieces · 25 points" : "Hard Mode · 15 pieces · 31 points"}</small></span>
             <span className="chevron">›</span>
           </button>
-          <button onClick={() => startGame("ai")}>
+          <button onClick={() => setDifficultyPickerOpen(true)}>
             <span className="mode-icon">AI</span>
             <span><strong>Play vs Computer</strong><small>{gameVariant === "fun" ? "12 pieces · Power Move · Surprise challenges" : "15 pieces · 31 points · Easy, Medium or Hard"}</small></span>
             <span className="chevron">›</span>
@@ -2173,6 +2192,8 @@ function Board({ state, selected, destinations, capturingPiece, captureFlash, la
   const animationTimers = useRef([]);
 
   const xy = (point) => {
+    const configured = state.pointPositions?.[point];
+    if (configured && Number.isFinite(configured.x) && Number.isFinite(configured.y)) return configured;
     const row = Math.floor(point / layoutCols);
     const col = point % layoutCols;
     return {
@@ -2236,7 +2257,12 @@ function Board({ state, selected, destinations, capturingPiece, captureFlash, la
     <div className="board-wrap">
       <div className="wood-board" ref={boardRef} style={{ aspectRatio: `${layoutCols - 1} / ${layoutRows - 1}` }}>
         <svg className="board-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          {Array.from({ length: layoutRows }, (_, row) =>
+          {Array.isArray(state.connections)
+            ? state.connections.map(([from, to], index) => {
+                const start = xy(from), end = xy(to);
+                return <line key={`edge-${index}`} x1={start.x} y1={start.y} x2={end.x} y2={end.y} />;
+              })
+            : Array.from({ length: layoutRows }, (_, row) =>
             Array.from({ length: layoutCols }, (_, col) => {
               const from = row * COLS + col;
               const start = xy(from);
