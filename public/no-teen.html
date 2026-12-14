@@ -673,8 +673,29 @@ function showCaptureEffect(index,player){
  const timer=setTimeout(()=>{captureEffects=captureEffects.filter(e=>e.index!==index);draw();},1000);
  effectTimers.push(timer);
 }
+function playMoveSound(){
+ if(!effectsEnabled)return;
+ try{
+  const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+  const ctx=musicContext&&musicContext.state!=='closed'?musicContext:new C();musicContext=ctx;
+  const play=()=>{
+   const now=ctx.currentTime;
+   [[587.33,0,.13],[783.99,.055,.2]].forEach(([hz,delay,duration])=>{
+    const osc=ctx.createOscillator(),gain=ctx.createGain(),harm=ctx.createOscillator(),harmGain=ctx.createGain();
+    osc.type='sine';osc.frequency.setValueAtTime(hz,now+delay);
+    harm.type='triangle';harm.frequency.setValueAtTime(hz*2,now+delay);
+    gain.gain.setValueAtTime(.0001,now+delay);gain.gain.exponentialRampToValueAtTime(.052,now+delay+.008);gain.gain.exponentialRampToValueAtTime(.0001,now+delay+duration);
+    harmGain.gain.setValueAtTime(.0001,now+delay);harmGain.gain.exponentialRampToValueAtTime(.012,now+delay+.008);harmGain.gain.exponentialRampToValueAtTime(.0001,now+delay+duration*.7);
+    osc.connect(gain);gain.connect(ctx.destination);harm.connect(harmGain);harmGain.connect(ctx.destination);
+    osc.start(now+delay);osc.stop(now+delay+duration+.02);harm.start(now+delay);harm.stop(now+delay+duration+.02);
+   });
+  };
+  if(ctx.state==='suspended')ctx.resume().then(play).catch(()=>{});else play();
+ }catch(e){}
+}
 function showMoveEffect(from,to,player){
  if(from==null||to==null)return;
+ playMoveSound();
  const id=Date.now()+Math.random();lastMove={from,to,player};moveEffect={from,to,player,id};
  draw();
  setTimeout(()=>{if(moveEffect?.id===id){moveEffect=null;draw();}},700);
@@ -768,7 +789,7 @@ function draw(){
 function other(c){return c==='W'?'B':'W'}
 function tap(i){if(over||(mode.value==='cpu'&&turn==='B')||(mode.value==='online'&&(!onlineRoom||onlineRoom.status!=='playing'||turn!==onlinePlayer()||sendingMove)))return;
  if(removeMode){if(board[i]!==other(turn)||!canRemove(other(turn)).includes(i))return;const capturedPlayer=board[i];save();board[i]=null;removeMode=false;showCaptureEffect(i,capturedPlayer);finishTurn();return;}
- if(placed[turn]<9){if(board[i])return;save();board[i]=turn;placed[turn]++;if(inMill(i,turn)){removeMode=true;draw();say('شاباش! تین مہروں کی قطار بن گئی۔ اب مخالف کا ایک مہرہ دبائیں۔');if(mode.value==='online')syncOnlineMove('place-mill');return;}finishTurn();return;}
+ if(placed[turn]<9){if(board[i])return;save();board[i]=turn;placed[turn]++;playMoveSound();if(inMill(i,turn)){removeMode=true;draw();say('شاباش! تین مہروں کی قطار بن گئی۔ اب مخالف کا ایک مہرہ دبائیں۔');if(mode.value==='online')syncOnlineMove('place-mill');return;}finishTurn();return;}
  if(selected===null){if(board[i]===turn){selected=i;if(mode.value==='online')broadcastPieceSelection(i);draw();say('اب اپنی منتخب مہر کو خالی ملحقہ نقطے پر منتقل کریں۔');}return;}
  if(board[i]===turn){selected=i;if(mode.value==='online')broadcastPieceSelection(i);draw();return;}
  if(board[i]!==null)return;
