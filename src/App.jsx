@@ -2224,7 +2224,7 @@ function App() {
           <button className={powerMoveArmed ? "power-move-button armed" : "power-move-button"} onClick={() => setPowerMoveArmed((armed) => !armed)} disabled={!powerMoves[state.turn] || winner || thinking || (mode === "ai" && state.turn === 2) || (mode === "online" && !canPlayOnline)}>{powerMoveArmed ? "Choose point" : "⚡ Power Move"}</button>
         </section>
       ))}
-      {mode !== "online" || ["playing", "finished"].includes(onlineRoom?.status) ? state.variant === "fun" && <section className="fun-mode-panel">
+      {(mode !== "online" || ["playing", "finished"].includes(onlineRoom?.status)) && state.variant === "fun" && <section className="fun-mode-panel">
         <div><strong>✨ Surprise Challenge</strong><span>{funChallenge ? (funChallenge.player === state.turn ? funChallenge.text + " (" + funChallenge.remaining + " turns left)" : "Opponent challenge: " + funChallenge.remaining + " turns left") : "Challenge complete!"}</span></div>
         <div className="fun-score-row"><span>Player 1 bonus: {funBonuses[1]} · Combo: {funCombos[1]}</span><span>Player 2 bonus: {funBonuses[2]} · Combo: {funCombos[2]}</span></div>
         <button className={powerMoveArmed ? "power-move-button armed" : "power-move-button"} onClick={() => setPowerMoveArmed((armed) => !armed)} disabled={!powerMoves[state.turn] || winner || thinking || (mode === "ai" && state.turn === 2) || (mode === "online" && !canPlayOnline)}>{powerMoveArmed ? "Choose any empty point…" : powerMoves[state.turn] ? "⚡ Use Power Move" : "Power Move Used"}</button>
