@@ -1003,3 +1003,13 @@ body:has(.game-screen) {
 .settings-panel .signup-google-button:hover {
   background: linear-gradient(135deg, #f1d995, #c9a15e);
 }
+
+.settings-panel .online-secondary-button:first-of-type {
+  background: linear-gradient(135deg, #1d765e, #104b40);
+  border-color: rgba(142, 220, 184, .72);
+  color: #f0fff7;
+}
+.settings-panel .online-secondary-button:first-of-type:hover {
+  background: linear-gradient(135deg, #25866b, #155b4b);
+  border-color: #a8ebc8;
+}
