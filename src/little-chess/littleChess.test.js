@@ -185,7 +185,10 @@ test("computer difficulty selects layouts from its own tier and avoids immediate
   }
 });
 
-test("online room layout selection is deterministic for both players", () => {
-  assert.equal(getLayoutIdForSeed("room-123"), getLayoutIdForSeed("room-123"));
-  assert.notEqual(getLayoutIdForSeed("room-123"), getLayoutIdForSeed("room-456"));
+test("online room layout selection is deterministic and avoids the previous layout", () => {
+  const first = getLayoutIdForSeed("room-123");
+  assert.equal(first, getLayoutIdForSeed("room-123"));
+  const next = getLayoutIdForSeed("room-456", first);
+  assert.notEqual(next, first);
+  assert.equal(next, getLayoutIdForSeed("room-456", first));
 });
