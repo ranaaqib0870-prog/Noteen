@@ -208,6 +208,11 @@ function App() {
   const captureTimer = useRef(null);
   const aiTimer = useRef(null);
   const [onlineRoom, setOnlineRoom] = useState(null);
+  const [onlineReaction, setOnlineReaction] = useState(null);
+  const [turnElapsed, setTurnElapsed] = useState(0);
+  const [reactionReady, setReactionReady] = useState(true);
+  const reactionCooldownRef = useRef(0);
+  const turnStartedAtRef = useRef(Date.now());
   const onlineRoomIdRef = useRef(null);
   const onlineRoomSnapshotRef = useRef("");
   const onlineGameStateRef = useRef(null);
@@ -927,6 +932,10 @@ function App() {
       }
     };
     roomChannelRef.current = client.channel("little-chess-room-" + room.id)
+      .on("broadcast", { event: "game-reaction" }, ({ payload }) => {
+        if (!payload || payload.userId === onlineUserRef.current?.id) return;
+        setOnlineReaction({ ...payload, receivedAt: Date.now() });
+      })
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "game_rooms", filter: "id=eq." + room.id }, (payload) => {
         if (payload.new?.board_state?.game === "little-chess" && onlineRoomIdRef.current === room.id) applyOnlineRoom(payload.new);
       })
@@ -939,12 +948,30 @@ function App() {
     roomPollRef.current = window.setInterval(refreshRoom, 2500);
   };
 
-  const shareLittleChessInvitation = async () => {
-    if (!onlineRoom?.room_code) { setOnlineStatus("Your game room is not ready yet."); return; }
+  const getLittleChessInviteUrl = () => {
+    if (!onlineRoom?.room_code) return "";
     const inviteUrl = new URL("/", window.location.origin);
     inviteUrl.searchParams.set("game", "little-chess");
     inviteUrl.searchParams.set("mode", "online");
     inviteUrl.searchParams.set("invite", onlineRoom.room_code);
+    return inviteUrl.toString();
+  };
+
+  const copyLittleChessInvitation = async () => {
+    const inviteUrl = getLittleChessInviteUrl();
+    if (!inviteUrl) { setOnlineStatus("Your game room is not ready yet."); return; }
+    const textToCopy = "Little Chess invitation — room " + onlineRoom.room_code + String.fromCharCode(10) + inviteUrl;
+    try {
+      await navigator.clipboard.writeText(textToCopy);
+      setOnlineStatus("Invitation link and room code copied.");
+    } catch {
+      window.prompt("Copy this invitation link and room code:", textToCopy);
+    }
+  };
+
+  const shareLittleChessInvitation = async () => {
+    if (!onlineRoom?.room_code) { setOnlineStatus("Your game room is not ready yet."); return; }
+    const inviteUrl = new URL(getLittleChessInviteUrl());
     const message = `♟️ ${getOnlineDisplayName(googleUser)} نے آپ کو Little Chess کھیلنے کی دعوت دی ہے! دعوت قبول کرنے کے لیے لنک کھولیں۔`;
     try {
       if (navigator.share) await navigator.share({ title: "Little Chess — Game Invitation", text: message, url: inviteUrl.toString() });
@@ -1092,6 +1119,33 @@ function App() {
       setOnlineStatus(error.message || "KING KILL could not be synchronized. Please try again.");
     } finally { setOnlineBusy(false); }
   };
+
+  const sendLittleChessReaction = async (message, emoji = "💬") => {
+    if (!onlineRoom || onlineRoom.status !== "playing" || !roomChannelRef.current || !googleUser) return;
+    const now = Date.now();
+    if (now - reactionCooldownRef.current < 3000) return;
+    reactionCooldownRef.current = now;
+    setReactionReady(false);
+    window.setTimeout(() => setReactionReady(true), 3000);
+    const payload = { message, emoji, sender: getOnlineDisplayName(googleUser), userId: onlineUserRef.current?.id, id: now };
+    setOnlineReaction({ ...payload, receivedAt: now });
+    try { await roomChannelRef.current.send({ type: "broadcast", event: "game-reaction", payload }); }
+    catch (error) { setOnlineStatus(error.message || "Reaction could not be sent."); }
+  };
+
+  useEffect(() => {
+    if (!onlineRoom || onlineRoom.status !== "playing") { setTurnElapsed(0); return; }
+    turnStartedAtRef.current = Date.now();
+    setTurnElapsed(0);
+    const timer = window.setInterval(() => setTurnElapsed(Math.floor((Date.now() - turnStartedAtRef.current) / 1000)), 1000);
+    return () => window.clearInterval(timer);
+  }, [state.turn, onlineRoom?.status, onlineRoom?.updated_at]);
+
+  useEffect(() => {
+    if (!onlineReaction) return;
+    const timer = window.setTimeout(() => setOnlineReaction(null), 4200);
+    return () => window.clearTimeout(timer);
+  }, [onlineReaction?.id]);
 
   const commitOnlineMove = async (move) => {
     if (!onlineRoom || !canPlayOnline || onlineBusy) return;
@@ -2150,6 +2204,18 @@ function App() {
               <div className="player-info-copy"><strong>{onlineRoom?.guest_id === onlineUserRef.current?.id ? getOnlineDisplayName(googleUser) : onlineUsers.find((player) => player.user_id === onlineRoom?.guest_id)?.username || (onlineRoom?.guest_id ? "Opponent" : "Waiting for player…")}</strong><span>{state.counts[2]} pieces remaining</span></div>
               <small>{state.turn === 2 ? "YOUR TURN" : "PLAYER"}</small>
             </div>
+            {onlineRoom?.status === "playing" && (() => {
+              const myPlayer = onlineRoom.host_id === onlineUserRef.current?.id ? 1 : 2;
+              const opponentThinking = state.turn !== myPlayer;
+              return <div className="online-reaction-tools">
+                <div className="online-turn-timer" aria-label="Turn timer"><span style={{width: Math.min(100, turnElapsed / 30 * 100) + "%"}} /></div>
+                <div className="online-reaction-row">
+                  {["بھائی کیا مسئلہ ہے؟ جلدی چلو!","سو گئے کیا؟ چال چلو یار!","ٹائم نکل رہا ہے! ⏳","واہ کیا چال ہے! 👏","چیک / خطرناک! 🔥"].map((message) => <button key={message} className="online-reaction-button" onClick={() => sendLittleChessReaction(message)} disabled={!reactionReady} title={message}>{message}</button>)}
+                  {opponentThinking && turnElapsed >= 10 && <button className="online-nudge-button" onClick={() => sendLittleChessReaction("جلدی چلو! ⏳","⏳")} disabled={!reactionReady}>جلدی چلو</button>}
+                </div>
+              </div>;
+            })()}
+            {onlineReaction && <div className="online-floating-reaction" key={onlineReaction.id}><span>{onlineReaction.emoji || "💬"}</span><strong>{onlineReaction.message}</strong><small>{onlineReaction.sender || "Player"}</small></div>}
           </section>
           {!["playing", "finished"].includes(onlineRoom?.status) && <aside className="online-side-panel">
                   {mode === "online" && googleUser && (
@@ -2172,7 +2238,7 @@ function App() {
             <div className="online-room-info">
               <div>Room code: <strong>{onlineRoom.room_code}</strong></div>
               <div>{onlineStatus}</div>
-              {onlineRoom.status === "waiting" && <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button className="online-primary-button" onClick={shareLittleChessInvitation}>Invite Friends · WhatsApp / Facebook</button><button className="online-secondary-button" onClick={() => navigator.clipboard?.writeText(onlineRoom.room_code)}>Copy Room Code</button></div>}
+              {onlineRoom.status === "waiting" && <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button className="online-primary-button" onClick={shareLittleChessInvitation}>Invite Player · WhatsApp / Facebook</button><button className="online-secondary-button" onClick={copyLittleChessInvitation}>Copy Invite Link + Code</button></div>}
             </div>
           )}
           {onlineRoom?.status === "playing" && <div className="online-status-message">{canPlayOnline ? "Your move" : "Waiting for opponent…"}</div>}
