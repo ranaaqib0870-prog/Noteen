@@ -2052,7 +2052,7 @@ function App() {
   }
 
   return (
-    <main className="app-shell game-screen">
+    <main className={`app-shell game-screen ${mode === "online" && googleUser ? "online-expanded" : ""}`}>
       {exitConfirmOpen && <div className="settings-backdrop" style={{zIndex:10000}} onClick={() => { if (!exitConfirmBusy) setExitConfirmOpen(false); }}>
         <section className="settings-panel" role="dialog" aria-modal="true" aria-labelledby="littleChessExitTitle" onClick={(e) => e.stopPropagation()}>
           <div className="settings-heading"><h2 id="littleChessExitTitle">Exit Game?</h2></div>
@@ -2099,7 +2099,7 @@ function App() {
       {captureNotice && <div className="capture-notice" role="status" aria-live="assertive" style={{ position: "absolute", width: 1, height: 1, padding: 0, margin: -1, overflow: "hidden", clip: "rect(0, 0, 0, 0)", whiteSpace: "nowrap", border: 0 }}>{captureNotice}</div>}
       {kingKillAnnouncement && <div role="alert" aria-live="assertive" style={{ position: "fixed", zIndex: 10000, top: "14%", left: "50%", transform: "translateX(-50%)", width: "min(92vw, 440px)", padding: "14px 18px", borderRadius: 16, background: "linear-gradient(135deg, #102b4e, #0752a4)", color: "#fff", border: "2px solid #e8cf91", boxShadow: "0 12px 34px rgba(0,0,0,.4)", textAlign: "center", fontWeight: 800, pointerEvents: "none" }}>{kingKillAnnouncement}</div>}
       {mode === "online" && googleUser ? (
-        <div className="online-game-layout">
+        <div className={`online-game-layout ${onlineRoom?.status === "playing" ? "online-match-active" : ""}`}>
           <section className="online-board-column">
             <div className={`player-info-bar player-info-top ${state.turn === 1 ? "active" : ""}`}>
               <div className="mini-piece gold" />
@@ -2118,13 +2118,16 @@ function App() {
           onPoint={handlePoint}
           onSwipe={handleSwipe}
         />
+            {onlineRoom?.status === "playing" && pendingCapture?.canContinue && (
+              <div className="capture-finish-row"><button className="secondary" onClick={finishPendingCapture}>Finish Turn</button></div>
+            )}
             <div className={`player-info-bar player-info-bottom ${state.turn === 2 ? "active" : ""}`}>
               <div className="mini-piece navy" />
               <div className="player-info-copy"><strong>{onlineRoom?.guest_id === onlineUserRef.current?.id ? getOnlineDisplayName(googleUser) : onlineUsers.find((player) => player.user_id === onlineRoom?.guest_id)?.username || (onlineRoom?.guest_id ? "Opponent" : "Waiting for player…")}</strong><span>{state.counts[2]} pieces remaining</span></div>
               <small>{state.turn === 2 ? "YOUR TURN" : "PLAYER"}</small>
             </div>
           </section>
-          <aside className="online-side-panel">
+          {onlineRoom?.status !== "playing" && <aside className="online-side-panel">
                   {mode === "online" && googleUser && (
         <section className="online-room-panel online-lobby-panel">
           <div className="online-panel-heading">Play Online</div>
@@ -2155,17 +2158,12 @@ function App() {
         </section>
       )}
 
-            {pendingCapture?.canContinue && (
-            <div className="capture-finish-row">
-              <button className="secondary" onClick={finishPendingCapture}>Finish Turn</button>
-            </div>
-          )}
           <div className="game-actions">
             <button onClick={undo} disabled={mode === "online" || !history.length}><span>{icons.undo}</span><small>Undo</small></button>
             <button onClick={() => restart()} disabled={mode === "online"}><span>{icons.restart}</span><small>Restart</small></button>
             <button onClick={() => setScreen("rules")}><span>{icons.rules}</span><small>Rules</small></button>
           </div>
-          </aside>
+          </aside>}
         </div>
       ) : mode !== "online" ? (
         <>
