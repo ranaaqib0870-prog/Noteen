@@ -936,6 +936,7 @@ function App() {
     roomChannelRef.current = client.channel("little-chess-room-" + room.id)
       .on("broadcast", { event: "game-reaction" }, ({ payload }) => {
         if (!payload || payload.userId === onlineUserRef.current?.id) return;
+        if (sound) appSound(true, "move");
         setOnlineReaction({ ...payload, receivedAt: Date.now() });
       })
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "game_rooms", filter: "id=eq." + room.id }, (payload) => {
@@ -1133,6 +1134,7 @@ function App() {
     window.setTimeout(() => setReactionReady(true), 3000);
     const payload = { message, emoji, sender: getOnlineDisplayName(googleUser), userId: onlineUserRef.current?.id, id: now };
     setOnlineReaction({ ...payload, receivedAt: now });
+    if (sound) appSound(true, "move");
     try { await roomChannelRef.current.send({ type: "broadcast", event: "game-reaction", payload }); }
     catch (error) { setOnlineStatus(error.message || "Reaction could not be sent."); }
   };
