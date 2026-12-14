@@ -138,7 +138,7 @@ test("Fun Mode has 12 pieces per player and 25 playable points", () => {
 
 
 test("Hard Mode dynamic layouts preserve board size, colors-independent rules, and 15 pieces", () => {
-  for (const layoutId of ["classic", "offset", "slash", "woven"]) {
+  for (const layoutId of ["classic", "offset", "slash", "woven", "arc", "maze"]) {
     const state = createInitialState("hard", layoutId);
     assert.equal(state.layoutId, layoutId);
     assert.equal(state.board.length, 35);
@@ -160,7 +160,7 @@ test("Hard Mode dynamic layouts preserve board size, colors-independent rules, a
 });
 
 test("dynamic capture paths follow the selected layout graph", () => {
-  for (const layoutId of ["classic", "offset", "slash", "woven"]) {
+  for (const layoutId of ["classic", "offset", "slash", "woven", "arc", "maze"]) {
     const initial = createInitialState("hard", layoutId);
     const triple = initial.captureTriples.find(([from, middle, landing]) =>
       initial.activePoints.includes(from) && initial.activePoints.includes(middle) && initial.activePoints.includes(landing)
@@ -179,9 +179,9 @@ test("computer difficulty selects layouts from its own tier and avoids immediate
     const easy = getLayoutIdForDifficulty("easy", "classic");
     const medium = getLayoutIdForDifficulty("medium", "offset");
     const hard = getLayoutIdForDifficulty("hard", "slash");
-    assert.ok(["offset"].includes(easy));
+    assert.ok(["arc"].includes(easy));
     assert.ok(["slash"].includes(medium));
-    assert.ok(["woven"].includes(hard));
+    assert.ok(["maze"].includes(hard));
   }
 });
 
