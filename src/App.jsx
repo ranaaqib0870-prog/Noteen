@@ -1977,7 +1977,14 @@ function App() {
     return (
       <main className="app-shell menu-screen">
         <header className="topbar">
-          <div className="brand-mark">LC</div>
+          <button
+            className="online-secondary-button"
+            onClick={() => setScreen("games")}
+            aria-label="Back to application menu"
+            style={{ minHeight: 42, padding: "8px 12px", flexShrink: 0 }}
+          >
+            ← Back to Menu
+          </button>
           <div>
             <h1>Little Chess</h1>
             <p>لٹل شطرنج</p>
