@@ -80,6 +80,8 @@ function App() {
   const pushInviteAction = initialParams.get("pushAction");
   const pushInviteGame = initialParams.get("game");
   const shareInviteCode = (initialParams.get("invite") || "").trim().toUpperCase();
+  const shareInviteHost = (initialParams.get("host") || "Your friend").trim();
+  const shareInviteVariant = (initialParams.get("variant") || initialParams.get("difficulty") || "standard").trim();
   const shareInviteGame = pushInviteGame === "no-teen" ? "no-teen" : "little-chess";
   const isLittleChessMode = requestedGame === "little-chess" && ["local", "ai", "online"].includes(requestedMode);
   const isNoTeenMode = requestedGame === "no-teen" && ["local", "cpu", "online"].includes(requestedMode);
@@ -208,6 +210,11 @@ function App() {
   const captureTimer = useRef(null);
   const aiTimer = useRef(null);
   const [onlineRoom, setOnlineRoom] = useState(null);
+  const [onlineReaction, setOnlineReaction] = useState(null);
+  const [turnElapsed, setTurnElapsed] = useState(0);
+  const [reactionReady, setReactionReady] = useState(true);
+  const reactionCooldownRef = useRef(0);
+  const turnStartedAtRef = useRef(Date.now());
   const onlineRoomIdRef = useRef(null);
   const onlineRoomSnapshotRef = useRef("");
   const onlineGameStateRef = useRef(null);
@@ -927,6 +934,11 @@ function App() {
       }
     };
     roomChannelRef.current = client.channel("little-chess-room-" + room.id)
+      .on("broadcast", { event: "game-reaction" }, ({ payload }) => {
+        if (!payload || payload.userId === onlineUserRef.current?.id) return;
+        if (sound) appSound(true, "move");
+        setOnlineReaction({ ...payload, receivedAt: Date.now() });
+      })
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "game_rooms", filter: "id=eq." + room.id }, (payload) => {
         if (payload.new?.board_state?.game === "little-chess" && onlineRoomIdRef.current === room.id) applyOnlineRoom(payload.new);
       })
@@ -939,12 +951,32 @@ function App() {
     roomPollRef.current = window.setInterval(refreshRoom, 2500);
   };
 
-  const shareLittleChessInvitation = async () => {
-    if (!onlineRoom?.room_code) { setOnlineStatus("Your game room is not ready yet."); return; }
+  const getLittleChessInviteUrl = () => {
+    if (!onlineRoom?.room_code) return "";
     const inviteUrl = new URL("/", window.location.origin);
     inviteUrl.searchParams.set("game", "little-chess");
     inviteUrl.searchParams.set("mode", "online");
     inviteUrl.searchParams.set("invite", onlineRoom.room_code);
+    inviteUrl.searchParams.set("host", getOnlineDisplayName(googleUser));
+    inviteUrl.searchParams.set("variant", gameVariant);
+    return inviteUrl.toString();
+  };
+
+  const copyLittleChessInvitation = async () => {
+    const inviteUrl = getLittleChessInviteUrl();
+    if (!inviteUrl) { setOnlineStatus("Your game room is not ready yet."); return; }
+    const textToCopy = "Little Chess invitation — room " + onlineRoom.room_code + String.fromCharCode(10) + inviteUrl;
+    try {
+      await navigator.clipboard.writeText(textToCopy);
+      setOnlineStatus("Invitation link and room code copied.");
+    } catch {
+      window.prompt("Copy this invitation link and room code:", textToCopy);
+    }
+  };
+
+  const shareLittleChessInvitation = async () => {
+    if (!onlineRoom?.room_code) { setOnlineStatus("Your game room is not ready yet."); return; }
+    const inviteUrl = new URL(getLittleChessInviteUrl());
     const message = `♟️ ${getOnlineDisplayName(googleUser)} نے آپ کو Little Chess کھیلنے کی دعوت دی ہے! دعوت قبول کرنے کے لیے لنک کھولیں۔`;
     try {
       if (navigator.share) await navigator.share({ title: "Little Chess — Game Invitation", text: message, url: inviteUrl.toString() });
@@ -1092,6 +1124,34 @@ function App() {
       setOnlineStatus(error.message || "KING KILL could not be synchronized. Please try again.");
     } finally { setOnlineBusy(false); }
   };
+
+  const sendLittleChessReaction = async (message, emoji = "💬") => {
+    if (!onlineRoom || onlineRoom.status !== "playing" || !roomChannelRef.current || !googleUser) return;
+    const now = Date.now();
+    if (now - reactionCooldownRef.current < 3000) return;
+    reactionCooldownRef.current = now;
+    setReactionReady(false);
+    window.setTimeout(() => setReactionReady(true), 3000);
+    const payload = { message, emoji, sender: getOnlineDisplayName(googleUser), userId: onlineUserRef.current?.id, id: now };
+    setOnlineReaction({ ...payload, receivedAt: now });
+    if (sound) appSound(true, "move");
+    try { await roomChannelRef.current.send({ type: "broadcast", event: "game-reaction", payload }); }
+    catch (error) { setOnlineStatus(error.message || "Reaction could not be sent."); }
+  };
+
+  useEffect(() => {
+    if (!onlineRoom || onlineRoom.status !== "playing") { setTurnElapsed(0); return; }
+    turnStartedAtRef.current = Date.now();
+    setTurnElapsed(0);
+    const timer = window.setInterval(() => setTurnElapsed(Math.floor((Date.now() - turnStartedAtRef.current) / 1000)), 1000);
+    return () => window.clearInterval(timer);
+  }, [state.turn, onlineRoom?.status, onlineRoom?.updated_at]);
+
+  useEffect(() => {
+    if (!onlineReaction) return;
+    const timer = window.setTimeout(() => setOnlineReaction(null), 4200);
+    return () => window.clearTimeout(timer);
+  }, [onlineReaction?.id]);
 
   const commitOnlineMove = async (move) => {
     if (!onlineRoom || !canPlayOnline || onlineBusy) return;
@@ -1729,12 +1789,13 @@ function App() {
           <div className="signup-emblem"><span>NT</span><i>♟</i></div>
           <p className="eyebrow">ONE APP · ONE ICON · TWO GAMES</p>
           <h2>{shareInviteCode ? "YOU’RE INVITED TO PLAY" : "INSTALL THIS GAME"}</h2>
-          <p>{shareInviteCode ? `A friend invited you to ${shareInviteGame === "no-teen" ? "NO TEEN" : "Little Chess"}. Accept the invitation below to join their game.` : "Install this game and continue with this app"}</p>
+          <p>{shareInviteCode ? `${shareInviteHost} invited you to ${shareInviteGame === "no-teen" ? "NO TEEN" : "Little Chess"} (${shareInviteVariant}). Room code: ${shareInviteCode}. Accept to join their online match.` : "Install this game and continue with this app"}</p>
           <button className="signup-google-button" onClick={installApp} disabled={isInstalled} style={{width:"100%"}}>{isInstalled ? "✓ App Already Installed" : "⬇ Install This Game"}</button>
           {shareInviteCode && <div style={{marginTop:16,padding:14,borderRadius:14,background:"rgba(218,190,130,.12)",border:"1px solid rgba(225,194,133,.45)"}}>
             <strong>🎮 Game Invitation</strong>
-            <p style={{lineHeight:1.6}}>آپ کو {shareInviteGame === "no-teen" ? "NO TEEN" : "Little Chess"} کھیلنے کی دعوت ملی ہے۔ پہلے دعوت قبول کریں، پھر آن لائن گیم کھل جائے گی۔</p>
-            <button className="signup-google-button" style={{width:"100%",marginBottom:8}} onClick={() => { try { window.sessionStorage.setItem("no-teen-share-invite-accepted", shareInviteCode); } catch {} if (shareInviteGame === "no-teen") { setNoTeenMode("online"); setScreen("no-teen-game"); } else { setMode("online"); setScreen("game"); } }}>✓ Accept Invitation</button>
+            <p style={{lineHeight:1.6}}>{shareInviteHost} نے آپ کو {shareInviteGame === "no-teen" ? "NO TEEN" : "Little Chess"} ({shareInviteVariant}) کے آن لائن میچ میں مدعو کیا ہے۔ Room code: {shareInviteCode}</p>
+            <button className="signup-google-button" style={{width:"100%",marginBottom:8}} onClick={() => { try { window.sessionStorage.setItem("no-teen-share-invite-accepted", shareInviteCode); } catch {} if (shareInviteGame === "no-teen") { setNoTeenMode("online"); setScreen("no-teen-game"); } else { setMode("online"); setScreen("game"); } }}>✓ Accept & Join</button>
+            <button className="online-secondary-button" style={{width:"100%"}} onClick={() => { try { window.sessionStorage.removeItem("no-teen-share-invite-accepted"); } catch {} const cleanUrl = new URL(window.location.href); cleanUrl.searchParams.delete("invite"); window.history.replaceState(window.history.state, "", cleanUrl.toString()); setScreen("welcome"); }}>Decline Invitation</button>
           </div>}
           {!deferredInstallPrompt && <small style={{display:"block",marginTop:12}}>اگر انسٹال کا پیغام نہ کھلے تو براؤزر کے ⋮ مینو میں Install app یا Add to Home screen منتخب کریں۔</small>}
           <p style={{marginTop:20,marginBottom:0}}>
@@ -2150,6 +2211,18 @@ function App() {
               <div className="player-info-copy"><strong>{onlineRoom?.guest_id === onlineUserRef.current?.id ? getOnlineDisplayName(googleUser) : onlineUsers.find((player) => player.user_id === onlineRoom?.guest_id)?.username || (onlineRoom?.guest_id ? "Opponent" : "Waiting for player…")}</strong><span>{state.counts[2]} pieces remaining</span></div>
               <small>{state.turn === 2 ? "YOUR TURN" : "PLAYER"}</small>
             </div>
+            {onlineRoom?.status === "playing" && (() => {
+              const myPlayer = onlineRoom.host_id === onlineUserRef.current?.id ? 1 : 2;
+              const opponentThinking = state.turn !== myPlayer;
+              return <div className="online-reaction-tools">
+                <div className="online-turn-timer" aria-label="Turn timer"><span style={{width: Math.min(100, turnElapsed / 30 * 100) + "%"}} /></div>
+                <div className="online-reaction-row">
+                  {[{message:"بھائی کیا مسئلہ ہے؟ جلدی چلو!",emoji:"😅",label:"جلدی چلو"},{message:"سو گئے کیا؟ چال چلو یار!",emoji:"😴",label:"سو گئے؟"},{message:"ٹائم نکل رہا ہے! ⏳",emoji:"⏳",label:"ٹائم"},{message:"واہ کیا چال ہے! 👏",emoji:"👏",label:"واہ"},{message:"چیک / خطرناک! 🔥",emoji:"🔥",label:"خطرناک"}].map((sticker) => <button key={sticker.message} className="online-reaction-button" onClick={() => sendLittleChessReaction(sticker.message,sticker.emoji)} disabled={!reactionReady} title={sticker.message}>{sticker.emoji} {sticker.label}</button>)}
+                  {opponentThinking && turnElapsed >= 10 && <button className="online-nudge-button" onClick={() => sendLittleChessReaction("جلدی چلو! ⏳","⏳")} disabled={!reactionReady}>جلدی چلو</button>}
+                </div>
+              </div>;
+            })()}
+            {onlineReaction && <div className="online-floating-reaction" key={onlineReaction.id}><span>{onlineReaction.emoji || "💬"}</span><strong>{onlineReaction.message}</strong><small>{onlineReaction.sender || "Player"}</small></div>}
           </section>
           {!["playing", "finished"].includes(onlineRoom?.status) && <aside className="online-side-panel">
                   {mode === "online" && googleUser && (
@@ -2161,7 +2234,7 @@ function App() {
             <strong>Online players</strong>
             {onlineUsers.filter((player) => player.user_id !== googleUser.id).length === 0 ? <p>No other Little Chess players are online right now.</p> : onlineUsers.filter((player) => player.user_id !== googleUser.id).map((player) => <div className="online-user-row" key={player.user_id}><span>● {player.username}</span><button className="online-secondary-button" onClick={() => sendLittleChessInvite(player)} disabled={onlineBusy || onlineRoom?.status === "playing"}>Invite</button></div>)}
           </div>}
-          {onlineInvites.length > 0 && <div className="online-invites-panel"><strong>Game invitations</strong>{onlineInvites.map((invite) => <div className="online-invite-row" key={invite.id}><span>{invite.sender_name || "A player"} invited you</span><div><button className="online-primary-button" onClick={() => respondToLittleChessInvite(invite, true)} disabled={onlineBusy}>Accept</button><button className="online-secondary-button" onClick={() => respondToLittleChessInvite(invite, false)} disabled={onlineBusy}>Decline</button></div></div>)}</div>}
+          {onlineInvites.length > 0 && <div className="online-invites-panel"><strong>Game invitations</strong>{onlineInvites.map((invite) => <div className="online-invite-row" key={invite.id}><span>{invite.sender_name || "A player"} invited you to Little Chess · Online match · Room {invite.room_code}</span><div><button className="online-primary-button" onClick={() => respondToLittleChessInvite(invite, true)} disabled={onlineBusy}>Accept</button><button className="online-secondary-button" onClick={() => respondToLittleChessInvite(invite, false)} disabled={onlineBusy}>Decline</button></div></div>)}</div>}
           {!onlineRoom ? (
             <div className="online-room-actions">
               <div className="online-status-message">{onlineStatus || "Preparing your online room…"}</div>
@@ -2172,7 +2245,7 @@ function App() {
             <div className="online-room-info">
               <div>Room code: <strong>{onlineRoom.room_code}</strong></div>
               <div>{onlineStatus}</div>
-              {onlineRoom.status === "waiting" && <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button className="online-primary-button" onClick={shareLittleChessInvitation}>Invite Friends · WhatsApp / Facebook</button><button className="online-secondary-button" onClick={() => navigator.clipboard?.writeText(onlineRoom.room_code)}>Copy Room Code</button></div>}
+              {onlineRoom.status === "waiting" && <div style={{display:"flex",gap:8,flexWrap:"wrap"}}><button className="online-primary-button" onClick={shareLittleChessInvitation}>Invite Player · WhatsApp / Facebook</button><button className="online-secondary-button" onClick={copyLittleChessInvitation}>Copy Invite Link + Code</button></div>}
             </div>
           )}
           {onlineRoom?.status === "playing" && <div className="online-status-message">{canPlayOnline ? "Your move" : "Waiting for opponent…"}</div>}
