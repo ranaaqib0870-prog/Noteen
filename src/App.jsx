@@ -268,6 +268,7 @@ function App() {
           const { error } = await client.rpc("cancel_waiting_little_chess_room", { p_room_id: onlineRoom.id });
           if (error) throw error;
         }
+        if (roomPollRef.current) { window.clearInterval(roomPollRef.current); roomPollRef.current = null; }
         if (roomChannelRef.current) {
           await client.removeChannel(roomChannelRef.current);
           roomChannelRef.current = null;
@@ -279,7 +280,8 @@ function App() {
       onlineGameStateRef.current = null;
       onlineGameStateRef.current = null;
       setExitConfirmOpen(false);
-      setScreen("modes");
+      setScreen("game");
+      setOnlineStatus("آپ واپس آن لائن لابی میں آ گئے ہیں۔ نیا روم بنائیں یا کسی روم میں شامل ہوں۔");
     } catch (error) {
       setExitConfirmError(error.message || "Could not close the game. Please try again.");
     } finally { setExitConfirmBusy(false); }
@@ -480,6 +482,25 @@ function App() {
   const winner = getWinner(state);
   const kingDeathPending = [1, 2].some((player) => previousKingPointsRef.current?.[player] != null && state.kingPoints?.[player] == null);
   const visibleWinner = winner && !kingDeathEffect && !kingDeathPending ? winner : null;
+
+  useEffect(() => {
+    if (mode !== "online" || onlineRoom?.status !== "finished") return;
+    // A player may leave before the board has a natural winner state. The room
+    // status is authoritative: both devices must leave the old board regardless.
+    const timer = window.setTimeout(async () => {
+      try {
+        if (roomPollRef.current) { window.clearInterval(roomPollRef.current); roomPollRef.current = null; }
+        if (roomChannelRef.current && supabaseRef.current) { await supabaseRef.current.removeChannel(roomChannelRef.current); roomChannelRef.current = null; }
+        setOnlineRoom(null);
+        onlineRoomSnapshotRef.current = "";
+        onlineRoomIdRef.current = null;
+        onlineGameStateRef.current = null;
+        setOnlineReaction(null);
+        setOnlineStatus("Match finished. آپ دونوں آن لائن لابی میں واپس آ گئے ہیں۔ نیا روم بنائیں یا شامل ہوں۔");
+      } catch (error) { setOnlineStatus(error.message || "Could not prepare the next room."); }
+    }, visibleWinner ? 5000 : 1200);
+    return () => window.clearTimeout(timer);
+  }, [mode, onlineRoom?.id, onlineRoom?.status, visibleWinner]);
   const isAiTurn = mode === "ai" && state.turn === 2;
   const canPlayOnline = mode !== "online" || (onlineRoom?.status === "playing" && onlineRoom.current_turn === onlineUserRef.current?.id && !onlineBusy);
 
@@ -987,14 +1008,18 @@ function App() {
 
   const createOnlineRoom = async () => {
     setOnlineBusy(true);
+    setOnlineStatus("آن لائن مخالف تلاش کیا جا رہا ہے…");
     try {
       const client = await getOnlineClient();
-      const { data, error } = await client.rpc("create_little_chess_room", { p_variant: gameVariant });
+      const { data, error } = await client.rpc("matchmake_little_chess_room", { p_variant: gameVariant });
       if (error) throw error;
       applyOnlineRoom(data);
       await watchOnlineRoom(data);
+      setOnlineStatus(data.status === "playing"
+        ? "مخالف مل گیا! آپ دونوں ایک ہی روم میں ہیں۔"
+        : "آپ کا مشترکہ روم تیار ہے؛ دوسرا کھلاڑی اسی میں شامل ہو جائے گا۔");
     } catch (error) {
-      setOnlineStatus(error.message || "Could not create the room. Please try again.");
+      setOnlineStatus(error.message || "Could not find an opponent. Please try again.");
     } finally { setOnlineBusy(false); }
   };
 
@@ -1046,22 +1071,35 @@ function App() {
     try {
       const client = await getOnlineClient();
       if (accept) {
-        const { data, error } = await client.rpc("join_little_chess_room", { p_room_code: invite.room_code });
-        if (error) throw error;
-        applyOnlineRoom(data);
-        await watchOnlineRoom(data);
-        autoRoomAttemptRef.current = onlineUserRef.current?.id || googleUser?.id || "";
-        setGameVariant(data.board_state?.variant === "fun" ? "fun" : "hard");
+        // Lock this user to the invitation flow before changing screens, so the
+        // lobby auto-match effect cannot race and open a separate waiting room.
+        const userId = onlineUserRef.current?.id || googleUser?.id || "";
+        if (userId) autoRoomAttemptRef.current = userId;
         setMode("online");
         setScreen("game");
+        setOnlineStatus("دعوت قبول ہو گئی ہے؛ گیم بورڈ کھولا جا رہا ہے…");
+        const { data, error } = await client.rpc("join_little_chess_room", { p_room_code: invite.room_code });
+        if (error) throw error;
+        if (!data || data.board_state?.game !== "little-chess" || data.status !== "playing") {
+          throw new Error("یہ دعوتی روم شروع نہیں ہو سکا۔ دوست سے نیا دعوت نامہ بھیجنے کو کہیں۔");
+        }
+        // Force a complete board hydration even if an older lobby snapshot for
+        // this room is still cached in the component refs.
+        onlineRoomSnapshotRef.current = "";
+        onlineRoomIdRef.current = null;
+        onlineGameStateRef.current = null;
+        applyOnlineRoom(data);
+        await watchOnlineRoom(data);
+        setGameVariant(data.board_state?.variant === "fun" ? "fun" : "hard");
       }
       const { error } = await client.from("game_invites").update({ status: accept ? "accepted" : "declined" }).eq("id", invite.id).eq("status", "pending");
       if (error) throw error;
       setOnlineInvites((items) => items.filter((item) => item.id !== invite.id));
-       setUnreadInviteCount((count) => Math.min(count, Math.max(0, onlineInvites.length - 1)));
-      if (accept) setOnlineStatus("You joined " + (invite.sender_name || "the player") + "'s room.");
-    } catch (error) { setOnlineStatus(error.message || "Could not respond to the invitation."); }
-    finally { setOnlineBusy(false); }
+      setUnreadInviteCount((count) => Math.max(0, count - 1));
+      if (accept) setOnlineStatus("You joined " + (invite.sender_name || "the player") + "'s room. Game board is ready.");
+    } catch (error) {
+      setOnlineStatus(error.message || "Could not respond to the invitation.");
+    } finally { setOnlineBusy(false); }
   };
 
   useEffect(() => {
@@ -1311,14 +1349,14 @@ function App() {
     (async () => {
       try {
         const client = await getOnlineClient();
-        const { data, error } = await client.rpc("create_little_chess_room", { p_variant: gameVariant });
+        const { data, error } = await client.rpc("matchmake_little_chess_room", { p_variant: gameVariant });
         if (error) throw error;
         if (!active) return;
         applyOnlineRoom(data);
         await watchOnlineRoom(data);
         if (active) setOnlineStatus(data.status === "playing"
-          ? "Your active online room has been reopened."
-          : "Your online room was created automatically. Invite an online player or wait for an invitation.");
+          ? "Opponent found. You are both in the same room."
+          : "Shared matchmaking room is ready. Another player will join this same room.");
       } catch (error) {
         if (active) setOnlineStatus(error.message || "Automatic room creation failed. You can retry with Create Room.");
       }
@@ -2237,7 +2275,8 @@ function App() {
           {onlineInvites.length > 0 && <div className="online-invites-panel"><strong>Game invitations</strong>{onlineInvites.map((invite) => <div className="online-invite-row" key={invite.id}><span>{invite.sender_name || "A player"} invited you to Little Chess · Online match · Room {invite.room_code}</span><div><button className="online-primary-button" onClick={() => respondToLittleChessInvite(invite, true)} disabled={onlineBusy}>Accept</button><button className="online-secondary-button" onClick={() => respondToLittleChessInvite(invite, false)} disabled={onlineBusy}>Decline</button></div></div>)}</div>}
           {!onlineRoom ? (
             <div className="online-room-actions">
-              <div className="online-status-message">{onlineStatus || "Preparing your online room…"}</div>
+              <div className="online-status-message">{onlineStatus || "آپ مخالف تلاش کر سکتے ہیں یا روم کوڈ سے شامل ہو سکتے ہیں۔"}</div>
+              <button className="online-primary-button" onClick={createOnlineRoom} disabled={onlineBusy}>Find Opponent · Create Shared Room</button>
               <input className="online-room-code-input" aria-label="Room code" value={roomCodeInput} onChange={(event) => setRoomCodeInput(event.target.value.toUpperCase().slice(0, 6))} placeholder="Enter 6-character room code" maxLength={6} />
               <button className="online-secondary-button" onClick={joinOnlineRoom} disabled={onlineBusy}>Join Room</button>
             </div>
