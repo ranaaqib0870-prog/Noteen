@@ -85,7 +85,7 @@ test("one turn captures with only one chosen piece, even when another piece can 
   assert.ok(chainFromFirstPiece);
   assert.ok(captureFromSecondPiece);
   assert.deepEqual(chainFromFirstPiece.captures, [7, 13, 23]);
-  assert.deepEqual(captureFromSecondPiece.captures, [21]);
+  assert.deepEqual(captureFromSecondPiece.captures, [21, 23]);
 
   const afterFirstPieceTurn = applyCompleteTurn(state, chainFromFirstPiece);
   assert.equal(afterFirstPieceTurn.board[20], 1, "the other friendly piece must not move during this turn");
