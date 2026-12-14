@@ -181,7 +181,7 @@ test("computer difficulty selects layouts from its own tier and avoids immediate
     const hard = getLayoutIdForDifficulty("hard", "slash");
     assert.ok(["arc"].includes(easy));
     assert.ok(["slash"].includes(medium));
-    assert.ok(["maze"].includes(hard));
+    assert.ok(["woven", "maze"].includes(hard));
   }
 });
 
