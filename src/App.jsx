@@ -484,7 +484,9 @@ function App() {
   const visibleWinner = winner && !kingDeathEffect && !kingDeathPending ? winner : null;
 
   useEffect(() => {
-    if (mode !== "online" || onlineRoom?.status !== "finished" || !visibleWinner) return;
+    if (mode !== "online" || onlineRoom?.status !== "finished") return;
+    // A player may leave before the board has a natural winner state. The room
+    // status is authoritative: both devices must leave the old board regardless.
     const timer = window.setTimeout(async () => {
       try {
         if (roomPollRef.current) { window.clearInterval(roomPollRef.current); roomPollRef.current = null; }
@@ -496,7 +498,7 @@ function App() {
         setOnlineReaction(null);
         setOnlineStatus("Match finished. آپ دونوں آن لائن لابی میں واپس آ گئے ہیں۔ نیا روم بنائیں یا شامل ہوں۔");
       } catch (error) { setOnlineStatus(error.message || "Could not prepare the next room."); }
-    }, 5000);
+    }, visibleWinner ? 5000 : 1200);
     return () => window.clearTimeout(timer);
   }, [mode, onlineRoom?.id, onlineRoom?.status, visibleWinner]);
   const isAiTurn = mode === "ai" && state.turn === 2;
