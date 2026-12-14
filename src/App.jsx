@@ -80,6 +80,8 @@ function App() {
   const pushInviteAction = initialParams.get("pushAction");
   const pushInviteGame = initialParams.get("game");
   const shareInviteCode = (initialParams.get("invite") || "").trim().toUpperCase();
+  const shareInviteHost = (initialParams.get("host") || "Your friend").trim();
+  const shareInviteVariant = (initialParams.get("variant") || initialParams.get("difficulty") || "standard").trim();
   const shareInviteGame = pushInviteGame === "no-teen" ? "no-teen" : "little-chess";
   const isLittleChessMode = requestedGame === "little-chess" && ["local", "ai", "online"].includes(requestedMode);
   const isNoTeenMode = requestedGame === "no-teen" && ["local", "cpu", "online"].includes(requestedMode);
@@ -954,6 +956,8 @@ function App() {
     inviteUrl.searchParams.set("game", "little-chess");
     inviteUrl.searchParams.set("mode", "online");
     inviteUrl.searchParams.set("invite", onlineRoom.room_code);
+    inviteUrl.searchParams.set("host", getOnlineDisplayName(googleUser));
+    inviteUrl.searchParams.set("variant", gameVariant);
     return inviteUrl.toString();
   };
 
@@ -1783,12 +1787,13 @@ function App() {
           <div className="signup-emblem"><span>NT</span><i>♟</i></div>
           <p className="eyebrow">ONE APP · ONE ICON · TWO GAMES</p>
           <h2>{shareInviteCode ? "YOU’RE INVITED TO PLAY" : "INSTALL THIS GAME"}</h2>
-          <p>{shareInviteCode ? `A friend invited you to ${shareInviteGame === "no-teen" ? "NO TEEN" : "Little Chess"}. Accept the invitation below to join their game.` : "Install this game and continue with this app"}</p>
+          <p>{shareInviteCode ? `${shareInviteHost} invited you to ${shareInviteGame === "no-teen" ? "NO TEEN" : "Little Chess"} (${shareInviteVariant}). Room code: ${shareInviteCode}. Accept to join their online match.` : "Install this game and continue with this app"}</p>
           <button className="signup-google-button" onClick={installApp} disabled={isInstalled} style={{width:"100%"}}>{isInstalled ? "✓ App Already Installed" : "⬇ Install This Game"}</button>
           {shareInviteCode && <div style={{marginTop:16,padding:14,borderRadius:14,background:"rgba(218,190,130,.12)",border:"1px solid rgba(225,194,133,.45)"}}>
             <strong>🎮 Game Invitation</strong>
-            <p style={{lineHeight:1.6}}>آپ کو {shareInviteGame === "no-teen" ? "NO TEEN" : "Little Chess"} کھیلنے کی دعوت ملی ہے۔ پہلے دعوت قبول کریں، پھر آن لائن گیم کھل جائے گی۔</p>
-            <button className="signup-google-button" style={{width:"100%",marginBottom:8}} onClick={() => { try { window.sessionStorage.setItem("no-teen-share-invite-accepted", shareInviteCode); } catch {} if (shareInviteGame === "no-teen") { setNoTeenMode("online"); setScreen("no-teen-game"); } else { setMode("online"); setScreen("game"); } }}>✓ Accept Invitation</button>
+            <p style={{lineHeight:1.6}}>{shareInviteHost} نے آپ کو {shareInviteGame === "no-teen" ? "NO TEEN" : "Little Chess"} ({shareInviteVariant}) کے آن لائن میچ میں مدعو کیا ہے۔ Room code: {shareInviteCode}</p>
+            <button className="signup-google-button" style={{width:"100%",marginBottom:8}} onClick={() => { try { window.sessionStorage.setItem("no-teen-share-invite-accepted", shareInviteCode); } catch {} if (shareInviteGame === "no-teen") { setNoTeenMode("online"); setScreen("no-teen-game"); } else { setMode("online"); setScreen("game"); } }}>✓ Accept & Join</button>
+            <button className="online-secondary-button" style={{width:"100%"}} onClick={() => { try { window.sessionStorage.removeItem("no-teen-share-invite-accepted"); } catch {} const cleanUrl = new URL(window.location.href); cleanUrl.searchParams.delete("invite"); window.history.replaceState(window.history.state, "", cleanUrl.toString()); setScreen("welcome"); }}>Decline Invitation</button>
           </div>}
           {!deferredInstallPrompt && <small style={{display:"block",marginTop:12}}>اگر انسٹال کا پیغام نہ کھلے تو براؤزر کے ⋮ مینو میں Install app یا Add to Home screen منتخب کریں۔</small>}
           <p style={{marginTop:20,marginBottom:0}}>
@@ -2227,7 +2232,7 @@ function App() {
             <strong>Online players</strong>
             {onlineUsers.filter((player) => player.user_id !== googleUser.id).length === 0 ? <p>No other Little Chess players are online right now.</p> : onlineUsers.filter((player) => player.user_id !== googleUser.id).map((player) => <div className="online-user-row" key={player.user_id}><span>● {player.username}</span><button className="online-secondary-button" onClick={() => sendLittleChessInvite(player)} disabled={onlineBusy || onlineRoom?.status === "playing"}>Invite</button></div>)}
           </div>}
-          {onlineInvites.length > 0 && <div className="online-invites-panel"><strong>Game invitations</strong>{onlineInvites.map((invite) => <div className="online-invite-row" key={invite.id}><span>{invite.sender_name || "A player"} invited you</span><div><button className="online-primary-button" onClick={() => respondToLittleChessInvite(invite, true)} disabled={onlineBusy}>Accept</button><button className="online-secondary-button" onClick={() => respondToLittleChessInvite(invite, false)} disabled={onlineBusy}>Decline</button></div></div>)}</div>}
+          {onlineInvites.length > 0 && <div className="online-invites-panel"><strong>Game invitations</strong>{onlineInvites.map((invite) => <div className="online-invite-row" key={invite.id}><span>{invite.sender_name || "A player"} invited you to Little Chess · Online match · Room {invite.room_code}</span><div><button className="online-primary-button" onClick={() => respondToLittleChessInvite(invite, true)} disabled={onlineBusy}>Accept</button><button className="online-secondary-button" onClick={() => respondToLittleChessInvite(invite, false)} disabled={onlineBusy}>Decline</button></div></div>)}</div>}
           {!onlineRoom ? (
             <div className="online-room-actions">
               <div className="online-status-message">{onlineStatus || "Preparing your online room…"}</div>
