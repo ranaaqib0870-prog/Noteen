@@ -184,7 +184,8 @@ function App() {
   const [difficultyPickerOpen, setDifficultyPickerOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [legalPage, setLegalPage] = useState(null);
-  const [musicStyle, setMusicStyle] = useState(savedAudioSettings?.musicStyle || "piano");
+  const [musicStyle, setMusicStyle] = useState(savedAudioSettings?.musicStyle === "custom" ? "custom" : "piano");
+  const [musicVolume, setMusicVolume] = useState(Number.isFinite(savedAudioSettings?.musicVolume) ? Math.min(1, Math.max(0, savedAudioSettings.musicVolume)) : 0.8);
   const audioContextRef = useRef(null);
   const [language, setLanguage] = useState("en");
   const [capturingPiece, setCapturingPiece] = useState(null);
@@ -1262,11 +1263,11 @@ function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem("game-audio-settings", JSON.stringify({ musicOn, effectsOn: sound, touchOn, musicStyle }));
+      localStorage.setItem("game-audio-settings", JSON.stringify({ musicOn, effectsOn: sound, touchOn, musicStyle, musicVolume }));
       const frame = document.querySelector('iframe[title="NO TEEN classic game"]');
-      frame?.contentWindow?.postMessage({ type: "GAME_AUDIO_SETTINGS", musicOn, effectsOn: sound, touchOn, musicStyle }, window.location.origin);
+      frame?.contentWindow?.postMessage({ type: "GAME_AUDIO_SETTINGS", musicOn, effectsOn: sound, touchOn, musicStyle, musicVolume }, window.location.origin);
     } catch {}
-  }, [musicOn, sound, touchOn, musicStyle]);
+  }, [musicOn, sound, touchOn, musicStyle, musicVolume]);
 
   useEffect(() => {
     if (!touchOn) return;
@@ -1302,19 +1303,22 @@ function App() {
       const lowpass = ctx.createBiquadFilter();
       lowpass.type = "lowpass";
       lowpass.frequency.value = 5200;
-      master.gain.value = 0.32;
+      master.gain.value = 0.32 * musicVolume;
       lowpass.connect(master);
       master.connect(ctx.destination);
       const progressions = {
         piano: [[130.81,164.81,196,246.94],[110,130.81,164.81,196],[87.31,110,130.81,164.81],[98,123.47,146.83,196]],
         ambient: [[110,138.59,164.81,207.65],[98,123.47,146.83,185],[82.41,110,130.81,164.81],[92.5,116.54,138.59,185]],
-        classic: [[146.83,185,220,261.63],[123.47,146.83,185,220],[98,123.47,146.83,185],[110,138.59,164.81,220]]
+        classic: [[146.83,185,220,261.63],[123.47,146.83,185,220],[98,123.47,146.83,185],[110,138.59,164.81,220]],
+        custom: [[146.83,174.61,220,261.63],[130.81,164.81,196,246.94],[110,146.83,174.61,220],[123.47,155.56,196,233.08]]
       };
       const melody = musicStyle === "ambient"
         ? [440,392,329.63,392,493.88,440,392,329.63,349.23,392,440,523.25,493.88,440,392,349.23]
         : musicStyle === "classic"
         ? [587.33,523.25,440,493.88,659.25,587.33,493.88,440,523.25,493.88,392,440,587.33,523.25,440,392]
-        : [523.25,392,440,329.63,392,493.88,440,392,349.23,440,523.25,587.33,523.25,440,392,349.23];
+        : musicStyle === "custom"
+          ? [659.25,587.33,523.25,440,493.88,523.25,587.33,659.25,587.33,523.25,493.88,440,392,440,523.25,493.88]
+          : [523.25,392,440,329.63,392,493.88,440,392,349.23,440,523.25,587.33,523.25,440,392,349.23];
       const progression = progressions[musicStyle] || progressions.piano;
       const playVoice = (frequency, duration, type, volume, attack = 0.025, release = 0.2, detune = 0) => {
         const now = ctx.currentTime;
@@ -1347,7 +1351,7 @@ function App() {
         if (!ctx || ctx.state === "closed") return;
         const beat = step % 16;
         const chord = progression[Math.floor(beat / 4)];
-        if (musicStyle === "piano") {
+        if (musicStyle === "piano" || musicStyle === "custom") {
           if (beat % 4 === 0) playPianoNote(chord[0] / 2, 0.035);
           if (beat % 2 === 0) playPianoNote(melody[(step / 2) % melody.length], 0.05);
           if (beat % 4 === 2) playPianoNote(chord[2], 0.027);
@@ -1376,7 +1380,7 @@ function App() {
       if (resumeOnGesture) document.removeEventListener("pointerdown", resumeOnGesture);
       if (ctx && ctx.state !== "closed") ctx.close().catch(() => {});
     };
-  }, [screen, musicOn, musicStyle]);
+  }, [screen, musicOn, musicStyle, musicVolume]);
 
   useEffect(() => {
     if (screen !== "game" || !isAiTurn || winner || captureLock) return;
@@ -1783,7 +1787,8 @@ function App() {
             <label className="setting-row"><span><strong>Background Music</strong><small>Soft continuous game melody</small></span><input type="checkbox" checked={musicOn} onChange={(e) => setMusicOn(e.target.checked)} /></label>
             <label className="setting-row"><span><strong>Sound Effects</strong><small>Moves, captures and game events</small></span><input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} /></label>
             <label className="setting-row"><span><strong>Touch Sounds</strong><small>Button taps and typing-style clicks</small></span><input type="checkbox" checked={touchOn} onChange={(e) => setTouchOn(e.target.checked)} /></label>
-            <label className="setting-track"><span><strong>Music Style</strong><small>Choose your background melody</small></span><select value={musicStyle} onChange={(e) => setMusicStyle(e.target.value)}><option value="piano">Soft Piano</option><option value="ambient">Calm Ambient</option><option value="classic">Classic Melody</option></select></label>
+            <label className="setting-track"><span><strong>Background Melody</strong><small>Choose the tune for the whole app</small></span><select value={musicStyle} onChange={(e) => setMusicStyle(e.target.value)}><option value="piano">1. Original Piano Melody</option><option value="custom">2. Custom Piano Melody</option></select></label>
+             <label className="setting-track"><span><strong>Music Volume</strong><small>{Math.round(musicVolume * 100)}%</small></span><input type="range" min="0" max="100" value={Math.round(musicVolume * 100)} onChange={(e) => setMusicVolume(Number(e.target.value) / 100)} style={{width:"100%"}} /></label>
             <div className="setting-row"><span><strong>Game Invitations</strong><small>{pushNotificationStatus}</small></span><button className={pushNotificationsEnabled ? "online-secondary-button" : "signup-google-button"} style={{width:"auto",minHeight:38,padding:"8px 14px",flexShrink:0}} onClick={pushNotificationsEnabled ? disableGameNotifications : enableGameNotifications}>{pushNotificationsEnabled ? "Disable" : "Enable"}</button></div>
           </section>
         </div>}
@@ -1930,7 +1935,8 @@ function App() {
             <label className="setting-row"><span><strong>Background Music</strong><small>Soft continuous game melody</small></span><input type="checkbox" checked={musicOn} onChange={(e) => setMusicOn(e.target.checked)} /></label>
             <label className="setting-row"><span><strong>Sound Effects</strong><small>Moves, captures and game events</small></span><input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} /></label>
             <label className="setting-row"><span><strong>Touch Sounds</strong><small>Button taps and typing-style clicks</small></span><input type="checkbox" checked={touchOn} onChange={(e) => setTouchOn(e.target.checked)} /></label>
-            <label className="setting-track"><span><strong>Music Style</strong><small>Choose your background melody</small></span><select value={musicStyle} onChange={(e) => setMusicStyle(e.target.value)}><option value="piano">Soft Piano</option><option value="ambient">Calm Ambient</option><option value="classic">Classic Melody</option></select></label>
+            <label className="setting-track"><span><strong>Background Melody</strong><small>Choose the tune for the whole app</small></span><select value={musicStyle} onChange={(e) => setMusicStyle(e.target.value)}><option value="piano">1. Original Piano Melody</option><option value="custom">2. Custom Piano Melody</option></select></label>
+             <label className="setting-track"><span><strong>Music Volume</strong><small>{Math.round(musicVolume * 100)}%</small></span><input type="range" min="0" max="100" value={Math.round(musicVolume * 100)} onChange={(e) => setMusicVolume(Number(e.target.value) / 100)} style={{width:"100%"}} /></label>
             <div className="setting-row"><span><strong>Game Invitations</strong><small>{pushNotificationStatus}</small></span><button className={pushNotificationsEnabled ? "online-secondary-button" : "signup-google-button"} style={{width:"auto",minHeight:38,padding:"8px 14px",flexShrink:0}} onClick={pushNotificationsEnabled ? disableGameNotifications : enableGameNotifications}>{pushNotificationsEnabled ? "Disable" : "Enable"}</button></div>
           </section>
         </div>}
@@ -1987,7 +1993,8 @@ function App() {
             <label className="setting-row"><span><strong>Background Music</strong><small>Soft continuous game melody</small></span><input type="checkbox" checked={musicOn} onChange={(e) => setMusicOn(e.target.checked)} /></label>
             <label className="setting-row"><span><strong>Sound Effects</strong><small>Moves, captures and game events</small></span><input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} /></label>
             <label className="setting-row"><span><strong>Touch Sounds</strong><small>Button taps and typing-style clicks</small></span><input type="checkbox" checked={touchOn} onChange={(e) => setTouchOn(e.target.checked)} /></label>
-            <label className="setting-track"><span><strong>Music Style</strong><small>Choose your background melody</small></span><select value={musicStyle} onChange={(e) => setMusicStyle(e.target.value)}><option value="piano">Soft Piano</option><option value="ambient">Calm Ambient</option><option value="classic">Classic Melody</option></select></label>
+            <label className="setting-track"><span><strong>Background Melody</strong><small>Choose the tune for the whole app</small></span><select value={musicStyle} onChange={(e) => setMusicStyle(e.target.value)}><option value="piano">1. Original Piano Melody</option><option value="custom">2. Custom Piano Melody</option></select></label>
+             <label className="setting-track"><span><strong>Music Volume</strong><small>{Math.round(musicVolume * 100)}%</small></span><input type="range" min="0" max="100" value={Math.round(musicVolume * 100)} onChange={(e) => setMusicVolume(Number(e.target.value) / 100)} style={{width:"100%"}} /></label>
             <div className="setting-row"><span><strong>Game Invitations</strong><small>{pushNotificationStatus}</small></span><button className={pushNotificationsEnabled ? "online-secondary-button" : "signup-google-button"} style={{width:"auto",minHeight:38,padding:"8px 14px",flexShrink:0}} onClick={pushNotificationsEnabled ? disableGameNotifications : enableGameNotifications}>{pushNotificationsEnabled ? "Disable" : "Enable"}</button></div>
           </section>
         </div>}
@@ -2062,7 +2069,8 @@ function App() {
           <label className="setting-row"><span><strong>Background Music</strong><small>Soft continuous game melody</small></span><input type="checkbox" checked={musicOn} onChange={(e) => setMusicOn(e.target.checked)} /></label>
           <label className="setting-row"><span><strong>Sound Effects</strong><small>Moves, captures and game events</small></span><input type="checkbox" checked={sound} onChange={(e) => setSound(e.target.checked)} /></label>
           <label className="setting-row"><span><strong>Touch Sounds</strong><small>Button taps and typing-style clicks</small></span><input type="checkbox" checked={touchOn} onChange={(e) => setTouchOn(e.target.checked)} /></label>
-          <label className="setting-track"><span><strong>Music Style</strong><small>Choose your background melody</small></span><select value={musicStyle} onChange={(e) => setMusicStyle(e.target.value)}><option value="piano">Soft Piano</option><option value="ambient">Calm Ambient</option><option value="classic">Classic Melody</option></select></label>
+          <label className="setting-track"><span><strong>Background Melody</strong><small>Choose the tune for the whole app</small></span><select value={musicStyle} onChange={(e) => setMusicStyle(e.target.value)}><option value="piano">1. Original Piano Melody</option><option value="custom">2. Custom Piano Melody</option></select></label>
+             <label className="setting-track"><span><strong>Music Volume</strong><small>{Math.round(musicVolume * 100)}%</small></span><input type="range" min="0" max="100" value={Math.round(musicVolume * 100)} onChange={(e) => setMusicVolume(Number(e.target.value) / 100)} style={{width:"100%"}} /></label>
             <div className="setting-row"><span><strong>Game Invitations</strong><small>{pushNotificationStatus}</small></span><button className={pushNotificationsEnabled ? "online-secondary-button" : "signup-google-button"} style={{width:"auto",minHeight:38,padding:"8px 14px",flexShrink:0}} onClick={pushNotificationsEnabled ? disableGameNotifications : enableGameNotifications}>{pushNotificationsEnabled ? "Disable" : "Enable"}</button></div>
         </section>
       </div>}
