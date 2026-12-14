@@ -2208,7 +2208,7 @@ function App() {
             <div className="setting-row"><span><strong>Game Invitations</strong><small>{pushNotificationStatus}</small></span><button className={pushNotificationsEnabled ? "online-secondary-button" : "signup-google-button"} style={{width:"auto",minHeight:38,padding:"8px 14px",flexShrink:0}} onClick={pushNotificationsEnabled ? disableGameNotifications : enableGameNotifications}>{pushNotificationsEnabled ? "Disable" : "Enable"}</button></div>
         </section>
       </div>}
-      {state.variant !== "fun" ? (
+      {(mode !== "online" || ["playing", "finished"].includes(onlineRoom?.status)) && (state.variant !== "fun" ? (
         <section className="king-control-bar" aria-label="King power controls">
           <button className="icon-button" onClick={() => { setExitConfirmError(""); setExitConfirmOpen(true); }} aria-label="Exit game">{icons.back}</button>
           <div className="king-control-status">
@@ -2223,8 +2223,8 @@ function App() {
           <strong>Little Chess · Fun Mode</strong>
           <button className={powerMoveArmed ? "power-move-button armed" : "power-move-button"} onClick={() => setPowerMoveArmed((armed) => !armed)} disabled={!powerMoves[state.turn] || winner || thinking || (mode === "ai" && state.turn === 2) || (mode === "online" && !canPlayOnline)}>{powerMoveArmed ? "Choose point" : "⚡ Power Move"}</button>
         </section>
-      )}
-      {state.variant === "fun" && <section className="fun-mode-panel">
+      ))}
+      {mode !== "online" || ["playing", "finished"].includes(onlineRoom?.status) ? state.variant === "fun" && <section className="fun-mode-panel">
         <div><strong>✨ Surprise Challenge</strong><span>{funChallenge ? (funChallenge.player === state.turn ? funChallenge.text + " (" + funChallenge.remaining + " turns left)" : "Opponent challenge: " + funChallenge.remaining + " turns left") : "Challenge complete!"}</span></div>
         <div className="fun-score-row"><span>Player 1 bonus: {funBonuses[1]} · Combo: {funCombos[1]}</span><span>Player 2 bonus: {funBonuses[2]} · Combo: {funCombos[2]}</span></div>
         <button className={powerMoveArmed ? "power-move-button armed" : "power-move-button"} onClick={() => setPowerMoveArmed((armed) => !armed)} disabled={!powerMoves[state.turn] || winner || thinking || (mode === "ai" && state.turn === 2) || (mode === "online" && !canPlayOnline)}>{powerMoveArmed ? "Choose any empty point…" : powerMoves[state.turn] ? "⚡ Use Power Move" : "Power Move Used"}</button>
@@ -2233,6 +2233,7 @@ function App() {
       {kingKillAnnouncement && <div role="alert" aria-live="assertive" style={{ position: "fixed", zIndex: 10000, top: "14%", left: "50%", transform: "translateX(-50%)", width: "min(92vw, 440px)", padding: "14px 18px", borderRadius: 16, background: "linear-gradient(135deg, #102b4e, #0752a4)", color: "#fff", border: "2px solid #e8cf91", boxShadow: "0 12px 34px rgba(0,0,0,.4)", textAlign: "center", fontWeight: 800, pointerEvents: "none" }}>{kingKillAnnouncement}</div>}
       {mode === "online" && googleUser ? (
         <div className={`online-game-layout ${["playing", "finished"].includes(onlineRoom?.status) ? "online-match-active" : ""}`}>
+          {["playing", "finished"].includes(onlineRoom?.status) && <>
           <section className="online-board-column">
             <div className={`player-info-bar player-info-top ${state.turn === 1 ? "active" : ""}`}>
               <div className="mini-piece gold" />
@@ -2268,6 +2269,7 @@ function App() {
               </div>;
             })()}
             {onlineReaction && <div className="online-floating-reaction" key={onlineReaction.id}><span>{onlineReaction.emoji || "💬"}</span><strong>{onlineReaction.message}</strong><small>{onlineReaction.sender || "Player"}</small></div>}
+          </>}
           </section>
           {!["playing", "finished"].includes(onlineRoom?.status) && <aside className="online-side-panel">
                   {mode === "online" && googleUser && (
@@ -2304,11 +2306,11 @@ function App() {
               <button className="secondary" onClick={finishPendingCapture}>Finish Turn</button>
             </div>
           )}
-          <div className="game-actions">
+          {["playing", "finished"].includes(onlineRoom?.status) && <div className="game-actions">
             <button onClick={undo} disabled={mode === "online" || !history.length}><span>{icons.undo}</span><small>Undo</small></button>
             <button onClick={() => restart()} disabled={mode === "online"}><span>{icons.restart}</span><small>Restart</small></button>
             <button onClick={() => setScreen("rules")}><span>{icons.rules}</span><small>Rules</small></button>
-          </div>
+          </div>}
           </aside>}
         </div>
       ) : mode !== "online" ? (
