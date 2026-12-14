@@ -2217,7 +2217,7 @@ function App() {
               return <div className="online-reaction-tools">
                 <div className="online-turn-timer" aria-label="Turn timer"><span style={{width: Math.min(100, turnElapsed / 30 * 100) + "%"}} /></div>
                 <div className="online-reaction-row">
-                  {["بھائی کیا مسئلہ ہے؟ جلدی چلو!","سو گئے کیا؟ چال چلو یار!","ٹائم نکل رہا ہے! ⏳","واہ کیا چال ہے! 👏","چیک / خطرناک! 🔥"].map((message) => <button key={message} className="online-reaction-button" onClick={() => sendLittleChessReaction(message)} disabled={!reactionReady} title={message}>{message}</button>)}
+                  {[{message:"بھائی کیا مسئلہ ہے؟ جلدی چلو!",emoji:"😅",label:"جلدی چلو"},{message:"سو گئے کیا؟ چال چلو یار!",emoji:"😴",label:"سو گئے؟"},{message:"ٹائم نکل رہا ہے! ⏳",emoji:"⏳",label:"ٹائم"},{message:"واہ کیا چال ہے! 👏",emoji:"👏",label:"واہ"},{message:"چیک / خطرناک! 🔥",emoji:"🔥",label:"خطرناک"}].map((sticker) => <button key={sticker.message} className="online-reaction-button" onClick={() => sendLittleChessReaction(sticker.message,sticker.emoji)} disabled={!reactionReady} title={sticker.message}>{sticker.emoji} {sticker.label}</button>)}
                   {opponentThinking && turnElapsed >= 10 && <button className="online-nudge-button" onClick={() => sendLittleChessReaction("جلدی چلو! ⏳","⏳")} disabled={!reactionReady}>جلدی چلو</button>}
                 </div>
               </div>;
