@@ -1126,6 +1126,19 @@ body:has(.game-screen) {
 }
 
 
+/* Defensive match-state isolation: never show lobby controls beneath an active board. */
+.game-screen.online-match-active .online-side-panel,
+.game-screen.online-match-active .online-lobby-panel,
+.game-screen.online-match-active .online-room-actions,
+.game-screen.online-match-active .online-room-info,
+.game-screen.online-match-active .online-users-panel,
+.game-screen.online-match-active .online-invites-panel {
+  display: none !important;
+}
+.game-screen.online-match-active .online-board-column .wood-board {
+  max-height: min(calc(100dvh - 190px), calc(100svh - 190px));
+}
+
 /* Online reactions and turn pacing; existing Little Chess board geometry is untouched. */
 .online-reaction-tools { position:fixed; z-index:90; left:50%; bottom:max(8px, env(safe-area-inset-bottom)); transform:translateX(-50%); width:min(94vw,620px); box-sizing:border-box; display:grid; gap:6px; margin:0; padding:7px 9px; border:1px solid rgba(218,190,130,.4); border-radius:14px; background:rgba(9,23,45,.96); box-shadow:0 8px 24px rgba(0,0,0,.35); }
 .online-turn-timer { height:4px; overflow:hidden; border-radius:99px; background:rgba(255,255,255,.14); }

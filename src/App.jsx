@@ -2269,10 +2269,10 @@ function App() {
               </div>;
             })()}
             {onlineReaction && <div className="online-floating-reaction" key={onlineReaction.id}><span>{onlineReaction.emoji || "💬"}</span><strong>{onlineReaction.message}</strong><small>{onlineReaction.sender || "Player"}</small></div>}
-          </>}
           </section>
+          </>}
           {!["playing", "finished"].includes(onlineRoom?.status) && <aside className="online-side-panel">
-                  {mode === "online" && googleUser && (
+                  {mode === "online" && googleUser && !["playing", "finished"].includes(onlineRoom?.status) && (
         <section className="online-room-panel online-lobby-panel">
           <div className="online-panel-heading">Play Online</div>
           <div className="online-account-line">Signed in: {googleUser.email || googleUser.user_metadata?.full_name || "Google account"}</div>
