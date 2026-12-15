@@ -280,8 +280,8 @@ function App() {
       onlineGameStateRef.current = null;
       onlineGameStateRef.current = null;
       setExitConfirmOpen(false);
-      setScreen("game");
-      setOnlineStatus("آپ واپس آن لائن لابی میں آ گئے ہیں۔ نیا روم بنائیں یا کسی روم میں شامل ہوں۔");
+      setScreen("modes");
+      setOnlineStatus("آپ آن لائن گیم سے باہر آ گئے ہیں۔");
     } catch (error) {
       setExitConfirmError(error.message || "Could not close the game. Please try again.");
     } finally { setExitConfirmBusy(false); }
