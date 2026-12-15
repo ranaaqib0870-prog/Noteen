@@ -2269,6 +2269,7 @@ function App() {
               </div>;
             })()}
             {onlineReaction && <div className="online-floating-reaction" key={onlineReaction.id}><span>{onlineReaction.emoji || "💬"}</span><strong>{onlineReaction.message}</strong><small>{onlineReaction.sender || "Player"}</small></div>}
+          </section>
           </>}
           {!["playing", "finished"].includes(onlineRoom?.status) && <aside className="online-side-panel">
                   {mode === "online" && googleUser && !["playing", "finished"].includes(onlineRoom?.status) && (
