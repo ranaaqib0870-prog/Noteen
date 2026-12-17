@@ -1861,6 +1861,22 @@ function App() {
     );
   }
 
+  // Keep the sign-in portal hidden until the persisted Supabase session has been restored.
+  // A returning player should never see Sign Up flash briefly during app startup.
+  if ((screen === "welcome" || screen === "auth") && !sharedAuthReady) {
+    return (
+      <main className="app-shell menu-screen signup-screen" style={{ minHeight: "100svh", display: "grid", placeItems: "center", padding: 24 }}>
+        <section className="signup-card" style={{ width: "min(100%, 420px)", textAlign: "center" }}>
+          <div className="signup-emblem"><span>NT</span><i>♟</i></div>
+          <p className="eyebrow">ONE ACCOUNT · TWO GAMES</p>
+          <h2>Welcome Back</h2>
+          <p>آپ کا محفوظ اکاؤنٹ چیک ہو رہا ہے…</p>
+          <div className="signup-loading" role="status" aria-live="polite">Checking your saved account…</div>
+        </section>
+      </main>
+    );
+  }
+
   if (screen === "welcome") {
     return (
       <main className="app-shell menu-screen signup-screen">
