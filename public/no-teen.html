@@ -186,7 +186,6 @@ seeOnlineBtn.style.display=mode.value==='online'?'block':'none';
 seeOnlineBtn.addEventListener('click',()=>{const box=document.getElementById('onlineUsersBox');const visible=box.style.display!=='none';box.style.display=visible?'none':'block';seeOnlineBtn.textContent=visible?'آن لائن کھلاڑی دیکھیں':'آن لائن کھلاڑی چھپائیں';});
 let supabase=null;
 let onlineUser=null, onlineRoom=null, roomChannel=null, presenceChannel=null, inviteChannel=null, onlineUsers=[], sendingMove=false, authSubscription=null;
-const coinRewardNotifiedRooms = new Set();
 let turnStartedAt=Date.now(), lastRoomTurnKey=null, reactionCooldownUntil=0, reactionCooldownTimer=null;
 async function ensureSupabase(){
  if(!supabase){
@@ -400,10 +399,6 @@ window.addEventListener('message',async(event)=>{
 function applyRoomSnapshot(r){
  if(!r||!onlineRoom)return;
  onlineRoom=r;
- if(r.status==='finished'&&r.winner_id===onlineUser?.id&&!coinRewardNotifiedRooms.has(r.id)){
-  coinRewardNotifiedRooms.add(r.id);
-  try{window.parent.postMessage({type:'NO_TEEN_MATCH_FINISHED',roomId:r.id,winnerId:r.winner_id},location.origin);}catch{}
- }
  document.body.classList.toggle('nt-game-active',mode.value!=='online'||!!onlineRoom&&['playing','finished'].includes(onlineRoom.status));remoteSelection=null;updateRoomPlayerNames();
  turn=r.current_turn===r.host_id?'W':'B';
  const roomTurnKey=r.id+':'+r.current_turn;
