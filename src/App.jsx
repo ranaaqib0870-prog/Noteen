@@ -193,6 +193,7 @@ function App() {
   const [coinWalletLoading, setCoinWalletLoading] = useState(false);
   const [coinWalletBusy, setCoinWalletBusy] = useState(false);
   const [coinWalletMessage, setCoinWalletMessage] = useState("");
+  const [dailyRewardClaimed, setDailyRewardClaimed] = useState(false);
   const dailyRewardAttemptedRef = useRef(new Set());
   const [legalPage, setLegalPage] = useState(null);
   const [musicStyle, setMusicStyle] = useState(savedAudioSettings?.musicStyle === "custom" ? "custom" : "piano");
@@ -1779,20 +1780,24 @@ function App() {
     setCoinWalletLoading(true);
     try {
       const client = await getOnlineClient();
-      const [walletResult, transactionResult, itemResult, inventoryResult] = await Promise.all([
+      const pakistanDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Karachi", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+      const [walletResult, transactionResult, itemResult, inventoryResult, dailyClaimResult] = await Promise.all([
         client.rpc("get_coin_wallet"),
         client.from("coin_transactions").select("id,amount,balance_type,source,description,created_at").order("created_at", { ascending: false }).limit(12),
         client.from("coin_shop_items").select("id,title,description,category,coin_price").eq("active", true).order("coin_price"),
-        client.from("player_inventory").select("item_id")
+        client.from("player_inventory").select("item_id"),
+        client.from("coin_reward_claims").select("id").eq("reward_type", "daily_login").eq("claim_key", pakistanDay).limit(1)
       ]);
       if (walletResult.error) throw walletResult.error;
       if (transactionResult.error) throw transactionResult.error;
       if (itemResult.error) throw itemResult.error;
       if (inventoryResult.error) throw inventoryResult.error;
+      if (dailyClaimResult.error) throw dailyClaimResult.error;
       setCoinWallet(walletResult.data);
       setCoinTransactions(transactionResult.data || []);
       setCoinShopItems(itemResult.data || []);
       setCoinInventory((inventoryResult.data || []).map((item) => item.item_id));
+      setDailyRewardClaimed((dailyClaimResult.data || []).length > 0);
     } catch (error) {
       setCoinWalletMessage(error.message || "Could not load your coin wallet.");
     } finally {
@@ -1817,6 +1822,7 @@ function App() {
       const { data, error } = await client.rpc("claim_daily_coin_reward");
       if (error) throw error;
       setCoinWallet(data);
+      setDailyRewardClaimed(true);
       setCoinWalletMessage(data.claimed ? "Daily bonus: 10 coins added to your wallet!" : "You have already collected today's daily bonus.");
       await loadCoinWallet();
     } catch (error) {
@@ -1927,8 +1933,8 @@ function App() {
           </section>
         </div>;
       })()}
-      {coinWalletOpen && <div role="presentation" onClick={() => setCoinWalletOpen(false)} style={{position:"fixed",inset:0,zIndex:1600,background:"rgba(2,8,20,.82)",display:"grid",placeItems:"center",padding:14,backdropFilter:"blur(5px)"}}>
-        <section role="dialog" aria-modal="true" aria-label="Coin wallet" onClick={(event) => event.stopPropagation()} style={{width:"min(100%,480px)",maxHeight:"min(90dvh,760px)",overflowY:"auto",border:"1px solid rgba(218,190,130,.55)",borderRadius:22,padding:16,background:"linear-gradient(155deg,#1b3152,#0b1729)",color:"#f7f0df",boxShadow:"0 24px 70px rgba(0,0,0,.5)"}}>
+      {coinWalletOpen && <div role="presentation" onClick={() => setCoinWalletOpen(false)} style={{position:"fixed",inset:0,zIndex:1600,background:"rgba(2,8,20,.82)",display:"grid",placeItems:"center",padding:"max(8px, env(safe-area-inset-top)) 10px max(8px, env(safe-area-inset-bottom))",backdropFilter:"blur(5px)"}}>
+        <section role="dialog" aria-modal="true" aria-label="Coin wallet" onClick={(event) => event.stopPropagation()} style={{width:"min(100%,480px)",maxHeight:"calc(100dvh - 24px)",minHeight:0,overflowY:"auto",overscrollBehavior:"contain",boxSizing:"border-box",WebkitOverflowScrolling:"touch",border:"1px solid rgba(218,190,130,.55)",borderRadius:22,padding:16,background:"linear-gradient(155deg,#1b3152,#0b1729)",color:"#f7f0df",boxShadow:"0 24px 70px rgba(0,0,0,.5)"}}>
           <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10}}>
             <div><small style={{color:"#e7cb91",letterSpacing:".08em",fontWeight:800}}>NO TEEN + LITTLE CHESS</small><h2 style={{margin:"4px 0 0",color:"#f2d69b"}}>🪙 Coin Wallet</h2></div>
             <button className="settings-close" onClick={() => setCoinWalletOpen(false)} aria-label="Close wallet">×</button>
@@ -1944,7 +1950,7 @@ function App() {
             <div style={{marginTop:12,padding:13,border:"1px solid rgba(218,190,130,.3)",borderRadius:14,background:"rgba(255,255,255,.05)"}}>
               <strong style={{color:"#f2d69b"}}>🎁 Daily login reward</strong>
               <p style={{fontSize:13,opacity:.82,margin:"5px 0 10px"}}>Collect 10 free coins once per day. Verified match-win rewards will be added after server-side fair-play checks are ready.</p>
-              <button className="online-primary-button" style={{width:"100%"}} onClick={claimDailyCoinBonus} disabled={coinWalletBusy || coinWalletLoading}>{coinWalletBusy ? "Please wait…" : "Collect 10 Daily Coins"}</button>
+              <button className="coin-wallet-action" style={{width:"100%",minHeight:46,borderRadius:11,border:"1px solid #f3d99d",background:dailyRewardClaimed?"rgba(115,190,139,.18)":"linear-gradient(135deg,#f2d99d,#c59b55)",color:dailyRewardClaimed?"#9ce0ae":"#14243b",fontWeight:900,fontSize:15,boxShadow:dailyRewardClaimed?"none":"0 5px 16px rgba(0,0,0,.22)",cursor:dailyRewardClaimed?"default":"pointer",opacity:coinWalletBusy?0.75:1}} onClick={claimDailyCoinBonus} disabled={dailyRewardClaimed || coinWalletBusy || coinWalletLoading}>{coinWalletBusy ? "Please wait…" : dailyRewardClaimed ? "✓ Collected Today" : "🎁 Collect 10 Daily Coins"}</button>
             </div>
             <div style={{marginTop:15}}>
               <h3 style={{color:"#f2d69b",margin:"0 0 9px"}}>🛍️ Coin Shop · Special Items</h3>
@@ -1953,7 +1959,7 @@ function App() {
                   const owned = coinInventory.includes(item.id);
                   return <div key={item.id} style={{padding:11,borderRadius:12,border:"1px solid rgba(255,255,255,.13)",display:"flex",alignItems:"center",justifyContent:"space-between",gap:10}}>
                     <div style={{minWidth:0}}><strong>{item.title}</strong><small style={{display:"block",opacity:.7,marginTop:3}}>{item.description}</small><small style={{color:"#e7cb91"}}>🪙 {item.coin_price} coins</small></div>
-                    <button className={owned ? "online-secondary-button" : "online-primary-button"} style={{minWidth:88,flexShrink:0}} disabled={owned || coinWalletBusy || coinWalletLoading} onClick={() => purchaseCoinItem(item)}>{owned ? "Owned" : "Unlock"}</button>
+                    <button className="coin-wallet-action" style={{minWidth:88,minHeight:42,flexShrink:0,borderRadius:10,border:"1px solid #e8ca8b",padding:"7px 12px",background:owned?"rgba(115,190,139,.16)":"linear-gradient(135deg,#f2d99d,#c59b55)",color:owned?"#9ce0ae":"#14243b",fontWeight:850,boxShadow:owned?"none":"0 4px 12px rgba(0,0,0,.18)",cursor:owned?"default":"pointer"}} disabled={owned || coinWalletBusy || coinWalletLoading} onClick={() => purchaseCoinItem(item)}>{owned ? "Owned" : "Unlock"}</button>
                   </div>;
                 })}
               </div>
@@ -1961,7 +1967,7 @@ function App() {
             <div style={{marginTop:15,padding:13,borderRadius:14,border:"1px solid rgba(218,190,130,.25)"}}>
               <h3 style={{color:"#f2d69b",margin:"0 0 7px"}}>💳 Coin Packages</h3>
               <p style={{fontSize:12,opacity:.8,margin:"0 0 8px"}}>Paid coin packages will be enabled only after approved billing and store-policy setup.</p>
-              {[[500,"Rs 100"],[1200,"Rs 200"],[3000,"Rs 450"],[7000,"Rs 900"]].map(([amount,price]) => <div key={amount} style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,padding:"7px 0",borderTop:"1px solid rgba(255,255,255,.1)"}}><span>{amount.toLocaleString()} coins</span><span style={{color:"#e7cb91"}}>{price}</span><button className="online-secondary-button" disabled style={{minWidth:90}}>Coming soon</button></div>)}
+              {[[500,"Rs 100"],[1200,"Rs 200"],[3000,"Rs 450"],[7000,"Rs 900"]].map(([amount,price]) => <div key={amount} style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,padding:"7px 0",borderTop:"1px solid rgba(255,255,255,.1)"}}><span>{amount.toLocaleString()} coins</span><span style={{color:"#e7cb91"}}>{price}</span><button className="coin-wallet-action" disabled style={{minWidth:90,minHeight:38,borderRadius:9,border:"1px solid rgba(232,202,139,.5)",background:"rgba(218,190,130,.12)",color:"#e5d2a6",fontWeight:750,opacity:.75}}>Coming soon</button></div>)}
             </div>
             <div style={{marginTop:15}}>
               <h3 style={{color:"#f2d69b",margin:"0 0 7px"}}>Recent Wallet Activity</h3>
