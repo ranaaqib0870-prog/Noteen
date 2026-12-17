@@ -194,6 +194,7 @@ function App() {
   const [coinWalletBusy, setCoinWalletBusy] = useState(false);
   const [coinWalletMessage, setCoinWalletMessage] = useState("");
   const rewardedCoinRoomsRef = useRef(new Set());
+  const dailyRewardAttemptedRef = useRef(new Set());
   const [legalPage, setLegalPage] = useState(null);
   const [musicStyle, setMusicStyle] = useState(savedAudioSettings?.musicStyle === "custom" ? "custom" : "piano");
   const [musicVolume, setMusicVolume] = useState(Number.isFinite(savedAudioSettings?.musicVolume) ? Math.min(1, Math.max(0, savedAudioSettings.musicVolume)) : 0.8);
@@ -489,6 +490,24 @@ function App() {
   };
 
   useEffect(() => {
+    if (!sharedAuthReady || !googleUser?.id || guestMode || dailyRewardAttemptedRef.current.has(googleUser.id)) return;
+    dailyRewardAttemptedRef.current.add(googleUser.id);
+    let active = true;
+    (async () => {
+      try {
+        const client = await getOnlineClient();
+        const { data, error } = await client.rpc("claim_daily_coin_reward");
+        if (error) throw error;
+        if (active && data?.claimed) setCoinWalletMessage("Daily login bonus: 10 coins added to your shared wallet!");
+        if (active && coinWalletOpen) await loadCoinWallet();
+      } catch (error) {
+        if (active) setCoinWalletMessage(error.message || "Daily login reward could not be processed.");
+      }
+    })();
+    return () => { active = false; };
+  }, [sharedAuthReady, googleUser?.id, guestMode, coinWalletOpen]);
+
+  useEffect(() => {
     if (mode !== "online" || onlineRoom?.status !== "finished" || !googleUser?.id || onlineRoom.winner_id !== googleUser.id) return;
     const roomId = onlineRoom.id;
     if (!roomId || rewardedCoinRoomsRef.current.has(roomId)) return;
@@ -510,7 +529,7 @@ function App() {
 
   useEffect(() => {
     const onNoTeenMatchFinished = async (event) => {
-      if (event.origin !== window.location.origin || event.source == null || event.data?.type !== "NO_TEEN_MATCH_FINISHED") return;
+      if (event.origin !== window.location.origin || event.source !== document.querySelector('iframe[title="NO TEEN classic game"]')?.contentWindow || event.data?.type !== "NO_TEEN_MATCH_FINISHED") return;
       if (!googleUser?.id || event.data.winnerId !== googleUser.id || !event.data.roomId) return;
       try {
         const client = await getOnlineClient();
