@@ -192,6 +192,21 @@ function App() {
   const [coinInventory, setCoinInventory] = useState([]);
   const [coinEquippedItems, setCoinEquippedItems] = useState([]);
   const [coinAchievements, setCoinAchievements] = useState(null);
+  const [practiceAchievements, setPracticeAchievements] = useState(() => {
+    try {
+      const saved = JSON.parse(window.localStorage.getItem("no-teen-practice-achievements") || "{}");
+      return {
+        littleChessComputer: Number(saved.littleChessComputer) || 0,
+        littleChessTwoPlayer: Number(saved.littleChessTwoPlayer) || 0,
+        noTeenComputer: Number(saved.noTeenComputer) || 0,
+        noTeenTwoPlayer: Number(saved.noTeenTwoPlayer) || 0
+      };
+    } catch {
+      return { littleChessComputer: 0, littleChessTwoPlayer: 0, noTeenComputer: 0, noTeenTwoPlayer: 0 };
+    }
+  });
+  const practiceRecordedRef = useRef(false);
+  const practiceEventIdsRef = useRef(new Set());
   const [matchEquippedItems, setMatchEquippedItems] = useState([]);
   const [coinWalletLoading, setCoinWalletLoading] = useState(false);
   const [coinWalletBusy, setCoinWalletBusy] = useState(false);
@@ -514,6 +529,47 @@ function App() {
   const kingDeathPending = [1, 2].some((player) => previousKingPointsRef.current?.[player] != null && state.kingPoints?.[player] == null);
   const visibleWinner = winner && !kingDeathEffect && !kingDeathPending ? winner : null;
 
+  const recordPracticeWin = (achievementKey) => {
+    setPracticeAchievements((current) => {
+      const next = { ...current, [achievementKey]: (Number(current[achievementKey]) || 0) + 1 };
+      try { window.localStorage.setItem("no-teen-practice-achievements", JSON.stringify(next)); } catch {}
+      return next;
+    });
+  };
+
+  useEffect(() => {
+    if (!visibleWinner) {
+      practiceRecordedRef.current = false;
+      return;
+    }
+    if (screen !== "game" || mode === "online" || practiceRecordedRef.current) return;
+    practiceRecordedRef.current = true;
+    if (mode === "ai") {
+      if (visibleWinner === 1) recordPracticeWin("littleChessComputer");
+    } else if (mode === "local") {
+      recordPracticeWin("littleChessTwoPlayer");
+    }
+  }, [visibleWinner, mode, screen]);
+
+  useEffect(() => {
+    const onPracticeWin = (event) => {
+      if (event.origin !== window.location.origin || event.data?.type !== "NO_TEEN_PRACTICE_WIN") return;
+      const frame = document.querySelector('iframe[title="NO TEEN classic game"]');
+      if (!frame || event.source !== frame.contentWindow) return;
+      const { mode: gameMode, winner: gameWinner, matchId } = event.data;
+      if (!matchId || !["cpu", "local"].includes(gameMode) || !["W", "B"].includes(gameWinner)) return;
+      if (practiceEventIdsRef.current.has(matchId)) return;
+      practiceEventIdsRef.current.add(matchId);
+      if (gameMode === "cpu") {
+        if (gameWinner === "W") recordPracticeWin("noTeenComputer");
+      } else {
+        recordPracticeWin("noTeenTwoPlayer");
+      }
+    };
+    window.addEventListener("message", onPracticeWin);
+    return () => window.removeEventListener("message", onPracticeWin);
+  }, []);
+
   useEffect(() => {
     if (mode !== "online" || onlineRoom?.status !== "finished") return;
     // A player may leave before the board has a natural winner state. The room
@@ -536,6 +592,7 @@ function App() {
   const canPlayOnline = mode !== "online" || (onlineRoom?.status === "playing" && onlineRoom.current_turn === onlineUserRef.current?.id && !onlineBusy);
 
   const restart = (nextMode = mode, nextVariant = gameVariant, nextDifficulty = difficulty) => {
+    practiceRecordedRef.current = false;
     clearTimeout(kingDeathTimer.current);
     setKingDeathEffect(null);
     const nextLayoutId = nextVariant === "hard" ? getLayoutIdForDifficulty(nextDifficulty, state.layoutId) : "classic";
@@ -2199,6 +2256,20 @@ function App() {
           <h2>Select a Game</h2>
           <p className="game-choice-subtitle">دو گیمز میں سے ایک منتخب کریں</p>
           <button className="update-button" style={{marginTop:12}} onClick={installApp} disabled={isInstalled} aria-label="Install NO TEEN app">{isInstalled ? "✓ App Installed" : "⬇ Install NO TEEN App"}</button>
+        </section>
+
+        <section aria-label="Practice achievements" style={{margin:"0 auto 18px",width:"min(100%,560px)",padding:14,borderRadius:16,border:"1px solid rgba(218,190,130,.35)",background:"rgba(13,30,54,.72)"}}>
+          <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,marginBottom:10}}>
+            <strong style={{color:"#f2d69b"}}>🏆 Practice Achievements</strong>
+            <small style={{opacity:.7}}>Saved on this device</small>
+          </div>
+          <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:9}}>
+            <div style={{padding:10,borderRadius:11,background:"rgba(255,255,255,.05)"}}><b style={{display:"block",fontSize:21,color:"#f2d69b"}}>{practiceAchievements.littleChessComputer}</b><small>Little Chess · Computer wins</small></div>
+            <div style={{padding:10,borderRadius:11,background:"rgba(255,255,255,.05)"}}><b style={{display:"block",fontSize:21,color:"#f2d69b"}}>{practiceAchievements.littleChessTwoPlayer}</b><small>Little Chess · 2-player wins</small></div>
+            <div style={{padding:10,borderRadius:11,background:"rgba(255,255,255,.05)"}}><b style={{display:"block",fontSize:21,color:"#f2d69b"}}>{practiceAchievements.noTeenComputer}</b><small>NO TEEN · Computer wins</small></div>
+            <div style={{padding:10,borderRadius:11,background:"rgba(255,255,255,.05)"}}><b style={{display:"block",fontSize:21,color:"#f2d69b"}}>{practiceAchievements.noTeenTwoPlayer}</b><small>NO TEEN · 2-player wins</small></div>
+          </div>
+          <small style={{display:"block",marginTop:9,opacity:.65}}>Practice trophies only — offline games do not add Wallet Coins.</small>
         </section>
 
         {googleUser && !guestMode && <section className="mode-list see-online-list">
