@@ -193,7 +193,6 @@ function App() {
   const [coinWalletLoading, setCoinWalletLoading] = useState(false);
   const [coinWalletBusy, setCoinWalletBusy] = useState(false);
   const [coinWalletMessage, setCoinWalletMessage] = useState("");
-  const rewardedCoinRoomsRef = useRef(new Set());
   const dailyRewardAttemptedRef = useRef(new Set());
   const [legalPage, setLegalPage] = useState(null);
   const [musicStyle, setMusicStyle] = useState(savedAudioSettings?.musicStyle === "custom" ? "custom" : "piano");
@@ -506,44 +505,6 @@ function App() {
     })();
     return () => { active = false; };
   }, [sharedAuthReady, googleUser?.id, guestMode, coinWalletOpen]);
-
-  useEffect(() => {
-    if (mode !== "online" || onlineRoom?.status !== "finished" || !googleUser?.id || onlineRoom.winner_id !== googleUser.id) return;
-    const roomId = onlineRoom.id;
-    if (!roomId || rewardedCoinRoomsRef.current.has(roomId)) return;
-    rewardedCoinRoomsRef.current.add(roomId);
-    let active = true;
-    (async () => {
-      try {
-        const client = await getOnlineClient();
-        const { data, error } = await client.rpc("claim_coin_match_reward", { p_room_id: roomId });
-        if (error) throw error;
-        if (active && data?.claimed) setOnlineStatus((current) => [current, "You earned 20 coins for your first verified win today!"].filter(Boolean).join(" "));
-        if (active && coinWalletOpen) await loadCoinWallet();
-      } catch (error) {
-        if (active) setOnlineStatus((current) => [current, error.message || "Coin reward could not be processed."].filter(Boolean).join(" "));
-      }
-    })();
-    return () => { active = false; };
-  }, [mode, onlineRoom?.id, onlineRoom?.status, onlineRoom?.winner_id, googleUser?.id]);
-
-  useEffect(() => {
-    const onNoTeenMatchFinished = async (event) => {
-      if (event.origin !== window.location.origin || event.source !== document.querySelector('iframe[title="NO TEEN classic game"]')?.contentWindow || event.data?.type !== "NO_TEEN_MATCH_FINISHED") return;
-      if (!googleUser?.id || event.data.winnerId !== googleUser.id || !event.data.roomId) return;
-      try {
-        const client = await getOnlineClient();
-        const { data, error } = await client.rpc("claim_coin_match_reward", { p_room_id: event.data.roomId });
-        if (error) throw error;
-        if (data?.claimed) setCoinWalletMessage("You earned 20 coins for your first verified NO TEEN win today!");
-        if (coinWalletOpen) await loadCoinWallet();
-      } catch (error) {
-        setCoinWalletMessage(error.message || "NO TEEN coin reward could not be processed.");
-      }
-    };
-    window.addEventListener("message", onNoTeenMatchFinished);
-    return () => window.removeEventListener("message", onNoTeenMatchFinished);
-  }, [googleUser?.id, coinWalletOpen]);
 
   const winner = getWinner(state);
   const kingDeathPending = [1, 2].some((player) => previousKingPointsRef.current?.[player] != null && state.kingPoints?.[player] == null);
@@ -1982,7 +1943,7 @@ function App() {
             </div>
             <div style={{marginTop:12,padding:13,border:"1px solid rgba(218,190,130,.3)",borderRadius:14,background:"rgba(255,255,255,.05)"}}>
               <strong style={{color:"#f2d69b"}}>🎁 Daily login reward</strong>
-              <p style={{fontSize:13,opacity:.82,margin:"5px 0 10px"}}>Collect 10 free coins once per day. Your first verified online win each day earns 20 more coins.</p>
+              <p style={{fontSize:13,opacity:.82,margin:"5px 0 10px"}}>Collect 10 free coins once per day. Verified match-win rewards will be added after server-side fair-play checks are ready.</p>
               <button className="online-primary-button" style={{width:"100%"}} onClick={claimDailyCoinBonus} disabled={coinWalletBusy || coinWalletLoading}>{coinWalletBusy ? "Please wait…" : "Collect 10 Daily Coins"}</button>
             </div>
             <div style={{marginTop:15}}>
