@@ -2025,7 +2025,7 @@ function App() {
               <div style={{display:"grid",gridTemplateColumns:"repeat(3,minmax(0,1fr))",gap:8,marginTop:10,textAlign:"center"}}>
                 <div><b style={{display:"block",fontSize:22,color:"#f2d69b"}}>{coinAchievements?.total_wins ?? 0}</b><small>Wins</small></div>
                 <div><b style={{display:"block",fontSize:22,color:"#f2d69b"}}>{coinAchievements?.current_win_streak ?? 0}</b><small>Win streak</small></div>
-                <div><b style={{display:"block',fontSize:22,color:"#f2d69b"}}>{coinAchievements?.best_win_streak ?? 0}</b><small>Best streak</small></div>
+                <div><b style={{display:"block",fontSize:22,color:"#f2d69b"}}>{coinAchievements?.best_win_streak ?? 0}</b><small>Best streak</small></div>
               </div>
               <p style={{fontSize:12,opacity:.78,margin:"10px 0 0"}}>Every verified online Little Chess win: +25 coins · 3 total wins: +50 bonus · 10 total wins: +100 bonus.</p>
             </div>
