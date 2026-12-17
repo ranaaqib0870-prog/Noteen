@@ -191,6 +191,7 @@ function App() {
   const [coinShopItems, setCoinShopItems] = useState([]);
   const [coinInventory, setCoinInventory] = useState([]);
   const [coinEquippedItems, setCoinEquippedItems] = useState([]);
+  const [coinAchievements, setCoinAchievements] = useState(null);
   const [matchEquippedItems, setMatchEquippedItems] = useState([]);
   const [coinWalletLoading, setCoinWalletLoading] = useState(false);
   const [coinWalletBusy, setCoinWalletBusy] = useState(false);
@@ -1200,7 +1201,7 @@ function App() {
       const winningPlayer = getWinner(next);
       if (winningPlayer) {
         const winnerId = winningPlayer === 1 ? onlineRoom.host_id : onlineRoom.guest_id;
-        const { data: finished, error: finishError } = await client.rpc("finish_game_room", { p_room_id: onlineRoom.id, p_winner_id: winnerId });
+        const { data: finished, error: finishError } = await client.rpc("finish_game_room", { p_room_id: onlineRoom.id, p_winner_id: winnerId, p_natural_finish: true });
         if (finishError) throw finishError;
         applyOnlineRoom(finished);
       }
@@ -1783,13 +1784,14 @@ function App() {
     try {
       const client = await getOnlineClient();
       const pakistanDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Karachi", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
-      const [walletResult, transactionResult, itemResult, inventoryResult, dailyClaimResult, equippedResult] = await Promise.all([
+      const [walletResult, transactionResult, itemResult, inventoryResult, dailyClaimResult, equippedResult, achievementResult] = await Promise.all([
         client.rpc("get_coin_wallet"),
         client.from("coin_transactions").select("id,amount,balance_type,source,description,created_at").order("created_at", { ascending: false }).limit(12),
         client.from("coin_shop_items").select("id,title,description,category,coin_price").eq("active", true).order("coin_price"),
         client.from("player_inventory").select("item_id"),
         client.from("coin_reward_claims").select("id").eq("reward_type", "daily_login").eq("claim_key", pakistanDay).limit(1),
-        client.from("player_equipped_items").select("category,item_id")
+        client.from("player_equipped_items").select("category,item_id"),
+        client.from("player_achievements").select("total_wins,current_win_streak,best_win_streak").maybeSingle()
       ]);
       if (walletResult.error) throw walletResult.error;
       if (transactionResult.error) throw transactionResult.error;
@@ -1797,11 +1799,13 @@ function App() {
       if (inventoryResult.error) throw inventoryResult.error;
       if (dailyClaimResult.error) throw dailyClaimResult.error;
       if (equippedResult.error) throw equippedResult.error;
+      if (achievementResult.error) throw achievementResult.error;
       setCoinWallet(walletResult.data);
       setCoinTransactions(transactionResult.data || []);
       setCoinShopItems(itemResult.data || []);
       setCoinInventory((inventoryResult.data || []).map((item) => item.item_id));
       setCoinEquippedItems(equippedResult.data || []);
+      setCoinAchievements(achievementResult.data || { total_wins: 0, current_win_streak: 0, best_win_streak: 0 });
       setDailyRewardClaimed((dailyClaimResult.data || []).length > 0);
     } catch (error) {
       setCoinWalletMessage(error.message || "Could not load your coin wallet.");
@@ -2013,8 +2017,17 @@ function App() {
             </div>
             <div style={{marginTop:12,padding:13,border:"1px solid rgba(218,190,130,.3)",borderRadius:14,background:"rgba(255,255,255,.05)"}}>
               <strong style={{color:"#f2d69b"}}>🎁 Daily login reward</strong>
-              <p style={{fontSize:13,opacity:.82,margin:"5px 0 10px"}}>Collect 10 free coins once per day. Verified match-win rewards will be added after server-side fair-play checks are ready.</p>
+              <p style={{fontSize:13,opacity:.82,margin:"5px 0 10px"}}>Collect 10 free coins once per day. Win an online match to earn 25 coins; reach 3 wins for +50 coins and 10 wins for +100 coins.</p>
               <button className="coin-wallet-action" style={{width:"100%",minHeight:46,borderRadius:11,border:"1px solid #f3d99d",background:dailyRewardClaimed?"rgba(115,190,139,.18)":"linear-gradient(135deg,#f2d99d,#c59b55)",color:dailyRewardClaimed?"#9ce0ae":"#14243b",fontWeight:900,fontSize:15,boxShadow:dailyRewardClaimed?"none":"0 5px 16px rgba(0,0,0,.22)",cursor:dailyRewardClaimed?"default":"pointer",opacity:coinWalletBusy?0.75:1}} onClick={claimDailyCoinBonus} disabled={dailyRewardClaimed || coinWalletBusy || coinWalletLoading}>{coinWalletBusy ? "Please wait…" : dailyRewardClaimed ? "✓ Collected Today" : "🎁 Collect 10 Daily Coins"}</button>
+            </div>
+            <div style={{marginTop:12,padding:13,border:"1px solid rgba(218,190,130,.3)",borderRadius:14,background:"rgba(255,255,255,.05)"}}>
+              <strong style={{color:"#f2d69b"}}>🏆 Match Achievements</strong>
+              <div style={{display:"grid",gridTemplateColumns:"repeat(3,minmax(0,1fr))",gap:8,marginTop:10,textAlign:"center"}}>
+                <div><b style={{display:"block",fontSize:22,color:"#f2d69b"}}>{coinAchievements?.total_wins ?? 0}</b><small>Wins</small></div>
+                <div><b style={{display:"block",fontSize:22,color:"#f2d69b"}}>{coinAchievements?.current_win_streak ?? 0}</b><small>Win streak</small></div>
+                <div><b style={{display:"block',fontSize:22,color:"#f2d69b"}}>{coinAchievements?.best_win_streak ?? 0}</b><small>Best streak</small></div>
+              </div>
+              <p style={{fontSize:12,opacity:.78,margin:"10px 0 0"}}>Every verified online Little Chess win: +25 coins · 3 total wins: +50 bonus · 10 total wins: +100 bonus.</p>
             </div>
             <div style={{marginTop:15}}>
               <h3 style={{color:"#f2d69b",margin:"0 0 9px"}}>🛍️ Coin Shop · Special Items</h3>
