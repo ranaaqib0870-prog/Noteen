@@ -983,7 +983,15 @@ function App() {
     return inviteUrl.toString();
   };
 
+  const refreshLittleChessInviteExpiry = async () => {
+    const client = await getOnlineClient();
+    const { error } = await client.rpc("refresh_game_room_invitation", { p_room_code: onlineRoom?.room_code });
+    if (error) throw error;
+  };
+
   const copyLittleChessInvitation = async () => {
+    try { await refreshLittleChessInviteExpiry(); }
+    catch (error) { setOnlineStatus(error.message || "Could not prepare a fresh invitation."); return; }
     const inviteUrl = getLittleChessInviteUrl();
     if (!inviteUrl) { setOnlineStatus("Your game room is not ready yet."); return; }
     const textToCopy = "Little Chess invitation — room " + onlineRoom.room_code + String.fromCharCode(10) + inviteUrl;
@@ -997,6 +1005,8 @@ function App() {
 
   const shareLittleChessInvitation = async () => {
     if (!onlineRoom?.room_code) { setOnlineStatus("Your game room is not ready yet."); return; }
+    try { await refreshLittleChessInviteExpiry(); }
+    catch (error) { setOnlineStatus(error.message || "Could not prepare a fresh invitation."); return; }
     const inviteUrl = new URL(getLittleChessInviteUrl());
     const message = `♟️ ${getOnlineDisplayName(googleUser)} نے آپ کو Little Chess کھیلنے کی دعوت دی ہے! دعوت قبول کرنے کے لیے لنک کھولیں۔`;
     try {
@@ -1055,6 +1065,8 @@ function App() {
         applyOnlineRoom(room);
         await watchOnlineRoom(room);
       }
+      const { error: expiryError } = await client.rpc("refresh_game_room_invitation", { p_room_code: room.room_code });
+      if (expiryError) throw expiryError;
       const { data: invite, error } = await client.from("game_invites").insert({
         sender_id: onlineUserRef.current.id, recipient_id: target.user_id, room_id: room.id,
         room_code: room.room_code, sender_name: getOnlineDisplayName(onlineUserRef.current), game: "little-chess"
@@ -1067,6 +1079,11 @@ function App() {
   };
 
   const respondToLittleChessInvite = async (invite, accept) => {
+    if (invite?.created_at && Date.now() - new Date(invite.created_at).getTime() >= 15 * 60 * 1000) {
+      setOnlineInvites((items) => items.filter((item) => item.id !== invite.id));
+      setOnlineStatus("Invitation expired. Ask your friend to send a new invitation.");
+      return;
+    }
     setOnlineBusy(true);
     try {
       const client = await getOnlineClient();
@@ -1286,7 +1303,7 @@ function App() {
           if (status === "SUBSCRIBED") await presenceChannel.track({ user_id: user.id, username: getOnlineDisplayName(user), online_at: new Date().toISOString() });
           else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") setOnlineStatus("Online players connection failed. Check your internet and retry.");
         });
-        const { data, error } = await client.from("game_invites").select("id,sender_id,room_id,room_code,sender_name,created_at").eq("recipient_id", user.id).eq("status", "pending").order("created_at", { ascending: false }).limit(10);
+        const { data, error } = await client.from("game_invites").select("id,sender_id,room_id,room_code,sender_name,created_at").eq("recipient_id", user.id).eq("status", "pending").gte("created_at", new Date(Date.now() - 15 * 60 * 1000).toISOString()).order("created_at", { ascending: false }).limit(10);
         if (error) throw error;
         if (!active) return;
         setOnlineInvites(data || []);
