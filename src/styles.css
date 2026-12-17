@@ -1171,3 +1171,11 @@ body:has(.game-screen) {
   transform: translateY(1px);
   filter: brightness(.97);
 }
+
+
+/* Equipped cosmetic identity in online match player panels */
+.match-player-identity{display:flex;align-items:center;gap:9px;min-width:0;flex:1}
+.match-player-avatar{width:36px;height:36px;min-width:36px;border:2px solid transparent;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.08);box-sizing:border-box}
+.match-player-avatar .mini-piece{width:17px;height:17px}
+.match-champion-badge{display:inline-block;margin-left:3px;color:#f2d69b;filter:drop-shadow(0 1px 3px rgba(0,0,0,.35))}
+.player-info-piece-count{font-size:12px;opacity:.78;white-space:nowrap}
