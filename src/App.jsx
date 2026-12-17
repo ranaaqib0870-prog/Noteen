@@ -197,12 +197,14 @@ function App() {
       const saved = JSON.parse(window.localStorage.getItem("no-teen-practice-achievements") || "{}");
       return {
         littleChessComputer: Number(saved.littleChessComputer) || 0,
-        littleChessTwoPlayer: Number(saved.littleChessTwoPlayer) || 0,
+        littleChessPlayer1: Number(saved.littleChessPlayer1) || 0,
+        littleChessPlayer2: Number(saved.littleChessPlayer2) || 0,
         noTeenComputer: Number(saved.noTeenComputer) || 0,
-        noTeenTwoPlayer: Number(saved.noTeenTwoPlayer) || 0
+        noTeenPlayer1: Number(saved.noTeenPlayer1) || 0,
+        noTeenPlayer2: Number(saved.noTeenPlayer2) || 0
       };
     } catch {
-      return { littleChessComputer: 0, littleChessTwoPlayer: 0, noTeenComputer: 0, noTeenTwoPlayer: 0 };
+      return { littleChessComputer: 0, littleChessPlayer1: 0, littleChessPlayer2: 0, noTeenComputer: 0, noTeenPlayer1: 0, noTeenPlayer2: 0 };
     }
   });
   const practiceRecordedRef = useRef(false);
@@ -547,7 +549,7 @@ function App() {
     if (mode === "ai") {
       if (visibleWinner === 1) recordPracticeWin("littleChessComputer");
     } else if (mode === "local") {
-      recordPracticeWin("littleChessTwoPlayer");
+      recordPracticeWin(visibleWinner === 1 ? "littleChessPlayer1" : "littleChessPlayer2");
     }
   }, [visibleWinner, mode, screen]);
 
@@ -563,7 +565,7 @@ function App() {
       if (gameMode === "cpu") {
         if (gameWinner === "W") recordPracticeWin("noTeenComputer");
       } else {
-        recordPracticeWin("noTeenTwoPlayer");
+        recordPracticeWin(gameWinner === "W" ? "noTeenPlayer1" : "noTeenPlayer2");
       }
     };
     window.addEventListener("message", onPracticeWin);
@@ -2265,9 +2267,11 @@ function App() {
           </div>
           <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:9}}>
             <div style={{padding:10,borderRadius:11,background:"rgba(255,255,255,.05)"}}><b style={{display:"block",fontSize:21,color:"#f2d69b"}}>{practiceAchievements.littleChessComputer}</b><small>Little Chess · Computer wins</small></div>
-            <div style={{padding:10,borderRadius:11,background:"rgba(255,255,255,.05)"}}><b style={{display:"block",fontSize:21,color:"#f2d69b"}}>{practiceAchievements.littleChessTwoPlayer}</b><small>Little Chess · 2-player wins</small></div>
+            <div style={{padding:10,borderRadius:11,background:"rgba(255,255,255,.05)"}}><b style={{display:"block",fontSize:21,color:"#f2d69b"}}>{practiceAchievements.littleChessPlayer1}</b><small>Little Chess · Player 1 wins</small></div>
+            <div style={{padding:10,borderRadius:11,background:"rgba(255,255,255,.05)"}}><b style={{display:"block",fontSize:21,color:"#f2d69b"}}>{practiceAchievements.littleChessPlayer2}</b><small>Little Chess · Player 2 wins</small></div>
             <div style={{padding:10,borderRadius:11,background:"rgba(255,255,255,.05)"}}><b style={{display:"block",fontSize:21,color:"#f2d69b"}}>{practiceAchievements.noTeenComputer}</b><small>NO TEEN · Computer wins</small></div>
-            <div style={{padding:10,borderRadius:11,background:"rgba(255,255,255,.05)"}}><b style={{display:"block",fontSize:21,color:"#f2d69b"}}>{practiceAchievements.noTeenTwoPlayer}</b><small>NO TEEN · 2-player wins</small></div>
+            <div style={{padding:10,borderRadius:11,background:"rgba(255,255,255,.05)"}}><b style={{display:"block",fontSize:21,color:"#f2d69b"}}>{practiceAchievements.noTeenPlayer1}</b><small>NO TEEN · Player 1 wins</small></div>
+            <div style={{padding:10,borderRadius:11,background:"rgba(255,255,255,.05)"}}><b style={{display:"block",fontSize:21,color:"#f2d69b"}}>{practiceAchievements.noTeenPlayer2}</b><small>NO TEEN · Player 2 wins</small></div>
           </div>
           <small style={{display:"block",marginTop:9,opacity:.65}}>Practice trophies only — offline games do not add Wallet Coins.</small>
         </section>
