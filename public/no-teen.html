@@ -169,6 +169,7 @@ const onlinePanel=document.getElementById('onlinePanel'), roomInfo=document.getE
 const requestedMode=new URLSearchParams(location.search).get('mode');
 let cpuDifficulty='medium';
 let finalWinner=null;
+let practiceMatchId=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);
 let winnerReturnTimer=null;function showWinner(winner){finalWinner=winner;const overlay=document.getElementById('winnerResult');const title=document.getElementById('winnerResultTitle');const name=document.getElementById('winnerResultName');if(!overlay||!title||!name)return;const label=winner==='DRAW'?'Game Draw':winner==='W'?(mode.value==='cpu'?'Player Wins!':'Player 1 Wins!'):(mode.value==='cpu'?'Computer Wins!':'Player 2 Wins!');title.textContent=label;name.textContent=winner==='DRAW'?'Match tied':winner==='W'?(mode.value==='cpu'?'You won the game':'Player 1'): (mode.value==='cpu'?'Computer':'Player 2');overlay.hidden=false;if(mode.value==='online'&&onlineRoom?.status==='finished'&&!winnerReturnTimer){winnerReturnTimer=window.setTimeout(async()=>{winnerReturnTimer=null;hideWinner();stopRoomChannel();onlineRoom=null;document.body.classList.remove('nt-game-active');setup();mode.value='online';onlinePanel.style.display='block';document.getElementById('roomControls').style.display='block';onlineMessage('میچ ختم ہو گیا۔ دونوں پلیئرز لابی میں واپس آ گئے ہیں۔ دوبارہ کھیلنے کے لیے نیا روم بنائیں یا جوائن کریں۔');},5000);}}
 function hideWinner(){const overlay=document.getElementById('winnerResult');if(overlay)overlay.hidden=true;finalWinner=null;if(winnerReturnTimer){clearTimeout(winnerReturnTimer);winnerReturnTimer=null;}}
 const cpuDifficultyBox=document.getElementById('cpuDifficulty');
@@ -769,7 +770,8 @@ function showMoveEffect(from,to,player){
  draw();
  setTimeout(()=>{if(moveEffect?.id===id){moveEffect=null;draw();}},700);
 }
-function setup(){hideWinner();turnStartedAt=Date.now();lastRoomTurnKey=null;document.body.classList.toggle('nt-game-active',mode.value!=='online'||!!onlineRoom&&['playing','finished'].includes(onlineRoom.status));board=Array(24).fill(null);turn='W';placed={W:0,B:0};selected=null;lastMove=null;remoteSelection=null;removeMode=false;over=false;history=[];draw();say('سفید کی باری ہے۔ کسی خالی نقطے کو دبائیں اور پہلا مہرہ رکھیں۔');}
+function reportPracticeWin(winner){if(mode.value==='online'||!['W','B'].includes(winner))return;if(mode.value==='cpu'&&winner!=='W')return;try{window.parent.postMessage({type:'NO_TEEN_PRACTICE_WIN',game:'no-teen',mode:mode.value,winner,matchId:practiceMatchId},location.origin);}catch(e){}}
+function setup(){practiceMatchId=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);hideWinner();turnStartedAt=Date.now();lastRoomTurnKey=null;document.body.classList.toggle('nt-game-active',mode.value!=='online'||!!onlineRoom&&['playing','finished'].includes(onlineRoom.status));board=Array(24).fill(null);turn='W';placed={W:0,B:0};selected=null;lastMove=null;remoteSelection=null;removeMode=false;over=false;history=[];draw();say('سفید کی باری ہے۔ کسی خالی نقطے کو دبائیں اور پہلا مہرہ رکھیں۔');}
 function say(t){status.textContent=t}
 function count(c){return board.filter(x=>x===c).length}
 function inMill(i,c){return mills.some(m=>m.includes(i)&&m.every(n=>board[n]===c))}
@@ -866,7 +868,7 @@ function tap(i){if(over||(mode.value==='cpu'&&turn==='B')||(mode.value==='online
  const from=selected, movingPlayer=turn;save();board[i]=turn;board[from]=null;selected=null;if(mode.value==='online')broadcastPieceSelection(null);remoteSelection=null;showMoveEffect(from,i,movingPlayer);
  if(inMill(i,turn)){removeMode=true;draw();say('تین کی قطار! مخالف کا ایک مہرہ ہٹائیں۔');if(mode.value==='online')syncOnlineMove('move-mill');return;}finishTurn();
 }
-function finishTurn(){selected=null;let prev=turn;turn=other(turn);turnStartedAt=Date.now();if(placed.W===9&&placed.B===9){if(count(turn)<3||!hasMove(turn)){over=true;say(`${prev==='W'?'سفید':'کالا'} جیت گیا!`);draw();if(mode.value==='online')syncOnlineMove('finish');showWinner(prev);return;}}
+function finishTurn(){selected=null;let prev=turn;turn=other(turn);turnStartedAt=Date.now();if(placed.W===9&&placed.B===9){if(count(turn)<3||!hasMove(turn)){over=true;say(`${prev==='W'?'سفید':'کالا'} جیت گیا!`);draw();if(mode.value==='online')syncOnlineMove('finish');else reportPracticeWin(prev);showWinner(prev);return;}}
  draw();say(mode.value==='online'?(turn===onlinePlayer()?'آپ کی باری ہے۔':'مخالف کھلاڑی کی باری ہے۔'):`${turn==='W'?'سفید':'کالے'} کی باری ہے۔ ${placed[turn]<9?'خالی جگہ پر مہرہ رکھیں۔':'اپنا مہرہ منتخب کرکے چلائیں۔'}`);
  if(mode.value==='online')syncOnlineMove('turn');
  if(mode.value==='cpu'&&turn==='B'&&!over)setTimeout(cpu,cpuDifficulty==='easy'?1800:cpuDifficulty==='medium'?1300:900);
@@ -910,7 +912,7 @@ function cpu(){
  let moves=[];
  if(placed.B<9){for(let i=0;i<24;i++)if(board[i]===null)moves.push({from:null,to:i});}
  else{for(let i=0;i<24;i++)if(board[i]==='B')for(let j=0;j<24;j++)if(board[j]===null&&(count('B')===3||adj[i].includes(j)))moves.push({from:i,to:j});}
- if(!moves.length){over=true;say('سفید جیت گیا! کمپیوٹر کی کوئی چال نہیں۔');showWinner('W');return;}
+ if(!moves.length){over=true;say('سفید جیت گیا! کمپیوٹر کی کوئی چال نہیں۔');reportPracticeWin('W');showWinner('W');return;}
  // Prefer a move that makes a mill, otherwise block an immediate white mill, else random.
  let chosen=null;
  if(cpuDifficulty!=='easy'){
