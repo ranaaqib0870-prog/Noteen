@@ -1959,7 +1959,7 @@ function App() {
                   const owned = coinInventory.includes(item.id);
                   return <div key={item.id} style={{padding:11,borderRadius:12,border:"1px solid rgba(255,255,255,.13)",display:"flex",alignItems:"center",justifyContent:"space-between",gap:10}}>
                     <div style={{minWidth:0}}><strong>{item.title}</strong><small style={{display:"block",opacity:.7,marginTop:3}}>{item.description}</small><small style={{color:"#e7cb91"}}>🪙 {item.coin_price} coins</small></div>
-                    <button className="coin-wallet-action" style={{minWidth:88,minHeight:42,flexShrink:0,borderRadius:10,border:"1px solid #e8ca8b",padding:"7px 12px",background:owned?"rgba(115,190,139,.16)":"linear-gradient(135deg,#f2d99d,#c59b55)",color:owned?"#9ce0ae":"#14243b",fontWeight:850,boxShadow:owned?"none":"0 4px 12px rgba(0,0,0,.18)",cursor:owned?"default":"pointer"} disabled={owned || coinWalletBusy || coinWalletLoading} onClick={() => purchaseCoinItem(item)}>{owned ? "Owned" : "Unlock"}</button>
+                    <button className="coin-wallet-action" style={{minWidth:88,minHeight:42,flexShrink:0,borderRadius:10,border:"1px solid #e8ca8b",padding:"7px 12px",background:owned?"rgba(115,190,139,.16)":"linear-gradient(135deg,#f2d99d,#c59b55)",color:owned?"#9ce0ae":"#14243b",fontWeight:850,boxShadow:owned?"none":"0 4px 12px rgba(0,0,0,.18)",cursor:owned?"default":"pointer"}} disabled={owned || coinWalletBusy || coinWalletLoading} onClick={() => purchaseCoinItem(item)}>{owned ? "Owned" : "Unlock"}</button>
                   </div>;
                 })}
               </div>
