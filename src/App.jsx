@@ -1269,7 +1269,7 @@ function App() {
       const winningPlayer = getWinner(next);
       if (winningPlayer) {
         const winnerId = winningPlayer === 1 ? onlineRoom.host_id : onlineRoom.guest_id;
-        const { data: finished, error: finishError } = await client.rpc("finish_game_room", { p_room_id: onlineRoom.id, p_winner_id: winnerId });
+        const { data: finished, error: finishError } = await client.rpc("finish_game_room", { p_room_id: onlineRoom.id, p_winner_id: winnerId, p_natural_finish: true });
         if (finishError) throw finishError;
         applyOnlineRoom(finished);
       }
