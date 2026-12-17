@@ -267,6 +267,7 @@ async function loadPendingInvites(){
  const {data,error}=await supabase.from('game_invites')
   .select('id,sender_id,room_id,room_code,sender_name,created_at')
   .eq('recipient_id',onlineUser.id).eq('status','pending')
+  .gte('created_at',new Date(Date.now()-15*60*1000).toISOString())
   .order('created_at',{ascending:false}).limit(20);
  if(error){onlineMessage('دعوتیں لوڈ نہیں ہو سکیں: '+error.message);return;}
  (data||[]).forEach(showIncomingInvite);
@@ -329,7 +330,12 @@ function getNoTeenInviteUrl(){
  const url=new URL('/',location.origin);url.searchParams.set('game','no-teen');url.searchParams.set('mode','online');url.searchParams.set('invite',onlineRoom.room_code);url.searchParams.set('host',displayName(onlineUser));url.searchParams.set('difficulty',cpuDifficulty);
  return url.toString();
 }
+async function refreshNoTeenInviteExpiry(){
+ const {error}=await supabase.rpc('refresh_game_room_invitation',{p_room_code:onlineRoom?.room_code});
+ if(error)throw error;
+}
 async function copyNoTeenInvite(){
+ try{await refreshNoTeenInviteExpiry();}catch(e){onlineMessage(e.message||'نیا دعوتی لنک تیار نہیں ہو سکا۔');return;}
  const url=getNoTeenInviteUrl();if(!url){onlineMessage('پہلے آن لائن روم تیار ہونے دیں۔');return;}
  const content='NO TEEN invitation — room '+onlineRoom.room_code+String.fromCharCode(10)+url;
  try{await navigator.clipboard.writeText(content);onlineMessage('دعوت کا لنک اور روم کوڈ کاپی ہو گیا ہے۔');}
@@ -337,6 +343,7 @@ async function copyNoTeenInvite(){
 }
 async function shareCurrentGameInvitation(){
  if(!onlineRoom?.room_code){onlineMessage('پہلے آن لائن روم تیار ہونے دیں۔');return;}
+ try{await refreshNoTeenInviteExpiry();}catch(e){onlineMessage(e.message||'نیا دعوتی لنک تیار نہیں ہو سکا۔');return;}
  const url=new URL(getNoTeenInviteUrl());
  const message='🎮 '+displayName(onlineUser)+' نے آپ کو NO TEEN کھیلنے کی دعوت دی ہے! قبول کرنے کے لیے لنک کھولیں۔';
  try{
@@ -441,6 +448,7 @@ function showIncomingInvite(invite){
  actions.append(accept,decline);card.appendChild(actions);box.appendChild(card);
 }
 async function acceptGameInvite(invite){
+ if(invite?.created_at&&Date.now()-new Date(invite.created_at).getTime()>=15*60*1000)throw new Error('دعوت کی مدت ختم ہو گئی ہے۔ دوست سے نیا دعوتی لنک بھیجنے کو کہیں۔');
  await ensureOnlineUser();
  if(onlineRoom?.status==='playing'&&onlineRoom.id!==invite.room_id){
   throw new Error('آپ پہلے ہی ایک میچ کھیل رہے ہیں۔ پہلے موجودہ میچ ختم کریں۔');
@@ -494,6 +502,8 @@ async function sendGameInvite(target){
    if(error)throw error;
    onlineRoom=data;setup();mode.value='online';onlineRoom=data;updateRoomPlayerNames();await watchRoom(data);
   }
+  const {error:expiryError}=await supabase.rpc('refresh_game_room_invitation',{p_room_code:onlineRoom.room_code});
+  if(expiryError)throw expiryError;
   const {data:invite,error:inviteError}=await supabase.from('game_invites').insert({
    sender_id:onlineUser.id,recipient_id:target.user_id,room_id:onlineRoom.id,
    room_code:onlineRoom.room_code,sender_name:displayName(onlineUser),game:'no-teen'
