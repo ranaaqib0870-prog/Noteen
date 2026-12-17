@@ -191,6 +191,7 @@ function App() {
   const [coinShopItems, setCoinShopItems] = useState([]);
   const [coinInventory, setCoinInventory] = useState([]);
   const [coinEquippedItems, setCoinEquippedItems] = useState([]);
+  const [matchEquippedItems, setMatchEquippedItems] = useState([]);
   const [coinWalletLoading, setCoinWalletLoading] = useState(false);
   const [coinWalletBusy, setCoinWalletBusy] = useState(false);
   const [coinWalletMessage, setCoinWalletMessage] = useState("");
@@ -1874,6 +1875,41 @@ function App() {
     } finally { setCoinWalletBusy(false); }
   };
 
+  useEffect(() => {
+    let active = true;
+    const loadMatchCosmetics = async () => {
+      if (!googleUser || mode !== "online" || !onlineRoom || !["playing", "finished"].includes(onlineRoom.status)) {
+        if (active) setMatchEquippedItems([]);
+        return;
+      }
+      const playerIds = [onlineRoom.host_id, onlineRoom.guest_id].filter(Boolean);
+      if (!playerIds.length) return;
+      try {
+        const client = await getOnlineClient();
+        const { data, error } = await client.from("player_equipped_items").select("user_id,category,item_id").in("user_id", playerIds);
+        if (error) throw error;
+        if (active) setMatchEquippedItems(data || []);
+      } catch (error) {
+        console.warn("Could not load match profile cosmetics:", error);
+        if (active) setMatchEquippedItems([]);
+      }
+    };
+    loadMatchCosmetics();
+    return () => { active = false; };
+  }, [googleUser?.id, mode, onlineRoom?.id, onlineRoom?.status, onlineRoom?.host_id, onlineRoom?.guest_id]);
+
+  const getPlayerCosmetic = (userId, category) => matchEquippedItems.find((item) => item.user_id === userId && item.category === category)?.item_id || (userId === googleUser?.id ? coinEquippedItems.find((item) => item.category === category)?.item_id : null);
+
+  const renderMatchPlayerIdentity = (userId, fallbackName, pieceClass) => {
+    const frame = getPlayerCosmetic(userId, "profile");
+    const champion = getPlayerCosmetic(userId, "badge") === "champion_badge";
+    const frameColor = frame === "gold_profile_frame" ? "#f4d58c" : frame === "silver_profile_frame" ? "#d7e0e8" : "transparent";
+    return <div className="match-player-identity">
+      <div className="match-player-avatar" style={{borderColor:frameColor,boxShadow:frame ? "0 0 0 2px rgba(218,190,130,.22),0 0 12px rgba(218,190,130,.22)" : "none"}}><span className={`mini-piece ${pieceClass}`} /></div>
+      <div className="player-info-copy"><strong>{fallbackName} {champion && <span className="match-champion-badge" title="Champion Badge">🏆</span>}</strong></div>
+    </div>;
+  };
+
   const renderAccountMenu = () => (
     <div style={{position:"relative",marginLeft:"auto",display:"flex",alignItems:"center",gap:8}}>
       <button type="button" className="icon-button" aria-label="Settings" title="Settings" onClick={() => { setAccountMenuOpen(false); setSettingsOpen(true); }} style={{width:42,height:42,flexShrink:0}}>⚙</button>
@@ -2453,8 +2489,8 @@ function App() {
           {["playing", "finished"].includes(onlineRoom?.status) && <>
           <section className="online-board-column">
             <div className={`player-info-bar player-info-top ${state.turn === 1 ? "active" : ""}`}>
-              <div className="mini-piece gold" />
-              <div className="player-info-copy"><strong>{onlineRoom?.host_id === onlineUserRef.current?.id ? getOnlineDisplayName(googleUser) : onlineUsers.find((player) => player.user_id === onlineRoom?.host_id)?.username || "Opponent"}</strong><span>{state.counts[1]} pieces remaining</span></div>
+              {renderMatchPlayerIdentity(onlineRoom?.host_id, onlineRoom?.host_id === onlineUserRef.current?.id ? getOnlineDisplayName(googleUser) : onlineUsers.find((player) => player.user_id === onlineRoom?.host_id)?.username || "Opponent", "gold")}
+              <span className="player-info-piece-count">{state.counts[1]} pieces remaining</span>
               <small>{state.turn === 1 ? "YOUR TURN" : "PLAYER"}</small>
             </div>
             <Board
@@ -2470,8 +2506,8 @@ function App() {
           onSwipe={handleSwipe}
         />
             <div className={`player-info-bar player-info-bottom ${state.turn === 2 ? "active" : ""}`}>
-              <div className="mini-piece navy" />
-              <div className="player-info-copy"><strong>{onlineRoom?.guest_id === onlineUserRef.current?.id ? getOnlineDisplayName(googleUser) : onlineUsers.find((player) => player.user_id === onlineRoom?.guest_id)?.username || (onlineRoom?.guest_id ? "Opponent" : "Waiting for player…")}</strong><span>{state.counts[2]} pieces remaining</span></div>
+              {renderMatchPlayerIdentity(onlineRoom?.guest_id, onlineRoom?.guest_id === onlineUserRef.current?.id ? getOnlineDisplayName(googleUser) : onlineUsers.find((player) => player.user_id === onlineRoom?.guest_id)?.username || (onlineRoom?.guest_id ? "Opponent" : "Waiting for player…"), "navy")}
+              <span className="player-info-piece-count">{state.counts[2]} pieces remaining</span>
               <small>{state.turn === 2 ? "YOUR TURN" : "PLAYER"}</small>
             </div>
             {onlineRoom?.status === "playing" && (() => {
