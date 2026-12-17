@@ -564,7 +564,7 @@ async function joinOnlineRoom(){
  }catch(e){onlineMessage('روم جوائن نہیں ہوا: '+(e.message||'کنکشن کا مسئلہ'));}
 }
 async function syncOnlineMove(moveLabel){
- if(mode.value!=='online'||!onlineRoom||sendingMove||over)return;
+ if(mode.value!=='online'||!onlineRoom||sendingMove||(over&&moveLabel!=='finish'))return;
  sendingMove=true;
  try{
   const nextTurn=removeMode?onlineUser.id:(onlineUser.id===onlineRoom.host_id?onlineRoom.guest_id:onlineRoom.host_id);
