@@ -190,6 +190,7 @@ function App() {
   const [coinTransactions, setCoinTransactions] = useState([]);
   const [coinShopItems, setCoinShopItems] = useState([]);
   const [coinInventory, setCoinInventory] = useState([]);
+  const [coinEquippedItems, setCoinEquippedItems] = useState([]);
   const [coinWalletLoading, setCoinWalletLoading] = useState(false);
   const [coinWalletBusy, setCoinWalletBusy] = useState(false);
   const [coinWalletMessage, setCoinWalletMessage] = useState("");
@@ -1781,22 +1782,25 @@ function App() {
     try {
       const client = await getOnlineClient();
       const pakistanDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Karachi", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
-      const [walletResult, transactionResult, itemResult, inventoryResult, dailyClaimResult] = await Promise.all([
+      const [walletResult, transactionResult, itemResult, inventoryResult, dailyClaimResult, equippedResult] = await Promise.all([
         client.rpc("get_coin_wallet"),
         client.from("coin_transactions").select("id,amount,balance_type,source,description,created_at").order("created_at", { ascending: false }).limit(12),
         client.from("coin_shop_items").select("id,title,description,category,coin_price").eq("active", true).order("coin_price"),
         client.from("player_inventory").select("item_id"),
-        client.from("coin_reward_claims").select("id").eq("reward_type", "daily_login").eq("claim_key", pakistanDay).limit(1)
+        client.from("coin_reward_claims").select("id").eq("reward_type", "daily_login").eq("claim_key", pakistanDay).limit(1),
+        client.from("player_equipped_items").select("category,item_id")
       ]);
       if (walletResult.error) throw walletResult.error;
       if (transactionResult.error) throw transactionResult.error;
       if (itemResult.error) throw itemResult.error;
       if (inventoryResult.error) throw inventoryResult.error;
       if (dailyClaimResult.error) throw dailyClaimResult.error;
+      if (equippedResult.error) throw equippedResult.error;
       setCoinWallet(walletResult.data);
       setCoinTransactions(transactionResult.data || []);
       setCoinShopItems(itemResult.data || []);
       setCoinInventory((inventoryResult.data || []).map((item) => item.item_id));
+      setCoinEquippedItems(equippedResult.data || []);
       setDailyRewardClaimed((dailyClaimResult.data || []).length > 0);
     } catch (error) {
       setCoinWalletMessage(error.message || "Could not load your coin wallet.");
@@ -1846,6 +1850,30 @@ function App() {
     } finally { setCoinWalletBusy(false); }
   };
 
+  const toggleCoinItemEquip = async (item) => {
+    if (coinWalletBusy || !["profile", "badge"].includes(item.category)) return;
+    setCoinWalletBusy(true);
+    setCoinWalletMessage("");
+    try {
+      const client = await getOnlineClient();
+      const current = coinEquippedItems.find((entry) => entry.category === item.category);
+      let result;
+      if (current?.item_id === item.id) {
+        result = await client.from("player_equipped_items").delete().eq("category", item.category);
+      } else {
+        result = await client.from("player_equipped_items").upsert(
+          { category: item.category, item_id: item.id, user_id: googleUser.id, equipped_at: new Date().toISOString() },
+          { onConflict: "user_id,category" }
+        );
+      }
+      if (result.error) throw result.error;
+      setCoinWalletMessage(current?.item_id === item.id ? item.title + " unequipped." : item.title + " equipped!");
+      await loadCoinWallet();
+    } catch (error) {
+      setCoinWalletMessage(error.message || "This item could not be equipped.");
+    } finally { setCoinWalletBusy(false); }
+  };
+
   const renderAccountMenu = () => (
     <div style={{position:"relative",marginLeft:"auto",display:"flex",alignItems:"center",gap:8}}>
       <button type="button" className="icon-button" aria-label="Settings" title="Settings" onClick={() => { setAccountMenuOpen(false); setSettingsOpen(true); }} style={{width:42,height:42,flexShrink:0}}>⚙</button>
@@ -1855,8 +1883,8 @@ function App() {
       </button>
       {accountMenuOpen && <section role="menu" aria-label="Player menu" style={{position:"fixed",right:"max(12px, env(safe-area-inset-right, 0px))",top:"calc(env(safe-area-inset-top, 0px) + 76px)",zIndex:1200,width:"min(92vw, 340px)",maxHeight:"calc(100dvh - env(safe-area-inset-top, 0px) - 96px)",overflowY:"auto",padding:14,borderRadius:16,border:"1px solid rgba(218,190,130,.5)",background:"#172b2b",boxShadow:"0 14px 36px rgba(0,0,0,.42)",color:"#f7ecd5"}}>
         <div style={{display:"flex",alignItems:"center",gap:10,padding:"4px 2px 13px",borderBottom:"1px solid rgba(255,255,255,.14)",marginBottom:8}}>
-          <span style={{width:42,height:42,borderRadius:"50%",display:"grid",placeItems:"center",background:"#d9b86f",color:"#172b42",fontWeight:900,fontSize:18}}>{(googleUser ? getOnlineDisplayName(googleUser) : "Guest").trim().charAt(0).toUpperCase() || "U"}</span>
-          <span><strong>{googleUser ? getOnlineDisplayName(googleUser) : "Guest Player"}</strong><small style={{display:"block",opacity:.7}}>Player account</small></span>
+          <span style={{width:42,height:42,borderRadius:"50%",display:"grid",placeItems:"center",background:"#d9b86f",color:"#172b42",fontWeight:900,fontSize:18,border:coinEquippedItems.some((entry) => entry.category === "profile" && entry.item_id === "silver_profile_frame")?"3px solid #d7e0e8":coinEquippedItems.some((entry) => entry.category === "profile" && entry.item_id === "gold_profile_frame")?"3px solid #f4d58c":"2px solid transparent",boxShadow:coinEquippedItems.some((entry) => entry.category === "profile")?"0 0 0 2px rgba(218,190,130,.25)":"none"}}>{(googleUser ? getOnlineDisplayName(googleUser) : "Guest").trim().charAt(0).toUpperCase() || "U"}</span>
+          <span><strong>{googleUser ? getOnlineDisplayName(googleUser) : "Guest Player"} {coinEquippedItems.some((entry) => entry.category === "badge" && entry.item_id === "champion_badge") && <span title="Champion Badge" style={{color:"#f2d69b"}}>🏆</span>}</strong><small style={{display:"block",opacity:.7}}>Player account</small></span>
         </div>
         <button className="setting-row" role="menuitem" style={{width:"100%",background:"transparent",border:0,color:"inherit",textAlign:"left",cursor:"pointer"}} onClick={openCoinWallet}>🪙 Coin Wallet</button>
         <button className="setting-row" role="menuitem" style={{width:"100%",background:"transparent",border:0,color:"inherit",textAlign:"left",cursor:"pointer"}} onClick={() => { setAccountMenuOpen(false); setSettingsOpen(true); }}>⚙ Settings</button>
@@ -1963,6 +1991,18 @@ function App() {
                   </div>;
                 })}
               </div>
+            </div>
+            <div style={{marginTop:14,padding:13,borderRadius:14,border:"1px solid rgba(218,190,130,.3)",background:"rgba(255,255,255,.035)"}}>
+              <h3 style={{color:"#f2d69b",margin:"0 0 5px"}}>✨ My Equipped Items</h3>
+              <p style={{fontSize:12,opacity:.72,margin:"0 0 10px"}}>Choose a profile frame and champion badge. Your selection is saved to your account and shared across both games.</p>
+              {coinInventory.length === 0 ? <p style={{fontSize:12,opacity:.7,margin:0}}>Unlock an item from the shop to equip it here.</p> : coinShopItems.filter((item) => coinInventory.includes(item.id)).map((item) => {
+                const supported = ["profile","badge"].includes(item.category);
+                const equipped = coinEquippedItems.some((entry) => entry.category === item.category && entry.item_id === item.id);
+                return <div key={item.id} style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,padding:"8px 0",borderTop:"1px solid rgba(255,255,255,.09)"}}>
+                  <div style={{minWidth:0}}><strong style={{fontSize:13}}>{item.title}</strong><small style={{display:"block",fontSize:11,opacity:.65}}>{supported ? (equipped ? "Currently equipped" : "Ready to equip") : "Visual effect coming in a later update"}</small></div>
+                  {supported ? <button className="coin-wallet-action" disabled={coinWalletBusy || coinWalletLoading} onClick={() => toggleCoinItemEquip(item)} style={{minWidth:100,minHeight:38,borderRadius:9,border:"1px solid #e8ca8b",background:equipped?"rgba(115,190,139,.18)":"linear-gradient(135deg,#f2d99d,#c59b55)",color:equipped?"#9ce0ae":"#14243b",fontWeight:850}}>{equipped ? "✓ Equipped" : "Equip"}</button> : <span style={{fontSize:11,color:"#e7cb91"}}>Coming soon</span>}
+                </div>;
+              })}
             </div>
             <div style={{marginTop:15,padding:13,borderRadius:14,border:"1px solid rgba(218,190,130,.25)"}}>
               <h3 style={{color:"#f2d69b",margin:"0 0 7px"}}>💳 Coin Packages</h3>
