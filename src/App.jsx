@@ -639,6 +639,10 @@ function App() {
   };
 
   useEffect(() => {
+    if (screen !== "no-teen-game" && noTeenTournamentMatchId) setNoTeenTournamentMatchId("");
+  }, [screen, noTeenTournamentMatchId]);
+
+  useEffect(() => {
     if (!sharedAuthReady || !googleUser) return;
     let pending = null;
     try { pending = window.sessionStorage.getItem("no-teen-pending-online"); } catch {}
@@ -2033,8 +2037,16 @@ function App() {
     await loadCoinWallet();
   };
 
-  const openTournamentMatch = async (matchId) => {
+  const openTournamentMatch = async (matchId, game = "little-chess") => {
     if (!googleUser) { setScreen("auth"); return; }
+    if (game === "no-teen") {
+      setGamingClubOpen(false);
+      setNoTeenTournamentMatchId(matchId);
+      setNoTeenMode("online");
+      setIframeBuildId((value) => value + 1);
+      setScreen("no-teen-game");
+      return;
+    }
     setOnlineBusy(true);
     setOnlineStatus("");
     try {
@@ -2719,7 +2731,7 @@ function App() {
           {renderAccountMenu()}
         </header>
         {sharedAuthReady ? (
-          <iframe key={`${noTeenMode}-${iframeBuildId}`} title="NO TEEN classic game" src={`/no-teen.html?mode=${noTeenMode}&build=${iframeBuildId}${guestMode ? "&guest=1" : ""}${shareInviteCode && shareInviteGame === "no-teen" ? `&invite=${encodeURIComponent(shareInviteCode)}` : ""}${pushInviteGame === "no-teen" && pushInviteId ? `&pushInvite=${encodeURIComponent(pushInviteId)}&pushAction=${encodeURIComponent(pushInviteAction || "open")}` : ""}`} style={{width:"100%",height:"calc(100dvh - 88px)",border:0,borderRadius:16,background:"#101a19"}} />
+          <iframe key={`${noTeenMode}-${iframeBuildId}`} title="NO TEEN classic game" src={`/no-teen.html?mode=${noTeenMode}&build=${iframeBuildId}${guestMode ? "&guest=1" : ""}${shareInviteCode && shareInviteGame === "no-teen" ? `&invite=${encodeURIComponent(shareInviteCode)}` : ""}${noTeenTournamentMatchId ? `&tournamentMatch=${encodeURIComponent(noTeenTournamentMatchId)}` : ""}${pushInviteGame === "no-teen" && pushInviteId ? `&pushInvite=${encodeURIComponent(pushInviteId)}&pushAction=${encodeURIComponent(pushInviteAction || "open")}` : ""}`} style={{width:"100%",height:"calc(100dvh - 88px)",border:0,borderRadius:16,background:"#101a19"}} />
         ) : (
           <div style={{padding:20,color:"#f4ead5",textAlign:"center"}}>Checking shared sign-in…</div>
         )}
