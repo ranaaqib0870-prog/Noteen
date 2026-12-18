@@ -188,6 +188,10 @@ function App() {
   const [difficultyPickerOpen, setDifficultyPickerOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [coinWalletOpen, setCoinWalletOpen] = useState(false);
+  const [gamingClubOpen, setGamingClubOpen] = useState(false);
+  const [clubLeaderboard, setClubLeaderboard] = useState([]);
+  const [clubLeaderboardLoading, setClubLeaderboardLoading] = useState(false);
+  const [clubLeaderboardMessage, setClubLeaderboardMessage] = useState("");
   const [practiceAchievementsOpen, setPracticeAchievementsOpen] = useState(false);
   const [coinWallet, setCoinWallet] = useState(null);
   const [coinTransactions, setCoinTransactions] = useState([]);
@@ -1970,6 +1974,25 @@ function App() {
     await loadCoinWallet();
   };
 
+  const openGamingClub = async () => {
+    setAccountMenuOpen(false);
+    if (!googleUser) { setScreen("auth"); return; }
+    setGamingClubOpen(true);
+    setClubLeaderboardLoading(true);
+    setClubLeaderboardMessage("");
+    try {
+      const client = await getOnlineClient();
+      const { data, error } = await client.rpc("get_gaming_club_leaderboard", { p_limit: 20 });
+      if (error) throw error;
+      setClubLeaderboard(data || []);
+    } catch (error) {
+      setClubLeaderboardMessage(error.message || "Leaderboard is temporarily unavailable.");
+    } finally {
+      setClubLeaderboardLoading(false);
+    }
+    await loadCoinWallet();
+  };
+
   const claimDailyCoinBonus = async () => {
     if (coinWalletBusy) return;
     setCoinWalletBusy(true);
@@ -2359,6 +2382,11 @@ function App() {
         </section>
 
         <section className="mode-list" style={{margin:"0 auto 16px",width:"min(100%,560px)"}}>
+          <button type="button" onClick={openGamingClub} aria-label="Open Gaming Club">
+            <span className="mode-icon">🏆</span>
+            <span><strong>NO TEEN Gaming Club</strong><small>Shared wallet, player levels and champions leaderboard</small></span>
+            <span className="chevron">›</span>
+          </button>
           <button type="button" onClick={() => setPracticeAchievementsOpen(true)} aria-label="View Practice Achievements">
             <span className="mode-icon">🏆</span>
             <span><strong>Practice Achievements</strong><small>View your NO TEEN and Little Chess practice wins</small></span>
@@ -2381,6 +2409,17 @@ function App() {
           </section>
         </div>}
 
+        {gamingClubOpen && <div className="settings-backdrop" onClick={() => setGamingClubOpen(false)}>
+          <section className="settings-panel" role="dialog" aria-modal="true" aria-label="NO TEEN Gaming Club" onClick={(event) => event.stopPropagation()} style={{width:"min(94vw,560px)",maxHeight:"min(88dvh,760px)",overflowY:"auto",background:"linear-gradient(155deg,#1b3152,#0b1729)",color:"#f7f0df",border:"1px solid rgba(218,190,130,.55)"}}>
+            <div className="settings-heading"><h2 style={{color:"#f2d69b"}}>🏆 NO TEEN Gaming Club</h2><button className="settings-close" onClick={() => setGamingClubOpen(false)} aria-label="Close Gaming Club">×</button></div>
+            <p style={{fontSize:12,opacity:.76,margin:"0 0 12px"}}>One player account · One shared wallet · NO TEEN + Little Chess</p>
+            <button type="button" onClick={() => { setGamingClubOpen(false); openCoinWallet(); }} style={{width:"100%",padding:15,borderRadius:14,border:"1px solid rgba(218,190,130,.5)",background:"linear-gradient(135deg,#d9b86f,#a77b3e)",color:"#172b42",textAlign:"left",fontWeight:850,cursor:"pointer"}}><small style={{display:"block",letterSpacing:".06em"}}>YOUR SHARED COIN WALLET</small><strong style={{display:"block",fontSize:28,marginTop:3}}>🪙 {coinWallet?.total_coins ?? 0} Coins</strong><small>Tap to view daily rewards, shop and wallet history</small></button>
+            <div style={{display:"grid",gridTemplateColumns:"repeat(3,minmax(0,1fr))",gap:8,marginTop:12}}><div style={{padding:11,borderRadius:12,background:"rgba(255,255,255,.06)",textAlign:"center"}}><b style={{display:"block",fontSize:22,color:"#f2d69b"}}>{coinAchievements?.total_wins ?? 0}</b><small>Total wins</small></div><div style={{padding:11,borderRadius:12,background:"rgba(255,255,255,.06)",textAlign:"center"}}><b style={{display:"block",fontSize:22,color:"#f2d69b"}}>{coinAchievements?.current_win_streak ?? 0}</b><small>Win streak</small></div><div style={{padding:11,borderRadius:12,background:"rgba(255,255,255,.06)",textAlign:"center"}}><b style={{display:"block",fontSize:22,color:"#f2d69b"}}>{(coinAchievements?.total_wins ?? 0) >= 100 ? "Legend" : (coinAchievements?.total_wins ?? 0) >= 50 ? "Champion" : (coinAchievements?.total_wins ?? 0) >= 20 ? "Master" : (coinAchievements?.total_wins ?? 0) >= 5 ? "Expert" : "Rookie"}</b><small>Player level</small></div></div>
+            <div style={{marginTop:16}}><h3 style={{color:"#f2d69b",margin:"0 0 8px"}}>🌟 All-time Champions</h3>{clubLeaderboardLoading ? <p style={{fontSize:13,opacity:.75}}>Loading leaderboard…</p> : clubLeaderboard.length ? clubLeaderboard.map((player) => <div key={String(player.player_rank) + "-" + player.player_name} style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,padding:"9px 4px",borderTop:"1px solid rgba(255,255,255,.1)"}}><span style={{minWidth:0}}><b style={{color:player.player_rank <= 3 ? "#f2d69b" : "inherit"}}>{player.player_rank <= 3 ? ["🥇","🥈","🥉"][Number(player.player_rank)-1] : "#" + player.player_rank} {player.player_name}</b><small style={{display:"block",opacity:.65}}>Best streak: {player.best_win_streak}</small></span><strong style={{whiteSpace:"nowrap",color:"#f2d69b"}}>{player.total_wins} wins</strong></div>) : <p style={{fontSize:13,opacity:.75}}>Champions will appear here after verified online wins.</p>}{clubLeaderboardMessage && <p role="status" style={{fontSize:12,color:"#f2c4a7"}}>{clubLeaderboardMessage}</p>}</div>
+            <div style={{marginTop:14,padding:13,borderRadius:12,background:"rgba(255,255,255,.05)",border:"1px solid rgba(218,190,130,.2)"}}><strong style={{color:"#f2d69b"}}>🎯 Club activities</strong><p style={{fontSize:12,lineHeight:1.6,opacity:.8,margin:"7px 0 0"}}>Daily coin rewards and verified online-win bonuses are available in your shared wallet. Friends challenges and 4 / 8 / 16-player tournaments are planned for a later update; they are not open yet.</p></div>
+            <p style={{fontSize:11,opacity:.62,margin:"12px 0 0"}}>Coins are virtual game points only. No cash betting, withdrawals or cash exchange.</p>
+          </section>
+        </div>}
         {googleUser && !guestMode && <section className="mode-list see-online-list">
           <button onClick={() => setSeeOnlineOpen(true)}>
             <span className="mode-icon">●</span>
