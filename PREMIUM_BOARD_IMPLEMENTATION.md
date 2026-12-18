@@ -31,9 +31,10 @@ Admin approval is restricted to the Google-authenticated email `rana.aqib.0870@g
 1. The receiving JazzCash/Easypaisa account numbers have not been supplied or approved for display. Keep payment destination instructions hidden/configurable until explicitly confirmed.
 2. The app UI is not yet connected to the new RPCs.
 3. The existing room join/create flow still needs premium-room integration and a UI state for the shared four-match balance.
-4. Chat polling/realtime UI is not yet connected.
-5. Voice needs WebRTC offer/answer/ICE exchange, permission handling, mute/end-call UI, and a TURN fallback decision. Free STUN-only peer-to-peer calling may fail on some mobile networks; do not promise universal connectivity.
-6. The migration has not been run against a disposable test database, so it is not production-ready.
+4. A participant-only text chat panel is wired to the premium chat table using lightweight polling.
+5. Voice controls use WebRTC offer/answer/ICE signalling and the browser microphone. They use a free STUN server only; some mobile networks may block calls without a TURN relay. No paid relay service is configured, and universal call connectivity is not promised.
+6. The app UI currently keeps payment submission disabled because the receiving JazzCash/Easypaisa numbers have not been supplied or approved for display.
+7. The migration has not been run against a disposable test database, so it is not production-ready.
 
 ## Safe rollout checklist
 - Validate the migration against a disposable database, not the live project.
