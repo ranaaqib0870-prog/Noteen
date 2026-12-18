@@ -771,7 +771,8 @@ function showMoveEffect(from,to,player){
  setTimeout(()=>{if(moveEffect?.id===id){moveEffect=null;draw();}},700);
 }
 function reportPracticeWin(winner){if(mode.value==='online'||!['W','B'].includes(winner))return;if(mode.value==='cpu'&&winner!=='W')return;try{window.parent.postMessage({type:'NO_TEEN_PRACTICE_WIN',game:'no-teen',mode:mode.value,winner,matchId:practiceMatchId},location.origin);}catch(e){}}
-function setup(){practiceMatchId=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);hideWinner();turnStartedAt=Date.now();lastRoomTurnKey=null;document.body.classList.toggle('nt-game-active',mode.value!=='online'||!!onlineRoom&&['playing','finished'].includes(onlineRoom.status));board=Array(24).fill(null);turn='W';placed={W:0,B:0};selected=null;lastMove=null;remoteSelection=null;removeMode=false;over=false;history=[];draw();say('سفید کی باری ہے۔ کسی خالی نقطے کو دبائیں اور پہلا مہرہ رکھیں۔');}
+let flyingNoticeShown={W:false,B:false};
+function setup(){flyingNoticeShown={W:false,B:false};practiceMatchId=Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);hideWinner();turnStartedAt=Date.now();lastRoomTurnKey=null;document.body.classList.toggle('nt-game-active',mode.value!=='online'||!!onlineRoom&&['playing','finished'].includes(onlineRoom.status));board=Array(24).fill(null);turn='W';placed={W:0,B:0};selected=null;lastMove=null;remoteSelection=null;removeMode=false;over=false;history=[];draw();say('سفید کی باری ہے۔ کسی خالی نقطے کو دبائیں اور پہلا مہرہ رکھیں۔');}
 function say(t){status.textContent=t}
 function count(c){return board.filter(x=>x===c).length}
 function inMill(i,c){return mills.some(m=>m.includes(i)&&m.every(n=>board[n]===c))}
@@ -868,7 +869,7 @@ function tap(i){if(over||(mode.value==='cpu'&&turn==='B')||(mode.value==='online
  const from=selected, movingPlayer=turn;save();board[i]=turn;board[from]=null;selected=null;if(mode.value==='online')broadcastPieceSelection(null);remoteSelection=null;showMoveEffect(from,i,movingPlayer);
  if(inMill(i,turn)){removeMode=true;draw();say('تین کی قطار! مخالف کا ایک مہرہ ہٹائیں۔');if(mode.value==='online')syncOnlineMove('move-mill');return;}finishTurn();
 }
-function finishTurn(){selected=null;let prev=turn;turn=other(turn);turnStartedAt=Date.now();if(placed.W===9&&placed.B===9){if(count(turn)<3||!hasMove(turn)){over=true;say(`${prev==='W'?'سفید':'کالا'} جیت گیا!`);draw();if(mode.value==='online')syncOnlineMove('finish');else reportPracticeWin(prev);showWinner(prev);return;}}
+function finishTurn(){selected=null;let prev=turn;turn=other(turn);turnStartedAt=Date.now();if(placed.W===9&&placed.B===9){for(const side of ['W','B']){if(count(side)===3&&!flyingNoticeShown[side]){flyingNoticeShown[side]=true;const localSide=mode.value==='online'?onlinePlayer():null;if(mode.value!=='online'||localSide===side){showNoTeenReaction({emoji:'✈️',message:`${side==='W'?'سفید':'کالے'} کے صرف 3 مہرے باقی ہیں۔ اب یہ کھلاڑی بورڈ کے کسی بھی خالی نقطے پر چال چل سکتا ہے۔`,sender:'اہم اصول'});}}}if(count(turn)<3||!hasMove(turn)){over=true;say(`${prev==='W'?'سفید':'کالا'} جیت گیا!`);draw();if(mode.value==='online')syncOnlineMove('finish');else reportPracticeWin(prev);showWinner(prev);return;}}
  draw();say(mode.value==='online'?(turn===onlinePlayer()?'آپ کی باری ہے۔':'مخالف کھلاڑی کی باری ہے۔'):`${turn==='W'?'سفید':'کالے'} کی باری ہے۔ ${placed[turn]<9?'خالی جگہ پر مہرہ رکھیں۔':'اپنا مہرہ منتخب کرکے چلائیں۔'}`);
  if(mode.value==='online')syncOnlineMove('turn');
  if(mode.value==='cpu'&&turn==='B'&&!over)setTimeout(cpu,cpuDifficulty==='easy'?1800:cpuDifficulty==='medium'?1300:900);
