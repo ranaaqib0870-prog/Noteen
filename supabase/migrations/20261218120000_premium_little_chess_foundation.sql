@@ -2,6 +2,17 @@
 -- This migration is intentionally committed to the feature branch only.
 -- It is NOT applied to the live Supabase project by this change.
 
+-- Receiving details are stored in Supabase, not source control.
+-- Only authenticated players can read enabled destinations from the Premium Board panel.
+create table if not exists public.premium_payment_destinations (
+  payment_method text primary key check (payment_method in ('jazzcash','easypaisa')),
+  display_name text not null,
+  account_title text not null,
+  iban text not null check (char_length(iban) between 15 and 34),
+  enabled boolean not null default true,
+  updated_at timestamptz not null default now()
+);
+
 create table if not exists public.premium_payment_requests (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
@@ -68,11 +79,21 @@ create table if not exists public.premium_voice_signals (
 create index if not exists premium_voice_signals_recipient_idx
   on public.premium_voice_signals(recipient_id, room_id, created_at);
 
+alter table public.premium_payment_destinations enable row level security;
 alter table public.premium_payment_requests enable row level security;
 alter table public.premium_boards enable row level security;
 alter table public.premium_board_match_usage enable row level security;
 alter table public.premium_chat_messages enable row level security;
 alter table public.premium_voice_signals enable row level security;
+
+grant select on public.premium_payment_destinations to authenticated;
+drop policy if exists premium_payment_destinations_read_enabled on public.premium_payment_destinations;
+create policy premium_payment_destinations_read_enabled
+  on public.premium_payment_destinations for select to authenticated
+  using (enabled = true);
+
+-- No client write policy is created for receiving details; only an administrator
+-- using the Supabase SQL editor can configure or change the bank/wallet details.
 
 drop policy if exists premium_payment_requests_read_own on public.premium_payment_requests;
 create policy premium_payment_requests_read_own
