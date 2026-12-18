@@ -1234,7 +1234,27 @@ body:has(.game-screen) {
 .premium-copy-iban {
   align-self: flex-start;
   margin-top: 8px;
+  min-height: 40px;
+  padding: 9px 16px;
+  border: 1px solid rgba(255, 230, 174, .9);
+  border-radius: 10px;
+  background: linear-gradient(135deg, #f4dfa8 0%, #d5ad68 100%);
+  color: #142b45;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: .2px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, .22), inset 0 1px 0 rgba(255, 255, 255, .45);
+  cursor: pointer;
+  transition: transform .15s ease, filter .15s ease, box-shadow .15s ease;
 }
+.premium-copy-iban:hover:not(:disabled) {
+  filter: brightness(1.06);
+  box-shadow: 0 5px 14px rgba(0, 0, 0, .28), inset 0 1px 0 rgba(255, 255, 255, .5);
+}
+.premium-copy-iban:active:not(:disabled) { transform: translateY(1px); }
+.premium-copy-iban:focus-visible { outline: 2px solid #fff1c9; outline-offset: 3px; }
+.premium-copy-iban:disabled { opacity: .55; cursor: not-allowed; }
 
 
 .premium-board-balance{display:block;padding:6px 8px;border-radius:8px;background:rgba(230,200,135,.1);color:#f2d99f;font-size:11px;line-height:1.4}
