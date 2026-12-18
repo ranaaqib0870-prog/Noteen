@@ -10,7 +10,7 @@ export default async function handler(req, res) {
   }
 
   const expected = process.env.CRON_SECRET;
-  const supplied = req.headers.authorization?.replace(/^Bearer\\s+/i, "");
+  const supplied = req.headers.authorization?.replace(/^Bearer\s+/i, "");
   if (!expected || supplied !== expected) return res.status(401).json({ error: "Unauthorized" });
   if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) {
     return res.status(503).json({ error: "Push signing keys are not configured." });
