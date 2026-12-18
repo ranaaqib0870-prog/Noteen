@@ -261,7 +261,7 @@ async function startNtPremiumMatch(){
   const {data:room,error:roomError}=await supabase.rpc('create_or_reuse_no_teen_room');if(roomError)throw roomError;
   if(room.status!=='waiting')throw new Error('آپ کا ایک آن لائن میچ پہلے سے جاری ہے۔ اسے مکمل کریں، پھر Premium Match شروع کریں۔');
   const {data:attached,error}=await supabase.rpc('attach_premium_board_to_room',{p_room_id:room.id,p_premium_board_id:board.id});if(error)throw error;
-  onlineRoom=attached;setup();mode.value='online';onlineRoom=attached;updateRoomPlayerNames();await watchRoom(attached);postNtPremiumRoom(attached);
+  stopRoomChannel();onlineRoom=attached;setup();mode.value='online';onlineRoom=attached;updateRoomPlayerNames();await watchRoom(attached);postNtPremiumRoom(attached);
   document.getElementById('ntPremiumPanel').hidden=true;
   onlineMessage('Premium روم تیار ہے۔ اپنے دوست کو دعوت دیں؛ چار مکمل میچ اسی بورڈ سے شمار ہوں گے۔');
  }catch(error){ntPremiumMessage(error.message||'Premium Match could not be started.');}
