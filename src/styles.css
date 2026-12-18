@@ -1248,3 +1248,14 @@ body:has(.game-screen) {
 .premium-payment-history>strong{font-size:13px;color:#f2d69b}
 .premium-history-row{display:grid;gap:3px;padding:9px;border:1px solid rgba(230,200,135,.25);border-radius:10px;background:rgba(255,255,255,.045);font-size:12px}
 .premium-history-row small{font-size:11px;opacity:.78;overflow-wrap:anywhere}
+
+
+/* Premium Board is a full-height page inside the online lobby, not a half-height side panel. */
+.game-screen.premium-panel-active { overflow: hidden; }
+.game-screen.premium-panel-active > .online-game-layout { flex: 1 1 auto; min-height: 0; height: 100%; display: grid; grid-template-columns: minmax(0,1fr); overflow: hidden; }
+.game-screen.premium-panel-active .online-board-column { display: none !important; }
+.game-screen.premium-panel-active .online-side-panel { width: 100%; max-width: 760px; min-height: 0; height: 100%; margin: 0 auto; padding: 8px; box-sizing: border-box; overflow-y: auto; overscroll-behavior: contain; }
+.game-screen.premium-panel-active .online-lobby-panel { width: 100%; min-height: 0; margin: 0; box-sizing: border-box; }
+.game-screen.premium-panel-active .premium-page-view { width: 100%; max-width: 760px; margin: 0 auto; }
+.game-screen.premium-panel-active .premium-board-panel { margin: 8px 0 20px; }
+@media (max-width:700px) { .game-screen.premium-panel-active > .online-game-layout { display: grid; grid-template-rows: minmax(0,1fr); } .game-screen.premium-panel-active .online-side-panel { padding: 6px; } }
