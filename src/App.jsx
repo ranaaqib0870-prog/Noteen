@@ -186,6 +186,7 @@ function App() {
   const [difficultyPickerOpen, setDifficultyPickerOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [coinWalletOpen, setCoinWalletOpen] = useState(false);
+  const [practiceAchievementsOpen, setPracticeAchievementsOpen] = useState(false);
   const [coinWallet, setCoinWallet] = useState(null);
   const [coinTransactions, setCoinTransactions] = useState([]);
   const [coinShopItems, setCoinShopItems] = useState([]);
@@ -2269,21 +2270,28 @@ function App() {
           <button className="update-button" style={{marginTop:12}} onClick={installApp} disabled={isInstalled} aria-label="Install NO TEEN app">{isInstalled ? "✓ App Installed" : "⬇ Install NO TEEN App"}</button>
         </section>
 
-        <section aria-label="Practice achievements" style={{margin:"0 auto 18px",width:"min(100%,560px)",padding:14,borderRadius:16,border:"1px solid rgba(218,190,130,.35)",background:"rgba(13,30,54,.72)"}}>
-          <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,marginBottom:10}}>
-            <strong style={{color:"#f2d69b"}}>🏆 Practice Achievements</strong>
-            <small style={{opacity:.7}}>Saved on this device</small>
-          </div>
-          <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:9}}>
-            <div style={{padding:10,borderRadius:11,background:"rgba(255,255,255,.05)"}}><b style={{display:"block",fontSize:21,color:"#f2d69b"}}>{practiceAchievements.littleChessComputer}</b><small>Little Chess · Computer wins</small></div>
-            <div style={{padding:10,borderRadius:11,background:"rgba(255,255,255,.05)"}}><b style={{display:"block",fontSize:21,color:"#f2d69b"}}>{practiceAchievements.littleChessPlayer1}</b><small>Little Chess · Player 1 wins</small></div>
-            <div style={{padding:10,borderRadius:11,background:"rgba(255,255,255,.05)"}}><b style={{display:"block",fontSize:21,color:"#f2d69b"}}>{practiceAchievements.littleChessPlayer2}</b><small>Little Chess · Player 2 wins</small></div>
-            <div style={{padding:10,borderRadius:11,background:"rgba(255,255,255,.05)"}}><b style={{display:"block",fontSize:21,color:"#f2d69b"}}>{practiceAchievements.noTeenComputer}</b><small>NO TEEN · Computer wins</small></div>
-            <div style={{padding:10,borderRadius:11,background:"rgba(255,255,255,.05)"}}><b style={{display:"block",fontSize:21,color:"#f2d69b"}}>{practiceAchievements.noTeenPlayer1}</b><small>NO TEEN · Player 1 wins</small></div>
-            <div style={{padding:10,borderRadius:11,background:"rgba(255,255,255,.05)"}}><b style={{display:"block",fontSize:21,color:"#f2d69b"}}>{practiceAchievements.noTeenPlayer2}</b><small>NO TEEN · Player 2 wins</small></div>
-          </div>
-          <small style={{display:"block",marginTop:9,opacity:.65}}>Practice trophies only — offline games do not add Wallet Coins.</small>
+        <section className="mode-list" style={{margin:"0 auto 16px",width:"min(100%,560px)"}}>
+          <button type="button" onClick={() => setPracticeAchievementsOpen(true)} aria-label="View Practice Achievements">
+            <span className="mode-icon">🏆</span>
+            <span><strong>Practice Achievements</strong><small>View your NO TEEN and Little Chess practice wins</small></span>
+            <span className="chevron">›</span>
+          </button>
         </section>
+        {practiceAchievementsOpen && <div className="settings-backdrop" onClick={() => setPracticeAchievementsOpen(false)}>
+          <section className="settings-panel" role="dialog" aria-modal="true" aria-label="Practice Achievements" onClick={(event) => event.stopPropagation()} style={{width:"min(94vw,520px)",maxHeight:"min(82dvh,680px)",overflowY:"auto"}}>
+            <div className="settings-heading"><h2>🏆 Practice Achievements</h2><button className="settings-close" onClick={() => setPracticeAchievementsOpen(false)} aria-label="Close practice achievements">×</button></div>
+            <small style={{display:"block",opacity:.7,marginBottom:12}}>Saved on this device</small>
+            <div style={{display:"grid",gridTemplateColumns:"repeat(2,minmax(0,1fr))",gap:9}}>
+              <div style={{padding:10,borderRadius:11,background:"rgba(255,255,255,.05)"}}><b style={{display:"block",fontSize:21,color:"#f2d69b"}}>{practiceAchievements.littleChessComputer}</b><small>Little Chess · Computer wins</small></div>
+              <div style={{padding:10,borderRadius:11,background:"rgba(255,255,255,.05)"}}><b style={{display:"block",fontSize:21,color:"#f2d69b"}}>{practiceAchievements.littleChessPlayer1}</b><small>Little Chess · Player 1 wins</small></div>
+              <div style={{padding:10,borderRadius:11,background:"rgba(255,255,255,.05)"}}><b style={{display:"block",fontSize:21,color:"#f2d69b"}}>{practiceAchievements.littleChessPlayer2}</b><small>Little Chess · Player 2 wins</small></div>
+              <div style={{padding:10,borderRadius:11,background:"rgba(255,255,255,.05)"}}><b style={{display:"block",fontSize:21,color:"#f2d69b"}}>{practiceAchievements.noTeenComputer}</b><small>NO TEEN · Computer wins</small></div>
+              <div style={{padding:10,borderRadius:11,background:"rgba(255,255,255,.05)"}}><b style={{display:"block",fontSize:21,color:"#f2d69b"}}>{practiceAchievements.noTeenPlayer1}</b><small>NO TEEN · Player 1 wins</small></div>
+              <div style={{padding:10,borderRadius:11,background:"rgba(255,255,255,.05)"}}><b style={{display:"block",fontSize:21,color:"#f2d69b"}}>{practiceAchievements.noTeenPlayer2}</b><small>NO TEEN · Player 2 wins</small></div>
+            </div>
+            <small style={{display:"block",marginTop:12,opacity:.65}}>Practice trophies only — offline games do not add Wallet Coins.</small>
+          </section>
+        </div>}
 
         {googleUser && !guestMode && <section className="mode-list see-online-list">
           <button onClick={() => setSeeOnlineOpen(true)}>
