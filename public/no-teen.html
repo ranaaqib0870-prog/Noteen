@@ -77,6 +77,8 @@ body.nt-game-active .nt-player-bar{display:flex;width:100%;min-height:35px;margi
 @media(max-height:520px){body.nt-game-active .game-stack{width:min(calc(100vw - 8px),calc(100dvh - 88px),600px);gap:3px}body.nt-game-active .nt-player-bar{min-height:27px;padding:2px 7px}body.nt-game-active .nt-player-name{font-size:10px}body.nt-game-active .nt-player-bar strong{font-size:9px}body.nt-game-active .boardbox{padding:4px}}
 
 
+
+.nt-premium-panel{margin:10px 0;padding:13px;border:1px solid rgba(230,200,135,.55);border-radius:13px;background:linear-gradient(145deg,#1c3457,#09172d);color:var(--cream);font-size:13px;line-height:1.6}.nt-premium-panel[hidden]{display:none!important}.nt-premium-head{display:flex;align-items:center;justify-content:space-between;color:var(--gold);font-size:16px}.nt-premium-head button{min-width:38px;padding:5px}.nt-premium-list{display:grid;gap:7px;margin:9px 0}.nt-premium-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px;border-radius:9px;background:#09172d;border:1px solid rgba(230,200,135,.2)}.nt-premium-item small{display:block;color:var(--muted)}.nt-premium-form{display:grid;gap:8px;padding:11px;margin-top:10px;border-radius:10px;background:#09172d;border:1px solid rgba(230,200,135,.3)}.nt-premium-form label{display:grid;gap:4px}.nt-premium-form input,.nt-premium-form select{width:100%;min-width:0;padding:9px;border-radius:8px;border:1px solid #8b794f;background:#142746;color:#fff;font:inherit}.nt-premium-destination{padding:9px;border-radius:8px;background:#20395d;overflow-wrap:anywhere}.nt-premium-destination code{display:block;margin-top:5px;color:#ffe3a0;font-size:12px}.nt-premium-request{padding:9px;border:1px solid rgba(230,200,135,.25);border-radius:9px;background:#142746}.nt-premium-request button{margin:6px 4px 0 0;padding:7px 10px;min-height:34px;font-size:12px}.nt-premium-panel p{margin:7px 0;color:#cbd5e1}.nt-premium-panel #ntPremiumStatus{margin-top:8px;color:#f6d994;font-size:12px;overflow-wrap:anywhere}
 </style>
 <style>
 .game-stack{position:relative}
@@ -143,6 +145,26 @@ body.nt-game-active .nt-player-bar{display:flex;width:100%;min-height:35px;margi
 <div style="font-weight:800;color:var(--gold);margin-bottom:8px">آن لائن کھیل</div>
 <div id="authRequired" style="display:none;margin:8px 0;color:var(--cream);font-size:13px;line-height:1.7">پہلے NO TEEN کے مرکزی صفحے پر Google سے رجسٹریشن مکمل کریں۔</div>
 <div id="roomControls" style="display:none">
+<button type="button" id="ntPremiumOpen" class="secondary" style="width:100%;margin:8px 0;border:1px solid rgba(230,200,135,.6)">♛ Premium Board · Rs. 10</button>
+<section id="ntPremiumPanel" class="nt-premium-panel" hidden>
+ <div class="nt-premium-head"><strong>♛ Premium Board</strong><button type="button" id="ntPremiumClose" class="secondary">×</button></div>
+ <p>Rs. 10 · ایک بورڈ پر مالک اور مخالف کے مجموعی 4 مکمل میچ۔ ادھورا میچ کریڈٹ استعمال نہیں کرتا۔</p>
+ <div id="ntPremiumBoards" class="nt-premium-list">Loading Premium status…</div>
+ <button type="button" id="ntPremiumStart" style="width:100%;margin:8px 0" disabled>Start Premium Match</button>
+ <form id="ntPremiumPaymentForm" class="nt-premium-form">
+  <strong>نیا Premium Board خریدیں · Rs. 10</strong>
+  <label>Payment method<select id="ntPremiumMethod" required><option value="jazzcash">JazzCash</option><option value="easypaisa">Easypaisa</option></select></label>
+  <div id="ntPremiumDestination" class="nt-premium-destination">Payment details loading…</div>
+  <button type="button" id="ntPremiumCopy" class="secondary" style="width:100%;margin:6px 0">Copy IBAN</button>
+  <label>Transaction reference<input id="ntPremiumReference" maxlength="100" minlength="4" required placeholder="Payment کے بعد transaction reference"></label>
+  <button type="submit" style="width:100%">Submit payment reference</button>
+  <small>بورڈ صرف Admin کی ادائیگی کی تصدیق کے بعد فعال ہوگا۔ PIN یا OTP کبھی شیئر نہ کریں۔</small>
+ </form>
+ <div id="ntPremiumHistory" class="nt-premium-list"></div>
+ <div id="ntPremiumAdmin" class="nt-premium-list" hidden></div>
+ <div id="ntPremiumStatus" role="status" aria-live="polite"></div>
+ <button type="button" id="ntPremiumRefresh" class="secondary" style="width:100%;margin-top:8px">Refresh Premium status</button>
+</section>
 <label style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 10px;padding:9px;border-radius:10px;background:#09172d;border:1px solid rgba(230,200,135,.25);color:var(--cream);font-size:12px"><span><b>اختیاری Virtual Challenge</b><small style="display:block;color:#aab8cc">Earned Coins only · جیتنے والے کو دونوں، ڈرا پر واپس</small></span><select id="coinStake" style="max-width:118px;padding:7px;background:#20395d;color:var(--cream)"><option value="0">No stake</option><option value="10">10 coins</option><option value="25">25 coins</option><option value="50">50 coins</option><option value="100">100 coins</option></select></label>
 <button id="findOpponent" style="width:100%;margin-bottom:8px">آن لائن کھلاڑی تلاش کریں</button>
 <div id="onlineUsersBox" style="display:block;margin:0 0 10px;padding:10px;border-radius:10px;background:#09172d;border:1px solid rgba(230,200,135,.25)">
@@ -197,6 +219,75 @@ async function ensureSupabase(){
  }
  return supabase;
 }
+
+// NO TEEN Premium Board — uses the shared account, payment review and four-match board ledger.
+let ntPremiumBoards=[], ntPremiumDestinations=[], ntPremiumActiveRoom=null;
+const ntPremiumAdminEmail='rana.aqib.0870@gmail.com';
+const ntPremiumEsc=s=>String(s??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+function ntPremiumMessage(message){const el=document.getElementById('ntPremiumStatus');if(el)el.textContent=message||'';}
+function postNtPremiumRoom(room){if(!room?.premium_board_id)return;try{window.parent.postMessage({type:'NO_TEEN_PREMIUM_ROOM',room},location.origin);}catch{}}
+async function refreshNtPremium(){
+ if(!onlineUser){ntPremiumMessage('Premium Board دیکھنے کے لیے پہلے Google سے لاگ اِن کریں۔');return;}
+ const box=document.getElementById('ntPremiumBoards'),historyBox=document.getElementById('ntPremiumHistory'),adminBox=document.getElementById('ntPremiumAdmin');
+ if(box)box.textContent='Premium status loading…';
+ try{
+  const [b,r,d,a]=await Promise.all([
+   supabase.from('premium_boards').select('id,matches_used,match_limit,status,created_at').eq('owner_id',onlineUser.id).order('created_at',{ascending:false}),
+   supabase.from('premium_payment_requests').select('id,payment_method,transaction_reference,amount_pkr,status,created_at,admin_note').eq('user_id',onlineUser.id).order('created_at',{ascending:false}).limit(10),
+   supabase.from('premium_payment_destinations').select('payment_method,display_name,account_title,iban').eq('enabled',true).order('payment_method'),
+   onlineUser.email?.toLowerCase()===ntPremiumAdminEmail?supabase.from('premium_payment_requests').select('id,user_id,payment_method,transaction_reference,amount_pkr,created_at').eq('status','pending').order('created_at',{ascending:true}):Promise.resolve({data:[],error:null})
+  ]);
+  for(const x of [b,r,d,a])if(x.error)throw x.error;
+  ntPremiumBoards=b.data||[];ntPremiumDestinations=d.data||[];
+  const active=ntPremiumBoards.filter(x=>x.status==='active'&&x.matches_used<x.match_limit);
+  box.innerHTML=active.length?active.map(x=>'<div class="nt-premium-item"><span><strong>Premium Board</strong><small>'+Math.max(0,x.match_limit-x.matches_used)+' / '+x.match_limit+' matches remaining</small></span><b>'+x.matches_used+'/'+x.match_limit+'</b></div>').join():'<div class="nt-premium-item">آپ کے پاس ابھی Active Premium Board نہیں ہے۔</div>';
+  const start=document.getElementById('ntPremiumStart');if(start){start.disabled=!active.length;start.textContent=active.length?'Start Premium Match':'Active Board required';}
+  const method=document.getElementById('ntPremiumMethod'),selected=ntPremiumDestinations.find(x=>x.payment_method===method.value)||ntPremiumDestinations[0];
+  if(selected&&method&&!ntPremiumDestinations.some(x=>x.payment_method===method.value))method.value=selected.payment_method;
+  const dest=selected||ntPremiumDestinations.find(x=>x.payment_method===method.value);
+  document.getElementById('ntPremiumDestination').innerHTML=dest?'<strong>'+ntPremiumEsc(dest.display_name)+'</strong>'+(dest.account_title?'<small>Account title: '+ntPremiumEsc(dest.account_title)+'</small>':'<small>Recipient name must be verified in your wallet.</small>')+'<code id="ntPremiumIban">'+ntPremiumEsc(dest.iban)+'</code>':'Payment setup pending — details are not configured.';
+  historyBox.innerHTML=(r.data||[]).length?'<strong>Payment history</strong>'+(r.data||[]).map(x=>'<div class="nt-premium-item"><span>'+ntPremiumEsc(x.payment_method)+' · Rs. '+x.amount_pkr+'<small>Ref: '+ntPremiumEsc(x.transaction_reference)+'</small><small>'+ntPremiumEsc(x.status)+(x.admin_note?' · '+ntPremiumEsc(x.admin_note):'')+'</small></span></div>').join():'';
+  if(onlineUser.email?.toLowerCase()===ntPremiumAdminEmail){
+   adminBox.hidden=false;adminBox.innerHTML='<strong>Admin · Pending payments</strong>'+((a.data||[]).length?(a.data||[]).map(x=>'<div class="nt-premium-request"><strong>'+ntPremiumEsc(x.payment_method)+' · Rs. '+x.amount_pkr+'</strong><small style="display:block">Ref: '+ntPremiumEsc(x.transaction_reference)+'</small><small style="display:block">User: '+ntPremiumEsc(x.user_id)+'</small><button type="button" data-nt-premium-review="'+x.id+'" data-approve="true">Approve</button><button type="button" class="secondary" data-nt-premium-review="'+x.id+'" data-approve="false">Reject</button></div>').join():'<small>No pending payments.</small>');
+  }else{adminBox.hidden=true;adminBox.replaceChildren();}
+ }catch(error){box.textContent='Premium load failed.';ntPremiumMessage(error.message||'Premium service is unavailable.');}
+}
+async function startNtPremiumMatch(){
+ const button=document.getElementById('ntPremiumStart');if(button)button.disabled=true;
+ try{
+  await ensureOnlineUser();await ensureSupabase();
+  const board=ntPremiumBoards.find(x=>x.status==='active'&&x.matches_used<x.match_limit);
+  if(!board)throw new Error('آپ کے پاس کوئی فعال Premium Board نہیں ہے۔');
+  const {data:room,error:roomError}=await supabase.rpc('create_or_reuse_no_teen_room');if(roomError)throw roomError;
+  if(room.status!=='waiting')throw new Error('آپ کا ایک آن لائن میچ پہلے سے جاری ہے۔ اسے مکمل کریں، پھر Premium Match شروع کریں۔');
+  const {data:attached,error}=await supabase.rpc('attach_premium_board_to_room',{p_room_id:room.id,p_premium_board_id:board.id});if(error)throw error;
+  onlineRoom=attached;setup();mode.value='online';onlineRoom=attached;updateRoomPlayerNames();await watchRoom(attached);postNtPremiumRoom(attached);
+  document.getElementById('ntPremiumPanel').hidden=true;
+  onlineMessage('Premium روم تیار ہے۔ اپنے دوست کو دعوت دیں؛ چار مکمل میچ اسی بورڈ سے شمار ہوں گے۔');
+ }catch(error){ntPremiumMessage(error.message||'Premium Match could not be started.');}
+ finally{if(button)button.disabled=false;}
+}
+async function submitNtPremiumPayment(event){
+ event.preventDefault();const reference=document.getElementById('ntPremiumReference').value.trim(),method=document.getElementById('ntPremiumMethod').value;
+ if(reference.length<4){ntPremiumMessage('درست transaction reference لکھیں۔');return;}
+ const submit=event.currentTarget.querySelector('button[type=submit]');submit.disabled=true;
+ try{await ensureOnlineUser();const {error}=await supabase.rpc('submit_premium_board_payment',{p_payment_method:method,p_transaction_reference:reference});if(error)throw error;document.getElementById('ntPremiumReference').value='';ntPremiumMessage('Payment reference جمع ہو گیا۔ Admin verification کے بعد بورڈ فعال ہوگا۔');await refreshNtPremium();}
+ catch(error){ntPremiumMessage(error.message||'Payment reference جمع نہیں ہو سکا۔');}
+ finally{submit.disabled=false;}
+}
+async function reviewNtPremiumPayment(id,approve){
+ try{const {error}=await supabase.rpc('review_premium_board_payment',{p_request_id:id,p_approve:approve,p_admin_note:null});if(error)throw error;ntPremiumMessage(approve?'Payment approved — four-match board issued.':'Payment request rejected.');await refreshNtPremium();}
+ catch(error){ntPremiumMessage(error.message||'Payment review failed.');}
+}
+document.getElementById('ntPremiumOpen')?.addEventListener('click',()=>{document.getElementById('ntPremiumPanel').hidden=false;refreshNtPremium();});
+document.getElementById('ntPremiumClose')?.addEventListener('click',()=>{document.getElementById('ntPremiumPanel').hidden=true;});
+document.getElementById('ntPremiumStart')?.addEventListener('click',startNtPremiumMatch);
+document.getElementById('ntPremiumPaymentForm')?.addEventListener('submit',submitNtPremiumPayment);
+document.getElementById('ntPremiumMethod')?.addEventListener('change',refreshNtPremium);
+document.getElementById('ntPremiumRefresh')?.addEventListener('click',refreshNtPremium);
+document.getElementById('ntPremiumCopy')?.addEventListener('click',async()=>{const iban=document.getElementById('ntPremiumIban')?.textContent;if(!iban){ntPremiumMessage('Payment IBAN is not configured.');return;}try{await navigator.clipboard.writeText(iban);ntPremiumMessage('IBAN copied.');}catch{ntPremiumMessage('Copy unavailable; select and copy the IBAN manually.');}});
+document.getElementById('ntPremiumAdmin')?.addEventListener('click',event=>{const button=event.target.closest('[data-nt-premium-review]');if(button)reviewNtPremiumPayment(button.dataset.ntPremiumReview,button.dataset.approve==='true');});
+
 function displayName(user){
  const m=user?.user_metadata||{};
  return m.full_name||m.name||m.preferred_username||m.user_name||(user?.email?user.email.split('@')[0]:'کھلاڑی');
@@ -437,7 +528,7 @@ window.addEventListener('message',async(event)=>{
 });
 function applyRoomSnapshot(r){
  if(!r||!onlineRoom)return;
- onlineRoom=r;
+ onlineRoom=r;postNtPremiumRoom(r);
  document.body.classList.toggle('nt-game-active',mode.value!=='online'||!!onlineRoom&&['playing','finished'].includes(onlineRoom.status));remoteSelection=null;updateRoomPlayerNames();
  turn=r.current_turn===r.host_id?'W':'B';
  const roomTurnKey=r.id+':'+r.current_turn;
@@ -631,7 +722,7 @@ async function syncOnlineMove(moveLabel){
   const payload={game:'no-teen',board:[...board],placed:{...placed},remove:!!removeMode,over:!!over};
   const {data,error}=await supabase.rpc('submit_game_move',{p_room_id:onlineRoom.id,p_move:{action:moveLabel||'move',board:payload.board},p_board_state:payload,p_next_turn:nextTurn});
   if(error)throw error;
-  onlineRoom=data;  if(over){const {error:finishError}=await supabase.rpc('finish_game_room',{p_room_id:onlineRoom.id,p_winner_id:onlineUser.id,p_natural_finish:true});if(finishError)throw finishError;}
+  onlineRoom=data;  if(over){const {data:finished,error:finishError}=await supabase.rpc('finish_game_room',{p_room_id:onlineRoom.id,p_winner_id:onlineUser.id,p_natural_finish:true});if(finishError)throw finishError;onlineRoom=finished;if(finished.premium_board_id){const {error:usageError}=await supabase.rpc('record_premium_board_match',{p_room_id:finished.id});if(usageError)throw usageError;await refreshNtPremium();}postNtPremiumRoom(onlineRoom);}
  }catch(e){say('چال محفوظ نہیں ہوئی: '+(e.message||'دوبارہ کوشش کریں۔'));}
  finally{sendingMove=false;}
 }
