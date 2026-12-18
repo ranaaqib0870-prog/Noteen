@@ -250,6 +250,7 @@ function App() {
   const [premiumPanelOpen, setPremiumPanelOpen] = useState(false);
   const [onlineRoom, setOnlineRoom] = useState(null);
   const [onlineCoinBalances, setOnlineCoinBalances] = useState(null);
+  const [coinStakeAmount, setCoinStakeAmount] = useState(0);
   const [onlineReaction, setOnlineReaction] = useState(null);
   const [turnElapsed, setTurnElapsed] = useState(0);
   const [reactionReady, setReactionReady] = useState(true);
@@ -1063,6 +1064,19 @@ function App() {
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "game_rooms", filter: "id=eq." + room.id }, (payload) => {
         if (payload.new?.board_state?.game === "little-chess" && onlineRoomIdRef.current === room.id) applyOnlineRoom(payload.new);
       })
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "game_draw_offers", filter: "room_id=eq." + room.id }, async (payload) => {
+        const offer = payload.new;
+        if (!offer || offer.offered_by === onlineUserRef.current?.id || offer.status !== "pending") return;
+        const accept = window.confirm("Your opponent offered a draw. Accept the draw? Any held challenge coins will be refunded.");
+        try {
+          const { data, error } = await client.rpc("respond_game_draw", { p_room_id: room.id, p_accept: accept });
+          if (error) throw error;
+          if (accept && data) {
+            applyOnlineRoom(data);
+            setOnlineStatus("Draw agreed. Both players' challenge coins have been refunded.");
+          } else if (!accept) setOnlineStatus("Draw offer declined.");
+        } catch (error) { setOnlineStatus(error.message || "Could not respond to the draw offer."); }
+      })
       .subscribe((status) => {
         if (status === "SUBSCRIBED") refreshRoom();
         else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") setOnlineStatus("Live connection issue. Checking the room again…");
@@ -1070,6 +1084,19 @@ function App() {
     // Realtime is primary; this light refresh is a fallback for devices where
     // the database change feed is delayed or unavailable.
     roomPollRef.current = window.setInterval(refreshRoom, 2500);
+  };
+
+  const offerLittleChessDraw = async () => {
+    if (!onlineRoom?.id || onlineRoom.status !== "playing" || onlineBusy) return;
+    setOnlineBusy(true);
+    try {
+      const client = await getOnlineClient();
+      const { error } = await client.rpc("offer_game_draw", { p_room_id: onlineRoom.id });
+      if (error) throw error;
+      setOnlineStatus("Draw offer sent. Waiting for your opponent to accept or decline.");
+    } catch (error) {
+      setOnlineStatus(error.message || "Could not send the draw offer.");
+    } finally { setOnlineBusy(false); }
   };
 
   const getLittleChessInviteUrl = () => {
@@ -1229,7 +1256,7 @@ function App() {
     return meta.full_name || meta.name || meta.preferred_username || user?.email?.split("@")[0] || "Player";
   };
 
-  const sendLittleChessInvite = async (target) => {
+  const sendLittleChessInvite = async (target, stakeAmount = coinStakeAmount) => {
     setOnlineBusy(true);
     try {
       const client = await getOnlineClient();
@@ -1241,11 +1268,18 @@ function App() {
         applyOnlineRoom(room);
         await watchOnlineRoom(room);
       }
+      if (Number(stakeAmount) > 0 && !Number(room.coin_stake)) {
+        const { data: stakedRoom, error: stakeError } = await client.rpc("set_room_coin_stake", { p_room_id: room.id, p_stake: Number(stakeAmount) });
+        if (stakeError) throw stakeError;
+        room = stakedRoom || room;
+        applyOnlineRoom(room);
+      }
       const { error: expiryError } = await client.rpc("refresh_game_room_invitation", { p_room_code: room.room_code });
       if (expiryError) throw expiryError;
       const { data: invite, error } = await client.from("game_invites").insert({
         sender_id: onlineUserRef.current.id, recipient_id: target.user_id, room_id: room.id,
-        room_code: room.room_code, sender_name: getOnlineDisplayName(onlineUserRef.current), game: "little-chess"
+        room_code: room.room_code, sender_name: getOnlineDisplayName(onlineUserRef.current), game: "little-chess",
+        coin_stake: Number(room.coin_stake) || Number(stakeAmount) || 0
       }).select("id").single();
       if (error) throw error;
       await notifyGameInvite(client, invite.id);
@@ -1488,7 +1522,7 @@ function App() {
           if (status === "SUBSCRIBED") await presenceChannel.track({ user_id: user.id, username: getOnlineDisplayName(user), online_at: new Date().toISOString() });
           else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") setOnlineStatus("Online players connection failed. Check your internet and retry.");
         });
-        const { data, error } = await client.from("game_invites").select("id,sender_id,room_id,room_code,sender_name,created_at").eq("recipient_id", user.id).eq("status", "pending").gte("created_at", new Date(Date.now() - 15 * 60 * 1000).toISOString()).order("created_at", { ascending: false }).limit(10);
+        const { data, error } = await client.from("game_invites").select("id,sender_id,room_id,room_code,sender_name,created_at,coin_stake").eq("recipient_id", user.id).eq("status", "pending").gte("created_at", new Date(Date.now() - 15 * 60 * 1000).toISOString()).order("created_at", { ascending: false }).limit(10);
         if (error) throw error;
         if (!active) return;
         setOnlineInvites(data || []);
@@ -2020,13 +2054,13 @@ function App() {
     } finally { setOnlineBusy(false); }
   };
 
-  const challengeClubPlayer = async (player) => {
+  const challengeClubPlayer = async (player, stakeAmount = 0) => {
     if (!googleUser) { setScreen("auth"); return; }
     autoRoomAttemptRef.current = googleUser.id;
     setGamingClubOpen(false);
     setMode("online");
     setScreen("game");
-    await sendLittleChessInvite(player);
+    await sendLittleChessInvite(player, stakeAmount);
   };
 
   const openGamingClub = async () => {
@@ -2807,6 +2841,7 @@ function App() {
                 <div className="online-turn-timer" aria-label="Turn timer"><span style={{width: Math.min(100, turnElapsed / 30 * 100) + "%"}} /></div>
                 <div className="online-reaction-row">
                   {[{message:"بھائی کیا مسئلہ ہے؟ جلدی چلو!",emoji:"😅",label:"جلدی چلو"},{message:"سو گئے کیا؟ چال چلو یار!",emoji:"😴",label:"سو گئے؟"},{message:"ٹائم نکل رہا ہے! ⏳",emoji:"⏳",label:"ٹائم"},{message:"واہ کیا چال ہے! 👏",emoji:"👏",label:"واہ"},{message:"چیک / خطرناک! 🔥",emoji:"🔥",label:"خطرناک"}].map((sticker) => <button key={sticker.message} className="online-reaction-button" onClick={() => sendLittleChessReaction(sticker.message,sticker.emoji)} disabled={!reactionReady} title={sticker.message}>{sticker.emoji} {sticker.label}</button>)}
+                  <button className="online-reaction-button" onClick={offerLittleChessDraw} disabled={onlineBusy}>🤝 Offer Draw</button>
                   {opponentThinking && turnElapsed >= 10 && <button className="online-nudge-button" onClick={() => sendLittleChessReaction("جلدی چلو! ⏳","⏳")} disabled={!reactionReady}>جلدی چلو</button>}
                 </div>
               </div>;
@@ -2829,11 +2864,17 @@ function App() {
           )}
           {!premiumPanelOpen && <>
           <div className="online-panel-heading">Online players — invite a player</div>
+          <label style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,margin:"8px 0 12px",padding:10,borderRadius:10,background:"rgba(255,255,255,.05)",fontSize:12}}>
+            <span><strong>Virtual challenge stake</strong><small style={{display:"block",opacity:.7}}>Each player contributes the same amount; a draw returns both stakes.</small></span>
+            <select value={coinStakeAmount} onChange={(e)=>setCoinStakeAmount(Number(e.target.value))} style={{maxWidth:112,padding:7,borderRadius:8,background:"#172b42",color:"#f7f0df"}}>
+              <option value={0}>Off</option><option value={10}>10 coins</option><option value={25}>25 coins</option><option value={50}>50 coins</option><option value={100}>100 coins</option>
+            </select>
+          </label>
           {<div className="online-users-panel">
             <strong>Online players</strong>
             {onlineUsers.filter((player) => player.user_id !== googleUser.id).length === 0 ? <p>No other Little Chess players are online right now.</p> : onlineUsers.filter((player) => player.user_id !== googleUser.id).map((player) => <div className="online-user-row" key={player.user_id}><span>● {player.username}</span><button className="online-secondary-button" onClick={() => sendLittleChessInvite(player)} disabled={onlineBusy || onlineRoom?.status === "playing"}>Invite</button></div>)}
           </div>}
-          {onlineInvites.length > 0 && <div className="online-invites-panel"><strong>Game invitations</strong>{onlineInvites.map((invite) => <div className="online-invite-row" key={invite.id}><span>{invite.sender_name || "A player"} invited you to Little Chess · Online match · Room {invite.room_code}</span><div><button className="online-primary-button" onClick={() => respondToLittleChessInvite(invite, true)} disabled={onlineBusy}>Accept</button><button className="online-secondary-button" onClick={() => respondToLittleChessInvite(invite, false)} disabled={onlineBusy}>Decline</button></div></div>)}</div>}
+          {onlineInvites.length > 0 && <div className="online-invites-panel"><strong>Game invitations</strong>{onlineInvites.map((invite) => <div className="online-invite-row" key={invite.id}><span>{invite.sender_name || "A player"} invited you to Little Chess · Room {invite.room_code}{Number(invite.coin_stake) > 0 ? ` · ${invite.coin_stake} coins each (winner takes the virtual pot; draw refunds)` : ""}</span><div><button className="online-primary-button" onClick={() => respondToLittleChessInvite(invite, true)} disabled={onlineBusy}>Accept</button><button className="online-secondary-button" onClick={() => respondToLittleChessInvite(invite, false)} disabled={onlineBusy}>Decline</button></div></div>)}</div>}
           {!onlineRoom ? (
             <div className="online-room-actions">
               <div className="online-status-message">{onlineStatus || "آپ مخالف تلاش کر سکتے ہیں یا روم کوڈ سے شامل ہو سکتے ہیں۔"}</div>
