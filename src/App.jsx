@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import PremiumBoardPanel from "./little-chess/PremiumBoardPanel.jsx";
 import PremiumMatchTools from "./little-chess/PremiumMatchTools.jsx";
 import GamingClubActivities from "./GamingClubActivities.jsx";
@@ -16,6 +17,26 @@ import {
   applyKingKillPower
 } from "./little-chess/littleChess.js";
 
+function playReactionTone() {
+  try {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+    const context = new AudioContextClass();
+    const oscillator = context.createOscillator();
+    const gain = context.createGain();
+    oscillator.type = "sine";
+    oscillator.frequency.setValueAtTime(740, context.currentTime);
+    oscillator.frequency.setValueAtTime(988, context.currentTime + 0.11);
+    gain.gain.setValueAtTime(0.0001, context.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.12, context.currentTime + 0.025);
+    gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.28);
+    oscillator.connect(gain);
+    gain.connect(context.destination);
+    oscillator.start();
+    oscillator.stop(context.currentTime + 0.3);
+    oscillator.onended = () => context.close().catch(() => {});
+  } catch {}
+}
 const icons = {
   back: "←",
   rules: "?",
@@ -1063,7 +1084,7 @@ function App() {
     roomChannelRef.current = client.channel("little-chess-room-" + room.id)
       .on("broadcast", { event: "game-reaction" }, ({ payload }) => {
         if (!payload || payload.userId === onlineUserRef.current?.id) return;
-        if (sound) appSound(true, "move");
+        playReactionTone();
         setOnlineReaction({ ...payload, receivedAt: Date.now() });
       })
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "game_rooms", filter: "id=eq." + room.id }, (payload) => {
@@ -1410,8 +1431,8 @@ function App() {
     setReactionReady(false);
     window.setTimeout(() => setReactionReady(true), 3000);
     const payload = { message, emoji, sender: getOnlineDisplayName(googleUser), userId: onlineUserRef.current?.id, id: now };
+    playReactionTone();
     setOnlineReaction({ ...payload, receivedAt: now });
-    if (sound) appSound(true, "move");
     try { await roomChannelRef.current.send({ type: "broadcast", event: "game-reaction", payload }); }
     catch (error) { setOnlineStatus(error.message || "Reaction could not be sent."); }
   };
@@ -2864,7 +2885,14 @@ function App() {
                 </div>
               </div>;
             })()}
-            {onlineReaction && <div className="online-floating-reaction" key={onlineReaction.id}><span>{onlineReaction.emoji || "💬"}</span><strong>{onlineReaction.message}</strong><small>{onlineReaction.sender || "Player"}</small></div>}
+            {onlineReaction && createPortal(
+              <div className="online-floating-reaction" key={onlineReaction.id} role="status" aria-live="polite">
+                <span>{onlineReaction.emoji || "💬"}</span>
+                <strong>{onlineReaction.message}</strong>
+                <small>{onlineReaction.sender || "Player"}</small>
+              </div>,
+              document.body
+            )}
           </section>
           </>}
           {!["playing", "finished"].includes(onlineRoom?.status) && <aside className="online-side-panel">
