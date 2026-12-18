@@ -28,7 +28,7 @@ export default function GamingClubActivities({ getClient, user, onlinePlayers = 
       const client = await getClientRef.current();
       const { data: eventRows, error: eventError } = await client.from("gaming_tournaments")
         .select("id,title,capacity,status,created_by,created_at,started_at,completed_at")
-        .in("status", ["open", "active"])
+        .in("status", ["open", "active", "completed"])
         .order("created_at", { ascending: false }).limit(20);
       if (eventError) throw eventError;
       const ids = (eventRows || []).map((item) => item.id);
@@ -119,7 +119,7 @@ export default function GamingClubActivities({ getClient, user, onlinePlayers = 
 
     <section style={panelStyle}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
-        <strong style={{ color: "#f2d69b" }}>🎮 Open tournaments</strong>
+        <strong style={{ color: "#f2d69b" }}>🎮 Tournaments</strong>
         <button type="button" style={{ ...secondaryStyle, minHeight: 30, padding: "5px 9px" }} onClick={refresh} disabled={loading}>↻ Refresh</button>
       </div>
       {loading ? <p style={{ fontSize: 12, opacity: .7 }}>Loading tournaments…</p> : !tournaments.length ? <p style={{ fontSize: 12, opacity: .7 }}>No open tournaments. Create one and invite your friends.</p> : tournaments.map((event) => {
@@ -129,14 +129,14 @@ export default function GamingClubActivities({ getClient, user, onlinePlayers = 
         const myMatches = eventMatches.filter((m) => m.player1_id === user?.id || m.player2_id === user?.id);
         return <div key={event.id} style={{ borderTop: "1px solid rgba(255,255,255,.1)", padding: "11px 0 3px", marginTop: 9 }}>
           <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "start" }}>
-            <div><b>{event.title}</b><small style={{ display: "block", opacity: .68, marginTop: 3 }}>{event.capacity}-player bracket · {event.status === "open" ? "Registration open" : "Tournament running"}</small></div>
+            <div><b>{event.title}</b><small style={{ display: "block", opacity: .68, marginTop: 3 }}>{event.capacity}-player bracket · {event.status === "open" ? "Registration open" : event.status === "completed" ? "Completed" : "Tournament running"}</small></div>
             <b style={{ color: "#f2d69b", whiteSpace: "nowrap" }}>{eventPlayers.length}/{event.capacity}</b>
           </div>
           <div style={{ height: 6, borderRadius: 9, background: "rgba(255,255,255,.1)", overflow: "hidden", margin: "8px 0" }}><div style={{ height: "100%", width: Math.min(100, eventPlayers.length / event.capacity * 100) + "%", background: "#d9b86f" }} /></div>
           {eventPlayers.map((p) => <small key={p.user_id} style={{ display: "inline-block", margin: "2px 8px 2px 0", opacity: .78 }}>{p.seed ? p.seed + ". " : "• "}{p.display_name}</small>)}
           {event.status === "open" && !joined && <button type="button" style={{ ...actionStyle, display: "block", width: "100%", marginTop: 8 }} disabled={busy || eventPlayers.length >= event.capacity} onClick={() => joinTournament(event.id)}>Join Tournament</button>}
           {event.status === "open" && joined && <small style={{ display: "block", marginTop: 8, color: "#e7cb91" }}>You are registered. The bracket starts automatically when all seats are filled.</small>}
-          {event.status === "active" && <div style={{ marginTop: 9, display: "grid", gap: 7 }}>
+          {(event.status === "active" || event.status === "completed") && <div style={{ marginTop: 9, display: "grid", gap: 7 }}>
             {myMatches.map((match) => <div key={match.id} style={{ padding: 9, borderRadius: 9, background: "rgba(0,0,0,.14)" }}>
               <small style={{ opacity: .7 }}>Round {match.round_number} · Match {match.match_number}</small>
               <div style={{ fontSize: 12, margin: "4px 0 7px" }}>{nameFor(match.player1_id)} vs {nameFor(match.player2_id)}</div>
