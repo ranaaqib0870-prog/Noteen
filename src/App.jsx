@@ -1035,6 +1035,7 @@ function App() {
       setLastMove(null);
     }
     if (room.status === "waiting") setOnlineStatus("Room created. Share this code with your friend and wait for them to join.");
+    else if (room.status === "finished" && !room.winner_id) setOnlineStatus("Draw agreed. Any virtual challenge stakes have been refunded.");
     else if (room.status === "finished") setOnlineStatus(room.winner_id === onlineUserRef.current?.id ? "You won the game!" : "The game has finished.");
     else setOnlineStatus(room.current_turn === onlineUserRef.current?.id ? "Your turn." : "Opponent's turn.");
   };
