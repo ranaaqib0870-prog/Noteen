@@ -32,15 +32,17 @@ export default function PremiumBoardPanel({ client, user, room, busy, onCreatePr
       setBoards(boardResult.data || []);
       setRequests(isAdmin ? (requestResult.data || []) : []);
       setDestinations(availableDestinations);
-      if (!availableDestinations.some((item) => item.payment_method === method) && availableDestinations.length) {
-        setMethod(availableDestinations[0].payment_method);
-      }
+      setMethod((currentMethod) =>
+        availableDestinations.some((item) => item.payment_method === currentMethod) || !availableDestinations.length
+          ? currentMethod
+          : availableDestinations[0].payment_method
+      );
     } catch (error) {
       setStatus(error.message || "Premium service is not enabled yet.");
     } finally {
       setLoading(false);
     }
-  }, [client, user?.id, isAdmin, method]);
+  }, [client, user?.id, isAdmin]);
 
   useEffect(() => { refresh(); }, [refresh]);
 
