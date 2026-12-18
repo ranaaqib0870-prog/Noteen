@@ -270,6 +270,7 @@ function App() {
   const captureTimer = useRef(null);
   const aiTimer = useRef(null);
   const [premiumPanelOpen, setPremiumPanelOpen] = useState(false);
+  const [noTeenPremiumRoom, setNoTeenPremiumRoom] = useState(null);
   const [onlineRoom, setOnlineRoom] = useState(null);
   const [onlineCoinBalances, setOnlineCoinBalances] = useState(null);
   const [coinStakeAmount, setCoinStakeAmount] = useState(0);
@@ -299,6 +300,23 @@ function App() {
   const presenceChannelRef = useRef(null);
   const inviteChannelRef = useRef(null);
   const autoRoomAttemptRef = useRef("");
+
+  useEffect(() => {
+    const onNoTeenPremiumRoom = (event) => {
+      if (event.origin !== window.location.origin) return;
+      const frame = document.querySelector('iframe[title="NO TEEN classic game"]');
+      if (!frame || event.source !== frame.contentWindow) return;
+      if (event.data?.type === "NO_TEEN_PREMIUM_ROOM") {
+        const room = event.data.room;
+        if (room?.premium_board_id && room?.host_id && room?.guest_id) setNoTeenPremiumRoom(room);
+        else if (room?.premium_board_id) setNoTeenPremiumRoom(room);
+      } else if (event.data?.type === "NO_TEEN_PREMIUM_ROOM_CLOSED") {
+        setNoTeenPremiumRoom(null);
+      }
+    };
+    window.addEventListener("message", onNoTeenPremiumRoom);
+    return () => window.removeEventListener("message", onNoTeenPremiumRoom);
+  }, []);
 
   // Keep Android/browser Back inside an active NO TEEN game until the player confirms.
   useEffect(() => {
@@ -2756,6 +2774,11 @@ function App() {
           <iframe key={`${noTeenMode}-${iframeBuildId}`} title="NO TEEN classic game" src={`/no-teen.html?mode=${noTeenMode}&build=${iframeBuildId}${guestMode ? "&guest=1" : ""}${shareInviteCode && shareInviteGame === "no-teen" ? `&invite=${encodeURIComponent(shareInviteCode)}` : ""}${noTeenTournamentMatchId ? `&tournamentMatch=${encodeURIComponent(noTeenTournamentMatchId)}` : ""}${pushInviteGame === "no-teen" && pushInviteId ? `&pushInvite=${encodeURIComponent(pushInviteId)}&pushAction=${encodeURIComponent(pushInviteAction || "open")}` : ""}`} style={{width:"100%",height:"calc(100dvh - 88px)",border:0,borderRadius:16,background:"#101a19"}} />
         ) : (
           <div style={{padding:20,color:"#f4ead5",textAlign:"center"}}>Checking shared sign-in…</div>
+        )}
+        {noTeenPremiumRoom?.premium_board_id && noTeenPremiumRoom.status === "playing" && googleUser && supabaseRef.current && (
+          <div style={{position:"fixed",right:12,bottom:"max(12px, env(safe-area-inset-bottom))",zIndex:1800}}>
+            <PremiumMatchTools client={supabaseRef.current} room={noTeenPremiumRoom} user={googleUser} />
+          </div>
         )}
       </main>
     );
