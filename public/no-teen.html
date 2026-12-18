@@ -100,18 +100,18 @@ body.nt-game-active .nt-player-bar{display:flex;width:100%;min-height:35px;margi
 </style>
 <style>
 .game-stack{position:relative}
-.nt-reaction-bar{width:min(100%,620px);margin:7px auto 0;padding:6px 8px;gap:6px;border:1px solid rgba(230,200,135,.3);border-radius:12px;background:rgba(9,23,45,.92);box-sizing:border-box}
+.nt-reaction-bar{width:auto;max-width:100%;margin:4px auto 0;padding:0;gap:3px;border:0;border-radius:0;background:transparent;box-shadow:none;box-sizing:border-box}
 .nt-turn-timer{height:4px;border-radius:99px;background:rgba(255,255,255,.13);overflow:hidden}
 .nt-turn-timer span{display:block;height:100%;width:0;background:linear-gradient(90deg,#d9b66f,#f6e2a7);transition:width .35s linear}
 .nt-reaction-buttons{display:flex;flex-wrap:wrap;justify-content:center;gap:5px}
-.nt-reaction-buttons button{border:1px solid rgba(230,200,135,.35);border-radius:999px;padding:6px 9px;background:#20395d;color:#fff4d9;font-family:inherit;font-size:11px;font-weight:600}
+.nt-reaction-buttons button{border:1px solid rgba(230,200,135,.35);border-radius:999px;padding:4px 7px;min-height:28px;background:#20395d;color:#fff4d9;font-family:inherit;font-size:10px;line-height:1.15;font-weight:600;box-shadow:none}
 .nt-reaction-buttons button:disabled{opacity:.45}
 .nt-reaction-buttons .nt-nudge-button{background:linear-gradient(135deg,#f1d58e,#bd9250);color:#17243b;font-weight:900}
 .nt-nudge-button.pulse{animation:nt-nudge-pulse .9s ease-in-out infinite alternate}
 .nt-reaction-float{position:absolute;z-index:30;left:50%;top:50%;transform:translate(-50%,-50%);width:auto;max-width:92%;padding:0;border:0;border-radius:0;background:transparent;color:#fff4d9;box-shadow:none;text-align:center;display:block;pointer-events:none;text-shadow:0 2px 7px #000,0 0 14px #000}
 .nt-reaction-float[hidden]{display:none!important}
 .nt-reaction-float.show{animation:nt-reaction-pop .45s cubic-bezier(.2,.8,.2,1)}
-.nt-reaction-float span,.nt-reaction-float small{display:none!important}.nt-reaction-float strong{font-size:clamp(17px,4.5vw,23px);font-weight:800;line-height:1.35}
+.nt-reaction-float span{display:block!important;font-size:clamp(25px,6vw,34px);line-height:1.1;margin-bottom:3px}.nt-reaction-float small{display:none!important}.nt-reaction-float strong{display:block;font-size:clamp(15px,4vw,21px);font-weight:800;line-height:1.3}
 @keyframes nt-nudge-pulse{to{box-shadow:0 0 0 6px rgba(230,200,135,.22)}}
 @keyframes nt-reaction-pop{0%{opacity:0;transform:translate(-50%,-40%) scale(.8)}70%{opacity:1;transform:translate(-50%,-52%) scale(1.04)}100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
 </style>
@@ -121,7 +121,7 @@ body.nt-game-active .nt-player-bar{display:flex;width:100%;min-height:35px;margi
  body.nt-game-active .nt-reaction-buttons{flex-direction:column;align-items:stretch}
  body.nt-game-active .nt-reaction-buttons button{white-space:normal}
 }
-.nt-reaction-bar{position:fixed;z-index:90;left:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(94vw,620px);margin:0;padding:7px 9px;box-sizing:border-box;box-shadow:0 8px 24px rgba(0,0,0,.38)}
+.nt-reaction-bar{position:fixed;z-index:90;left:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%);width:auto;max-width:96vw;margin:0;padding:0;box-sizing:border-box;background:transparent;border:0;border-radius:0;box-shadow:none}
 </style></head>
 <body>
 <div class="wrap">
