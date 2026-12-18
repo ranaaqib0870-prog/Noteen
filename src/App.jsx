@@ -1132,6 +1132,30 @@ function App() {
     setOnlineStatus("");
     try {
       const client = await getOnlineClient();
+      // A waiting free room left open in the lobby must not block Premium room creation.
+      if (onlineRoom?.status === "waiting") {
+        if (onlineRoom.host_id !== onlineUserRef.current?.id || onlineRoom.guest_id) {
+          throw new Error("آپ کا ایک دوسرا روم ابھی کھلا ہے۔ پہلے اسے بند کریں، پھر Premium Match شروع کریں۔");
+        }
+        const { error: cancelError } = await client.rpc("cancel_waiting_little_chess_room", { p_room_id: onlineRoom.id });
+        if (cancelError) throw cancelError;
+        if (roomPollRef.current) { window.clearInterval(roomPollRef.current); roomPollRef.current = null; }
+        if (roomChannelRef.current) {
+          await client.removeChannel(roomChannelRef.current);
+          roomChannelRef.current = null;
+        }
+        setOnlineRoom(null);
+        onlineRoomSnapshotRef.current = "";
+        onlineRoomIdRef.current = null;
+        onlineGameStateRef.current = null;
+      } else if (onlineRoom?.status === "playing") {
+        throw new Error("پہلے موجودہ آن لائن میچ مکمل کریں، پھر Premium Match شروع کریں۔");
+      } else if (onlineRoom?.status === "finished") {
+        setOnlineRoom(null);
+        onlineRoomSnapshotRef.current = "";
+        onlineRoomIdRef.current = null;
+        onlineGameStateRef.current = null;
+      }
       const { data: room, error: createError } = await client.rpc("create_little_chess_room", { p_variant: gameVariant });
       if (createError) throw createError;
       const { data: attached, error: attachError } = await client.rpc("attach_premium_board_to_room", {
