@@ -110,7 +110,7 @@ body.nt-game-active .nt-player-bar{display:flex;width:100%;min-height:35px;margi
 <div id="cpuDifficulty" style="display:none;max-width:520px;margin:0 auto 14px;padding:10px;border:1px solid rgba(230,200,135,.35);border-radius:14px;background:#142746;text-align:center"><div style="color:var(--gold);font-weight:800;margin-bottom:8px">Computer Difficulty</div><div style="display:flex;gap:8px"><button type="button" class="secondary" data-difficulty="easy" style="flex:1">Easy</button><button type="button" class="secondary" data-difficulty="medium" style="flex:1">Medium</button><button type="button" class="secondary" data-difficulty="hard" style="flex:1">Hard</button></div></div>
 <div class="layout">
 <div class="game-stack">
-<div class="nt-player-bar active" id="pB"><span class="dot black"></span><span class="nt-player-name" id="bname">کالا</span><strong id="bcount">9 مہرے باقی</strong><small id="bcoins" style="font-size:11px;color:#f2d69b">🪙 —</small><small>PLAYER 2</small></div>
+<div class="nt-player-bar active" id="pB"><span class="dot black"></span><span class="nt-player-name" id="bname">کالا</span><strong id="bcount">9 مہرے باقی</strong><small id="bcoins" style="font-size:11px;color:#f2d69b">🪙 —</small><small id="bstake" style="font-size:10px;color:#f2d69b"></small><small>PLAYER 2</small></div>
 <section class="boardbox">
 <svg id="board" viewBox="0 0 600 600" role="group" aria-label="نو ترین کھیل کا بورڈ">
 <g class="boardline">
@@ -119,7 +119,7 @@ body.nt-game-active .nt-player-bar{display:flex;width:100%;min-height:35px;margi
 </g><defs><radialGradient id="pieceBlackGradient" cx="34%" cy="25%" r="78%"><stop offset="0%" stop-color="#343434"/><stop offset="58%" stop-color="#111111"/><stop offset="100%" stop-color="#050505"/></radialGradient><radialGradient id="pieceGoldGradient" cx="34%" cy="25%" r="78%"><stop offset="0%" stop-color="#fff078"/><stop offset="58%" stop-color="#f5c92e"/><stop offset="100%" stop-color="#c58e1e"/></radialGradient></defs><g id="points"></g>
 </svg>
 </section>
-<div class="nt-player-bar" id="pW"><span class="dot white"></span><span class="nt-player-name" id="wname">سفید</span><strong id="wcount">9 مہرے باقی</strong><small id="wcoins" style="font-size:11px;color:#f2d69b">🪙 —</small><small>PLAYER 1</small></div>
+<div class="nt-player-bar" id="pW"><span class="dot white"></span><span class="nt-player-name" id="wname">سفید</span><strong id="wcount">9 مہرے باقی</strong><small id="wcoins" style="font-size:11px;color:#f2d69b">🪙 —</small><small id="wstake" style="font-size:10px;color:#f2d69b"></small><small>PLAYER 1</small></div>
 <div id="ntReactionBar" class="nt-reaction-bar" style="display:none">
   <div class="nt-turn-timer"><span id="ntTurnTimerFill"></span></div>
   <div class="nt-reaction-buttons">
@@ -143,7 +143,7 @@ body.nt-game-active .nt-player-bar{display:flex;width:100%;min-height:35px;margi
 <div style="font-weight:800;color:var(--gold);margin-bottom:8px">آن لائن کھیل</div>
 <div id="authRequired" style="display:none;margin:8px 0;color:var(--cream);font-size:13px;line-height:1.7">پہلے NO TEEN کے مرکزی صفحے پر Google سے رجسٹریشن مکمل کریں۔</div>
 <div id="roomControls" style="display:none">
-<label style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 10px;padding:9px;border-radius:10px;background:#09172d;border:1px solid rgba(230,200,135,.25);color:var(--cream);font-size:12px"><span><b>اختیاری Virtual Challenge</b><small style="display:block;color:#aab8cc">ہر کھلاڑی اتنے Coins رکھے گا؛ ڈرا پر دونوں کو واپس</small></span><select id="coinStake" style="max-width:118px;padding:7px;background:#20395d;color:var(--cream)"><option value="0">No stake</option><option value="10">10 coins</option><option value="25">25 coins</option><option value="50">50 coins</option><option value="100">100 coins</option></select></label>
+<label style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 10px;padding:9px;border-radius:10px;background:#09172d;border:1px solid rgba(230,200,135,.25);color:var(--cream);font-size:12px"><span><b>اختیاری Virtual Challenge</b><small style="display:block;color:#aab8cc">ہر کھلاڑی اتنے Coins رکھے گا؛ جیتنے والے کو دونوں، ڈرا پر واپس</small></span><select id="coinStake" style="max-width:118px;padding:7px;background:#20395d;color:var(--cream)"><option value="0">No stake</option><option value="10">10 coins</option><option value="25">25 coins</option><option value="50">50 coins</option><option value="100">100 coins</option></select></label>
 <button id="findOpponent" style="width:100%;margin-bottom:8px">آن لائن کھلاڑی تلاش کریں</button>
 <div id="onlineUsersBox" style="display:block;margin:0 0 10px;padding:10px;border-radius:10px;background:#09172d;border:1px solid rgba(230,200,135,.25)">
 <div style="font-weight:800;color:var(--gold);margin-bottom:6px">اس وقت آن لائن کھلاڑی — دعوت بھیجیں</div>
@@ -265,6 +265,9 @@ function updateRoomPlayerNames(){
  const findName=id=>onlineUsers.find(u=>u.user_id===id)?.username||(id===onlineUser?.id?displayName(onlineUser):'کھلاڑی');
  document.getElementById('wname').textContent=findName(onlineRoom.host_id);
  document.getElementById('bname').textContent=onlineRoom.guest_id?findName(onlineRoom.guest_id):'دوسرے کھلاڑی کا انتظار';
+ const stakeLabel=Number(onlineRoom.coin_stake)>0?'🎯 '+onlineRoom.coin_stake+' each':'';
+ document.getElementById('wstake').textContent=stakeLabel;
+ document.getElementById('bstake').textContent=stakeLabel;
  const ownBar=document.getElementById(onlinePlayer()==='W'?'pW':'pB');
  if(ownBar&&['playing','finished'].includes(onlineRoom.status)&&!ownBar.querySelector('#leaveOnlineGame')){const leave=document.createElement('button');leave.id='leaveOnlineGame';leave.type='button';leave.className='online-exit-btn';leave.textContent='مینو';leave.title='آن لائن گیم سے واپس جائیں';leave.addEventListener('click',async()=>{if(!window.confirm('کیا آپ گیم چھوڑ کر مینو میں واپس جانا چاہتے ہیں؟'))return;leave.disabled=true;try{await closeOnlineGameForExit();window.parent.location.href='/';}catch(e){leave.disabled=false;onlineMessage('گیم بند نہیں ہو سکی: '+(e.message||'دوبارہ کوشش کریں۔'));}});ownBar.appendChild(leave);}
 }
