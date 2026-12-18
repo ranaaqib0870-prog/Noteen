@@ -127,6 +127,7 @@ body.nt-game-active .nt-player-bar{display:flex;width:100%;min-height:35px;margi
     <button type="button" data-nt-reaction="سو گئے کیا؟ چال چلو یار!" data-emoji="😴">😴 سو گئے؟</button>
     <button type="button" data-nt-reaction="ٹائم نکل رہا ہے! ⏳" data-emoji="⏳">⏳ ٹائم</button>
     <button type="button" data-nt-reaction="واہ کیا چال ہے! 👏" data-emoji="👏">👏 واہ</button>
+    <button type="button" id="ntOfferDrawButton">🤝 ڈرا کی پیشکش</button>
     <button type="button" data-nt-reaction="چیک / خطرناک! 🔥" data-emoji="🔥">🔥 خطرناک</button>
     <button type="button" id="ntNudgeButton" class="nt-nudge-button" aria-label="Opponent turn reminder" hidden>جلدی چلو!</button>
   </div>
@@ -142,6 +143,7 @@ body.nt-game-active .nt-player-bar{display:flex;width:100%;min-height:35px;margi
 <div style="font-weight:800;color:var(--gold);margin-bottom:8px">آن لائن کھیل</div>
 <div id="authRequired" style="display:none;margin:8px 0;color:var(--cream);font-size:13px;line-height:1.7">پہلے NO TEEN کے مرکزی صفحے پر Google سے رجسٹریشن مکمل کریں۔</div>
 <div id="roomControls" style="display:none">
+<label style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 10px;padding:9px;border-radius:10px;background:#09172d;border:1px solid rgba(230,200,135,.25);color:var(--cream);font-size:12px"><span><b>اختیاری Virtual Challenge</b><small style="display:block;color:#aab8cc">ہر کھلاڑی اتنے Coins رکھے گا؛ ڈرا پر دونوں کو واپس</small></span><select id="coinStake" style="max-width:118px;padding:7px;background:#20395d;color:var(--cream)"><option value="0">No stake</option><option value="10">10 coins</option><option value="25">25 coins</option><option value="50">50 coins</option><option value="100">100 coins</option></select></label>
 <button id="findOpponent" style="width:100%;margin-bottom:8px">آن لائن کھلاڑی تلاش کریں</button>
 <div id="onlineUsersBox" style="display:block;margin:0 0 10px;padding:10px;border-radius:10px;background:#09172d;border:1px solid rgba(230,200,135,.25)">
 <div style="font-weight:800;color:var(--gold);margin-bottom:6px">اس وقت آن لائن کھلاڑی — دعوت بھیجیں</div>
@@ -286,7 +288,7 @@ async function startOnlinePresence(){
 async function loadPendingInvites(){
  if(!onlineUser)return;
  const {data,error}=await supabase.from('game_invites')
-  .select('id,sender_id,room_id,room_code,sender_name,created_at')
+  .select('id,sender_id,room_id,room_code,sender_name,created_at,coin_stake')
   .eq('recipient_id',onlineUser.id).eq('status','pending')
   .gte('created_at',new Date(Date.now()-15*60*1000).toISOString())
   .order('created_at',{ascending:false}).limit(20);
@@ -453,6 +455,17 @@ async function watchRoom(r){
  .on('postgres_changes',{event:'UPDATE',schema:'public',table:'game_rooms',filter:'id=eq.'+r.id},payload=>{
   if(payload.new && onlineRoom){applyRoomSnapshot(payload.new);if(payload.new.status==='playing')onlineMessage('روم کوڈ: '+payload.new.room_code+' — کھیل جاری ہے');}
  })
+ .on('postgres_changes',{event:'INSERT',schema:'public',table:'game_draw_offers',filter:'room_id=eq.'+r.id},async payload=>{
+  const offer=payload.new;
+  if(!offer||offer.offered_by===onlineUser?.id||offer.status!=='pending')return;
+  const accept=window.confirm('مخالف کھلاڑی نے ڈرا کی پیشکش کی ہے۔ کیا آپ قبول کرتے ہیں؟ Stake واپس ہو جائے گا۔');
+  try{
+   const {data,error}=await supabase.rpc('respond_game_draw',{p_room_id:r.id,p_accept:accept});
+   if(error)throw error;
+   if(accept&&data){applyRoomSnapshot(data);onlineMessage('ڈرا قبول ہو گیا۔ دونوں کے Coins واپس کر دیے گئے۔');}
+   else if(!accept)onlineMessage('ڈرا کی پیشکش مسترد کر دی گئی۔');
+  }catch(error){onlineMessage('ڈرا کا جواب نہیں جا سکا: '+(error.message||'دوبارہ کوشش کریں۔'));}
+ })
  .subscribe((state)=>{if(state==='CHANNEL_ERROR'||state==='TIMED_OUT')onlineMessage('کنکشن میں مسئلہ ہے، دوبارہ کوشش کریں۔');});
 }
 function showIncomingInvite(invite){
@@ -461,7 +474,7 @@ function showIncomingInvite(invite){
  if(box.querySelector('[data-invite-id="'+invite.id+'"]'))return;
   playNotificationTone();
  const card=document.createElement('div');card.className='invite-card';card.dataset.inviteId=invite.id;
- const message=document.createElement('div');message.textContent=(invite.sender_name||'ایک کھلاڑی')+' آپ کو NO TEEN آن لائن میچ (Room '+(invite.room_code||'')+') کی دعوت دے رہا ہے۔';card.appendChild(message);
+ const message=document.createElement('div');message.textContent=(invite.sender_name||'ایک کھلاڑی')+' آپ کو NO TEEN آن لائن میچ (Room '+(invite.room_code||'')+') کی دعوت دے رہا ہے۔'+(Number(invite.coin_stake)>0?' ہر کھلاڑی کا Virtual stake: '+invite.coin_stake+' Coins؛ جیتنے والے کو دونوں stakes، ڈرا پر واپس۔':' بغیر stake۔');card.appendChild(message);
  const actions=document.createElement('div');actions.className='invite-actions';
  const accept=document.createElement('button');accept.textContent='دعوت قبول کریں';
  accept.addEventListener('click',async()=>{accept.disabled=true;try{await acceptGameInvite(invite);card.remove();}catch(e){accept.disabled=false;onlineMessage('دعوت قبول نہیں ہوئی: '+(e.message||'دوبارہ کوشش کریں۔'));}});
@@ -524,11 +537,18 @@ async function sendGameInvite(target){
    if(error)throw error;
    onlineRoom=data;setup();mode.value='online';onlineRoom=data;updateRoomPlayerNames();await watchRoom(data);
   }
+  const stakeAmount=Number(document.getElementById('coinStake')?.value||0);
+  if(stakeAmount>0&&!Number(onlineRoom.coin_stake)){
+   const {data:stakedRoom,error:stakeError}=await supabase.rpc('set_room_coin_stake',{p_room_id:onlineRoom.id,p_stake:stakeAmount});
+   if(stakeError)throw stakeError;
+   onlineRoom=stakedRoom||onlineRoom;updateRoomPlayerNames();
+  }
   const {error:expiryError}=await supabase.rpc('refresh_game_room_invitation',{p_room_code:onlineRoom.room_code});
   if(expiryError)throw expiryError;
   const {data:invite,error:inviteError}=await supabase.from('game_invites').insert({
    sender_id:onlineUser.id,recipient_id:target.user_id,room_id:onlineRoom.id,
-   room_code:onlineRoom.room_code,sender_name:displayName(onlineUser),game:'no-teen'
+   room_code:onlineRoom.room_code,sender_name:displayName(onlineUser),game:'no-teen',
+   coin_stake:Number(onlineRoom.coin_stake)||stakeAmount||0
   }).select('id').single();
   if(inviteError)throw inviteError;
   await notifyPushForGameInvite(invite.id);
@@ -903,6 +923,17 @@ function showNoTeenReaction(payload){
  box.hidden=false;box.classList.remove('show');void box.offsetWidth;box.classList.add('show');
  window.clearTimeout(box._hideTimer);box._hideTimer=window.setTimeout(()=>{box.hidden=true;box.classList.remove('show');},4200);
 }
+async function offerNoTeenDraw(){
+ if(mode.value!=='online'||!onlineRoom||onlineRoom.status!=='playing'||!onlineUser)return;
+ const button=document.getElementById('ntOfferDrawButton');if(button)button.disabled=true;
+ try{
+  const {error}=await supabase.rpc('offer_game_draw',{p_room_id:onlineRoom.id});
+  if(error)throw error;
+  onlineMessage('ڈرا کی پیشکش بھیج دی گئی ہے۔ مخالف کھلاڑی کے جواب کا انتظار کریں۔');
+ }catch(error){onlineMessage('ڈرا کی پیشکش نہیں بھیجی جا سکی: '+(error.message||'دوبارہ کوشش کریں۔'));}
+ finally{if(button)button.disabled=false;}
+}
+document.getElementById('ntOfferDrawButton')?.addEventListener('click',offerNoTeenDraw);
 async function sendNoTeenReaction(message,emoji='💬'){
  if(mode.value!=='online'||!onlineRoom||onlineRoom.status!=='playing'||!roomChannel||!onlineUser)return;
  const now=Date.now();if(now<reactionCooldownUntil)return;
