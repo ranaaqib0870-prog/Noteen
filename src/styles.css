@@ -1195,6 +1195,9 @@ body:has(.game-screen) {
 .premium-payment-form,.premium-admin-review{display:grid;gap:8px;padding-top:10px;border-top:1px solid rgba(230,200,135,.2)}
 .premium-payment-form>strong,.premium-admin-title{font-size:13px;color:#f2d69b;font-weight:850}
 .premium-payment-fields{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:7px}
+.premium-payment-destination{display:grid;gap:4px;padding:10px;border:1px solid rgba(230,200,135,.3);border-radius:10px;background:rgba(255,255,255,.05)}
+.premium-payment-destination small{font-size:11px;opacity:.78}
+.premium-payment-destination code{font-size:12px;overflow-wrap:anywhere;color:#f2d69b}
 .premium-payment-fields input,.premium-payment-fields select{min-width:0;width:100%;box-sizing:border-box;padding:10px;border:1px solid rgba(230,200,135,.35);border-radius:9px;background:#102541;color:#f7ecd5;font:inherit;font-size:12px}
 .premium-payment-fields :disabled{opacity:.6}
 .premium-request-row{align-items:flex-start}
