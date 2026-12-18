@@ -109,14 +109,6 @@ export default function PremiumBoardPanel({ client, user, room, busy, onCreatePr
       </div>
       <p className="premium-board-note">One purchased board gives the owner and opponent four shared completed matches. Abandoned or unfinished matches do not use a credit.</p>
 
-      <div className="premium-normal-play">
-        <strong>Normal Play Online · Free</strong>
-        <p>Play a regular online match without purchasing a Premium Board.</p>
-        <button className="online-primary-button" type="button" onClick={onCreateNormalRoom} disabled={busy || loading || Boolean(room)}>
-          {busy ? "Connecting…" : room ? "Room already open" : "Play Normal Online"}
-        </button>
-      </div>
-
       <div className="premium-board-list">
         {activeBoards.length > 0 ? activeBoards.map((board) => (
           <div className="premium-board-item" key={board.id}>
