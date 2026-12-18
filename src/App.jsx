@@ -2204,7 +2204,7 @@ function App() {
         {showNotificationPrompt && <div className="settings-backdrop" style={{zIndex:11000}} role="presentation">
           <section className="settings-panel" role="dialog" aria-modal="true" aria-labelledby="notificationPromptTitle" style={{maxWidth:380}}>
             <div className="settings-heading"><h2 id="notificationPromptTitle">Enable Daily Reward Reminders?</h2></div>
-            <p style={{lineHeight:1.55}}>Get a morning reminder to open NO TEEN + Little Chess and collect your 10 free daily coins. Game invitations will also appear, even when the app is closed.</p>
+            <p style={{lineHeight:1.55}}>Get a daily reminder at 8:00 AM (Pakistan time) to open NO TEEN + Little Chess and collect your 10 free coins. Game invitations will also appear, even when the app is closed.</p>
             <div style={{display:"flex",gap:10,marginTop:18}}>
               <button className="online-secondary-button" style={{flex:1}} onClick={rejectNotificationPrompt}>Reject</button>
               <button className="signup-google-button" style={{flex:1}} onClick={enableGameNotifications}>Allow</button>
