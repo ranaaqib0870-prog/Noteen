@@ -52,8 +52,15 @@ jobs:
 
       - name: Configure Bubblewrap
         run: |
+          # Bubblewrap expects a legacy SDK root containing a top-level bin folder.
+          # GitHub's Android SDK uses cmdline-tools/latest/bin instead.
+          BUBBLEWRAP_SDK="$RUNNER_TEMP/bubblewrap-android-sdk"
+          mkdir -p "$BUBBLEWRAP_SDK/bin"
+          for part in build-tools platforms platform-tools; do
+            ln -s "$ANDROID_HOME/$part" "$BUBBLEWRAP_SDK/$part"
+          done
           mkdir -p "$HOME/.bubblewrap"
-          printf '{"jdkPath":"%s","androidSdkPath":"%s"}\n' "$JAVA_HOME" "$ANDROID_HOME" > "$HOME/.bubblewrap/config.json"
+          printf '{"jdkPath":"%s","androidSdkPath":"%s"}\n' "$JAVA_HOME" "$BUBBLEWRAP_SDK" > "$HOME/.bubblewrap/config.json"
           npm install --global @bubblewrap/cli
 
       - name: Generate Android project
