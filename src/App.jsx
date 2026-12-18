@@ -2250,6 +2250,15 @@ function App() {
           {renderInvitationBell()}
           {renderAccountMenu()}
         </header>
+        <div style={{padding:"0 16px",margin:"10px auto 0",width:"min(100%,720px)",boxSizing:"border-box"}}>
+          <button type="button" onClick={openCoinWallet} aria-label="Open shared Coin Wallet" style={{width:"100%",minHeight:58,display:"flex",alignItems:"center",justifyContent:"space-between",gap:12,padding:"10px 15px",borderRadius:15,border:"1px solid rgba(218,190,130,.55)",background:"linear-gradient(110deg,rgba(217,184,111,.19),rgba(255,255,255,.045))",color:"inherit",textAlign:"left",cursor:"pointer",boxShadow:"0 5px 16px rgba(0,0,0,.13)"}}>
+            <span style={{display:"flex",alignItems:"center",gap:11,minWidth:0}}>
+              <span aria-hidden="true" style={{width:38,height:38,flexShrink:0,display:"grid",placeItems:"center",borderRadius:12,background:"linear-gradient(145deg,#f2d99d,#bd914d)",color:"#172b42",fontSize:21}}>🪙</span>
+              <span style={{display:"grid",gap:2,minWidth:0}}><strong style={{fontSize:14,color:"#f2d69b"}}>Coin Wallet</strong><small style={{fontSize:11,opacity:.72}}>Shared across NO TEEN & Little Chess</small></span>
+            </span>
+            <span aria-hidden="true" style={{fontSize:21,color:"#e7cb91",flexShrink:0}}>›</span>
+          </button>
+        </div>
         <section className="mode-hero">
           <div className="hero-board game-choice-art" aria-hidden="true">
             <span className="gold-piece" /><span className="navy-piece" /><span className="gold-piece" /><span className="navy-piece" />
