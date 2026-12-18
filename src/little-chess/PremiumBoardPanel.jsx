@@ -123,7 +123,7 @@ export default function PremiumBoardPanel({ client, user, room, busy, onCreatePr
             <p>Send exactly Rs. 10 using the selected method. These receiving details are shown only inside the Premium Board payment section.</p>
             <div className="premium-payment-destination">
               <strong>{selectedDestination.display_name}</strong>
-              <small>Account title: {selectedDestination.account_title}</small>
+              {selectedDestination.account_title && <small>Account title: {selectedDestination.account_title}</small>}
               <code>{selectedDestination.iban}</code>
               <button className="premium-copy-iban" type="button" onClick={copyIban} disabled={loading}>Copy IBAN</button>
             </div>
