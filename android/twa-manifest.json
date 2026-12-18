@@ -1,0 +1,31 @@
+{
+  "packageId": "com.noteen.games",
+  "host": "no-teen-game.vercel.app",
+  "name": "NO TEEN + Little Chess",
+  "launcherName": "NO TEEN",
+  "display": "standalone",
+  "orientation": "any",
+  "themeColor": "#07152e",
+  "themeColorDark": "#07152e",
+  "navigationColor": "#07152e",
+  "navigationColorDark": "#07152e",
+  "navigationDividerColor": "#07152e",
+  "backgroundColor": "#07152e",
+  "startUrl": "/",
+  "iconUrl": "https://no-teen-game.vercel.app/icons/no-teen-app.svg",
+  "webManifestUrl": "https://no-teen-game.vercel.app/manifest.webmanifest",
+  "enableNotifications": true,
+  "splashScreenFadeOutDuration": 300,
+  "appVersionName": "1.0.0",
+  "appVersionCode": 1,
+  "signingKey": {
+    "path": "upload-key.jks",
+    "alias": "noteen-upload"
+  },
+  "fingerprints": [
+    {
+      "name": "NO TEEN upload certificate",
+      "value": "CF:8A:BF:62:82:8E:77:A8:CC:71:A3:5F:A4:A0:33:49:05:E5:7A:9D:E2:9F:C8:27:FD:5D:B2:0F:F2:7A:E5:18"
+    }
+  ]
+}
