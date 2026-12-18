@@ -110,7 +110,7 @@ body.nt-game-active .nt-player-bar{display:flex;width:100%;min-height:35px;margi
 <div id="cpuDifficulty" style="display:none;max-width:520px;margin:0 auto 14px;padding:10px;border:1px solid rgba(230,200,135,.35);border-radius:14px;background:#142746;text-align:center"><div style="color:var(--gold);font-weight:800;margin-bottom:8px">Computer Difficulty</div><div style="display:flex;gap:8px"><button type="button" class="secondary" data-difficulty="easy" style="flex:1">Easy</button><button type="button" class="secondary" data-difficulty="medium" style="flex:1">Medium</button><button type="button" class="secondary" data-difficulty="hard" style="flex:1">Hard</button></div></div>
 <div class="layout">
 <div class="game-stack">
-<div class="nt-player-bar active" id="pB"><span class="dot black"></span><span class="nt-player-name" id="bname">کالا</span><strong id="bcount">9 مہرے باقی</strong><small>PLAYER 2</small></div>
+<div class="nt-player-bar active" id="pB"><span class="dot black"></span><span class="nt-player-name" id="bname">کالا</span><strong id="bcount">9 مہرے باقی</strong><small id="bcoins" style="font-size:11px;color:#f2d69b">🪙 —</small><small>PLAYER 2</small></div>
 <section class="boardbox">
 <svg id="board" viewBox="0 0 600 600" role="group" aria-label="نو ترین کھیل کا بورڈ">
 <g class="boardline">
@@ -119,7 +119,7 @@ body.nt-game-active .nt-player-bar{display:flex;width:100%;min-height:35px;margi
 </g><defs><radialGradient id="pieceBlackGradient" cx="34%" cy="25%" r="78%"><stop offset="0%" stop-color="#343434"/><stop offset="58%" stop-color="#111111"/><stop offset="100%" stop-color="#050505"/></radialGradient><radialGradient id="pieceGoldGradient" cx="34%" cy="25%" r="78%"><stop offset="0%" stop-color="#fff078"/><stop offset="58%" stop-color="#f5c92e"/><stop offset="100%" stop-color="#c58e1e"/></radialGradient></defs><g id="points"></g>
 </svg>
 </section>
-<div class="nt-player-bar" id="pW"><span class="dot white"></span><span class="nt-player-name" id="wname">سفید</span><strong id="wcount">9 مہرے باقی</strong><small>PLAYER 1</small></div>
+<div class="nt-player-bar" id="pW"><span class="dot white"></span><span class="nt-player-name" id="wname">سفید</span><strong id="wcount">9 مہرے باقی</strong><small id="wcoins" style="font-size:11px;color:#f2d69b">🪙 —</small><small>PLAYER 1</small></div>
 <div id="ntReactionBar" class="nt-reaction-bar" style="display:none">
   <div class="nt-turn-timer"><span id="ntTurnTimerFill"></span></div>
   <div class="nt-reaction-buttons">
@@ -238,8 +238,28 @@ function renderOnlineUsers(){
  });
  updateRoomPlayerNames();
 }
+let roomCoinBalanceRequest=0;
+async function refreshRoomCoinBalances(roomId){
+ if(!supabase||!onlineUser||!roomId)return;
+ const requestId=++roomCoinBalanceRequest;
+ try{
+  const {data,error}=await supabase.rpc('get_online_room_coin_balances',{p_room_id:roomId});
+  if(error)throw error;
+  if(requestId!==roomCoinBalanceRequest||onlineRoom?.id!==roomId)return;
+  const balances=Array.isArray(data)?data[0]:data;
+  document.getElementById('wcoins').textContent='🪙 '+(balances?.host_coins??0);
+  document.getElementById('bcoins').textContent='🪙 '+(balances?.guest_coins??0);
+ }catch(error){
+  if(requestId===roomCoinBalanceRequest){
+   document.getElementById('wcoins').textContent='🪙 —';
+   document.getElementById('bcoins').textContent='🪙 —';
+  }
+  console.warn('NO TEEN room coin balances unavailable:',error?.message||error);
+ }
+}
 function updateRoomPlayerNames(){
  if(!onlineRoom)return;
+ refreshRoomCoinBalances(onlineRoom.id);
  const findName=id=>onlineUsers.find(u=>u.user_id===id)?.username||(id===onlineUser?.id?displayName(onlineUser):'کھلاڑی');
  document.getElementById('wname').textContent=findName(onlineRoom.host_id);
  document.getElementById('bname').textContent=onlineRoom.guest_id?findName(onlineRoom.guest_id):'دوسرے کھلاڑی کا انتظار';
