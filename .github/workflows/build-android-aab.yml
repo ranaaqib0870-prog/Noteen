@@ -59,6 +59,9 @@ jobs:
           for part in build-tools platforms platform-tools; do
             ln -s "$ANDROID_HOME/$part" "$BUBBLEWRAP_SDK/$part"
           done
+          # Use the same SDK path in both variables so Gradle sees one location.
+          echo "ANDROID_HOME=$BUBBLEWRAP_SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$BUBBLEWRAP_SDK" >> "$GITHUB_ENV"
           mkdir -p "$HOME/.bubblewrap"
           printf '{"jdkPath":"%s","androidSdkPath":"%s"}\n' "$JAVA_HOME" "$BUBBLEWRAP_SDK" > "$HOME/.bubblewrap/config.json"
           npm install --global @bubblewrap/cli
