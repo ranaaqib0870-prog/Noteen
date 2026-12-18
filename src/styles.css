@@ -1287,3 +1287,28 @@ body:has(.game-screen) {
 .premium-incoming-call-card strong{font-size:20px}.premium-incoming-call-card>div{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
 .premium-message-notice{position:fixed;z-index:9999;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(92vw,440px);box-sizing:border-box;padding:12px 16px;border:1px solid #e6c887;border-radius:14px;background:#10243df5;color:#fff4d9;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.4)}
 .online-floating-reaction{position:fixed!important;z-index:9500!important;left:50%;bottom:max(100px,calc(env(safe-area-inset-bottom) + 92px));transform:translateX(-50%);width:max-content;max-width:90vw;pointer-events:none}
+
+
+/* Reaction controls: keep only the individual buttons visible; show received reactions above the game UI. */
+.online-reaction-tools {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  width: min(96vw, 620px) !important;
+}
+.online-turn-timer { display: none !important; }
+.online-reaction-row { gap: 7px; }
+.online-floating-reaction {
+  position: fixed !important;
+  z-index: 20000 !important;
+  top: max(18px, calc(env(safe-area-inset-top) + 12px)) !important;
+  bottom: auto !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  width: max-content !important;
+  max-width: 92vw !important;
+  margin: 0 !important;
+  pointer-events: none !important;
+}
