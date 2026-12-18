@@ -466,6 +466,9 @@ async function watchRoom(r){
    else if(!accept)onlineMessage('ڈرا کی پیشکش مسترد کر دی گئی۔');
   }catch(error){onlineMessage('ڈرا کا جواب نہیں جا سکا: '+(error.message||'دوبارہ کوشش کریں۔'));}
  })
+ .on('postgres_changes',{event:'UPDATE',schema:'public',table:'game_draw_offers',filter:'room_id=eq.'+r.id},payload=>{
+  if(payload.new?.offered_by===onlineUser?.id&&payload.new?.status==='declined')onlineMessage('مخالف کھلاڑی نے ڈرا کی پیشکش مسترد کر دی۔');
+ })
  .subscribe((state)=>{if(state==='CHANNEL_ERROR'||state==='TIMED_OUT')onlineMessage('کنکشن میں مسئلہ ہے، دوبارہ کوشش کریں۔');});
 }
 function showIncomingInvite(invite){
