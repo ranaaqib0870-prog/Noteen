@@ -1077,6 +1077,9 @@ function App() {
           } else if (!accept) setOnlineStatus("Draw offer declined.");
         } catch (error) { setOnlineStatus(error.message || "Could not respond to the draw offer."); }
       })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "game_draw_offers", filter: "room_id=eq." + room.id }, (payload) => {
+        if (payload.new?.offered_by === onlineUserRef.current?.id && payload.new?.status === "declined") setOnlineStatus("Your opponent declined the draw offer.");
+      })
       .subscribe((status) => {
         if (status === "SUBSCRIBED") refreshRoom();
         else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") setOnlineStatus("Live connection issue. Checking the room again…");
