@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import PremiumBoardPanel from "./little-chess/PremiumBoardPanel.jsx";
 import PremiumMatchTools from "./little-chess/PremiumMatchTools.jsx";
+import GamingClubActivities from "./GamingClubActivities.jsx";
 import {
   COLS,
   ROWS,
@@ -15,6 +17,26 @@ import {
   applyKingKillPower
 } from "./little-chess/littleChess.js";
 
+function playReactionTone() {
+  try {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContextClass) return;
+    const context = new AudioContextClass();
+    const oscillator = context.createOscillator();
+    const gain = context.createGain();
+    oscillator.type = "sine";
+    oscillator.frequency.setValueAtTime(740, context.currentTime);
+    oscillator.frequency.setValueAtTime(988, context.currentTime + 0.11);
+    gain.gain.setValueAtTime(0.0001, context.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.12, context.currentTime + 0.025);
+    gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.28);
+    oscillator.connect(gain);
+    gain.connect(context.destination);
+    oscillator.start();
+    oscillator.stop(context.currentTime + 0.3);
+    oscillator.onended = () => context.close().catch(() => {});
+  } catch {}
+}
 const icons = {
   back: "←",
   rules: "?",
@@ -188,6 +210,10 @@ function App() {
   const [difficultyPickerOpen, setDifficultyPickerOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [coinWalletOpen, setCoinWalletOpen] = useState(false);
+  const [gamingClubOpen, setGamingClubOpen] = useState(false);
+  const [clubLeaderboard, setClubLeaderboard] = useState([]);
+  const [clubLeaderboardLoading, setClubLeaderboardLoading] = useState(false);
+  const [clubLeaderboardMessage, setClubLeaderboardMessage] = useState("");
   const [practiceAchievementsOpen, setPracticeAchievementsOpen] = useState(false);
   const [coinWallet, setCoinWallet] = useState(null);
   const [coinTransactions, setCoinTransactions] = useState([]);
@@ -244,6 +270,8 @@ function App() {
   const aiTimer = useRef(null);
   const [premiumPanelOpen, setPremiumPanelOpen] = useState(false);
   const [onlineRoom, setOnlineRoom] = useState(null);
+  const [onlineCoinBalances, setOnlineCoinBalances] = useState(null);
+  const [coinStakeAmount, setCoinStakeAmount] = useState(0);
   const [onlineReaction, setOnlineReaction] = useState(null);
   const [turnElapsed, setTurnElapsed] = useState(0);
   const [reactionReady, setReactionReady] = useState(true);
@@ -630,6 +658,10 @@ function App() {
     setThinking(false);
     setMode(nextMode);
   };
+
+  useEffect(() => {
+    if (screen !== "no-teen-game" && noTeenTournamentMatchId) setNoTeenTournamentMatchId("");
+  }, [screen, noTeenTournamentMatchId]);
 
   useEffect(() => {
     if (!sharedAuthReady || !googleUser) return;
@@ -1028,6 +1060,7 @@ function App() {
       setLastMove(null);
     }
     if (room.status === "waiting") setOnlineStatus("Room created. Share this code with your friend and wait for them to join.");
+    else if (room.status === "finished" && !room.winner_id) setOnlineStatus("Draw agreed. Any virtual challenge stakes have been refunded.");
     else if (room.status === "finished") setOnlineStatus(room.winner_id === onlineUserRef.current?.id ? "You won the game!" : "The game has finished.");
     else setOnlineStatus(room.current_turn === onlineUserRef.current?.id ? "Your turn." : "Opponent's turn.");
   };
@@ -1051,11 +1084,27 @@ function App() {
     roomChannelRef.current = client.channel("little-chess-room-" + room.id)
       .on("broadcast", { event: "game-reaction" }, ({ payload }) => {
         if (!payload || payload.userId === onlineUserRef.current?.id) return;
-        if (sound) appSound(true, "move");
+        playReactionTone();
         setOnlineReaction({ ...payload, receivedAt: Date.now() });
       })
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "game_rooms", filter: "id=eq." + room.id }, (payload) => {
         if (payload.new?.board_state?.game === "little-chess" && onlineRoomIdRef.current === room.id) applyOnlineRoom(payload.new);
+      })
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "game_draw_offers", filter: "room_id=eq." + room.id }, async (payload) => {
+        const offer = payload.new;
+        if (!offer || offer.offered_by === onlineUserRef.current?.id || offer.status !== "pending") return;
+        const accept = window.confirm("Your opponent offered a draw. Accept the draw? Any held challenge coins will be refunded.");
+        try {
+          const { data, error } = await client.rpc("respond_game_draw", { p_room_id: room.id, p_accept: accept });
+          if (error) throw error;
+          if (accept && data) {
+            applyOnlineRoom(data);
+            setOnlineStatus("Draw agreed. Both players' challenge coins have been refunded.");
+          } else if (!accept) setOnlineStatus("Draw offer declined.");
+        } catch (error) { setOnlineStatus(error.message || "Could not respond to the draw offer."); }
+      })
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "game_draw_offers", filter: "room_id=eq." + room.id }, (payload) => {
+        if (payload.new?.offered_by === onlineUserRef.current?.id && payload.new?.status === "declined") setOnlineStatus("Your opponent declined the draw offer.");
       })
       .subscribe((status) => {
         if (status === "SUBSCRIBED") refreshRoom();
@@ -1064,6 +1113,19 @@ function App() {
     // Realtime is primary; this light refresh is a fallback for devices where
     // the database change feed is delayed or unavailable.
     roomPollRef.current = window.setInterval(refreshRoom, 2500);
+  };
+
+  const offerLittleChessDraw = async () => {
+    if (!onlineRoom?.id || onlineRoom.status !== "playing" || onlineBusy) return;
+    setOnlineBusy(true);
+    try {
+      const client = await getOnlineClient();
+      const { error } = await client.rpc("offer_game_draw", { p_room_id: onlineRoom.id });
+      if (error) throw error;
+      setOnlineStatus("Draw offer sent. Waiting for your opponent to accept or decline.");
+    } catch (error) {
+      setOnlineStatus(error.message || "Could not send the draw offer.");
+    } finally { setOnlineBusy(false); }
   };
 
   const getLittleChessInviteUrl = () => {
@@ -1223,7 +1285,7 @@ function App() {
     return meta.full_name || meta.name || meta.preferred_username || user?.email?.split("@")[0] || "Player";
   };
 
-  const sendLittleChessInvite = async (target) => {
+  const sendLittleChessInvite = async (target, stakeAmount = coinStakeAmount) => {
     setOnlineBusy(true);
     try {
       const client = await getOnlineClient();
@@ -1235,11 +1297,18 @@ function App() {
         applyOnlineRoom(room);
         await watchOnlineRoom(room);
       }
+      if (Number(stakeAmount) > 0 && !Number(room.coin_stake)) {
+        const { data: stakedRoom, error: stakeError } = await client.rpc("set_room_coin_stake", { p_room_id: room.id, p_stake: Number(stakeAmount) });
+        if (stakeError) throw stakeError;
+        room = stakedRoom || room;
+        applyOnlineRoom(room);
+      }
       const { error: expiryError } = await client.rpc("refresh_game_room_invitation", { p_room_code: room.room_code });
       if (expiryError) throw expiryError;
       const { data: invite, error } = await client.from("game_invites").insert({
         sender_id: onlineUserRef.current.id, recipient_id: target.user_id, room_id: room.id,
-        room_code: room.room_code, sender_name: getOnlineDisplayName(onlineUserRef.current), game: "little-chess"
+        room_code: room.room_code, sender_name: getOnlineDisplayName(onlineUserRef.current), game: "little-chess",
+        coin_stake: Number(room.coin_stake) || Number(stakeAmount) || 0
       }).select("id").single();
       if (error) throw error;
       await notifyGameInvite(client, invite.id);
@@ -1362,8 +1431,8 @@ function App() {
     setReactionReady(false);
     window.setTimeout(() => setReactionReady(true), 3000);
     const payload = { message, emoji, sender: getOnlineDisplayName(googleUser), userId: onlineUserRef.current?.id, id: now };
+    playReactionTone();
     setOnlineReaction({ ...payload, receivedAt: now });
-    if (sound) appSound(true, "move");
     try { await roomChannelRef.current.send({ type: "broadcast", event: "game-reaction", payload }); }
     catch (error) { setOnlineStatus(error.message || "Reaction could not be sent."); }
   };
@@ -1482,7 +1551,7 @@ function App() {
           if (status === "SUBSCRIBED") await presenceChannel.track({ user_id: user.id, username: getOnlineDisplayName(user), online_at: new Date().toISOString() });
           else if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") setOnlineStatus("Online players connection failed. Check your internet and retry.");
         });
-        const { data, error } = await client.from("game_invites").select("id,sender_id,room_id,room_code,sender_name,created_at").eq("recipient_id", user.id).eq("status", "pending").gte("created_at", new Date(Date.now() - 15 * 60 * 1000).toISOString()).order("created_at", { ascending: false }).limit(10);
+        const { data, error } = await client.from("game_invites").select("id,sender_id,room_id,room_code,sender_name,created_at,coin_stake").eq("recipient_id", user.id).eq("status", "pending").gte("created_at", new Date(Date.now() - 15 * 60 * 1000).toISOString()).order("created_at", { ascending: false }).limit(10);
         if (error) throw error;
         if (!active) return;
         setOnlineInvites(data || []);
@@ -1912,6 +1981,25 @@ function App() {
     setDestinations([]);
   };
 
+  useEffect(() => {
+    if (!googleUser || !onlineRoom?.id || !["playing", "finished"].includes(onlineRoom.status)) {
+      setOnlineCoinBalances(null);
+      return;
+    }
+    let active = true;
+    (async () => {
+      try {
+        const client = await getOnlineClient();
+        const { data, error } = await client.rpc("get_online_room_coin_balances", { p_room_id: onlineRoom.id });
+        if (error) throw error;
+        if (active) setOnlineCoinBalances(Array.isArray(data) ? data[0] || null : data || null);
+      } catch {
+        if (active) setOnlineCoinBalances(null);
+      }
+    })();
+    return () => { active = false; };
+  }, [googleUser?.id, onlineRoom?.id, onlineRoom?.host_id, onlineRoom?.guest_id, onlineRoom?.status]);
+
   const renderInvitationBell = () => googleUser ? (
     <div style={{position:"relative"}}>
                     <div style={{position:"relative"}}>
@@ -1967,6 +2055,67 @@ function App() {
     if (!googleUser) { setScreen("auth"); return; }
     setCoinWalletOpen(true);
     setCoinWalletMessage("");
+    await loadCoinWallet();
+  };
+
+  const openTournamentMatch = async (matchId, game = "little-chess") => {
+    if (!googleUser) { setScreen("auth"); return; }
+    if (game === "no-teen") {
+      setGamingClubOpen(false);
+      setNoTeenTournamentMatchId(matchId);
+      setNoTeenMode("online");
+      setIframeBuildId((value) => value + 1);
+      setScreen("no-teen-game");
+      return;
+    }
+    setOnlineBusy(true);
+    setOnlineStatus("");
+    try {
+      const client = await getOnlineClient();
+      const { data: room, error } = await client.rpc("get_gaming_tournament_match_room", { p_match_id: matchId });
+      if (error) throw error;
+      setGamingClubOpen(false);
+      autoRoomAttemptRef.current = googleUser.id;
+      setMode("online");
+      setGameVariant(room.board_state?.variant === "fun" ? "fun" : "hard");
+      onlineRoomSnapshotRef.current = "";
+      onlineRoomIdRef.current = null;
+      onlineGameStateRef.current = null;
+      setScreen("game");
+      applyOnlineRoom(room);
+      await watchOnlineRoom(room);
+      setOnlineStatus("Tournament match opened. Both players are in the same room.");
+    } catch (error) {
+      setOnlineStatus(error.message || "Could not open the tournament match.");
+      window.alert(error.message || "Could not open the tournament match.");
+    } finally { setOnlineBusy(false); }
+  };
+
+  const challengeClubPlayer = async (player, stakeAmount = 0) => {
+    if (!googleUser) { setScreen("auth"); return; }
+    autoRoomAttemptRef.current = googleUser.id;
+    setGamingClubOpen(false);
+    setMode("online");
+    setScreen("game");
+    await sendLittleChessInvite(player, stakeAmount);
+  };
+
+  const openGamingClub = async () => {
+    setAccountMenuOpen(false);
+    if (!googleUser) { setScreen("auth"); return; }
+    setGamingClubOpen(true);
+    setClubLeaderboardLoading(true);
+    setClubLeaderboardMessage("");
+    try {
+      const client = await getOnlineClient();
+      const { data, error } = await client.rpc("get_gaming_club_leaderboard", { p_limit: 20 });
+      if (error) throw error;
+      setClubLeaderboard(data || []);
+    } catch (error) {
+      setClubLeaderboardMessage(error.message || "Leaderboard is temporarily unavailable.");
+    } finally {
+      setClubLeaderboardLoading(false);
+    }
     await loadCoinWallet();
   };
 
@@ -2359,6 +2508,11 @@ function App() {
         </section>
 
         <section className="mode-list" style={{margin:"0 auto 16px",width:"min(100%,560px)"}}>
+          <button type="button" onClick={openGamingClub} aria-label="Open Gaming Club">
+            <span className="mode-icon">🏆</span>
+            <span><strong>NO TEEN Gaming Club</strong><small>Shared wallet, player levels and champions leaderboard</small></span>
+            <span className="chevron">›</span>
+          </button>
           <button type="button" onClick={() => setPracticeAchievementsOpen(true)} aria-label="View Practice Achievements">
             <span className="mode-icon">🏆</span>
             <span><strong>Practice Achievements</strong><small>View your NO TEEN and Little Chess practice wins</small></span>
@@ -2381,6 +2535,17 @@ function App() {
           </section>
         </div>}
 
+        {gamingClubOpen && <div className="settings-backdrop" onClick={() => setGamingClubOpen(false)}>
+          <section className="settings-panel" role="dialog" aria-modal="true" aria-label="NO TEEN Gaming Club" onClick={(event) => event.stopPropagation()} style={{width:"min(94vw,560px)",maxHeight:"min(88dvh,760px)",overflowY:"auto",background:"linear-gradient(155deg,#1b3152,#0b1729)",color:"#f7f0df",border:"1px solid rgba(218,190,130,.55)"}}>
+            <div className="settings-heading"><h2 style={{color:"#f2d69b"}}>🏆 NO TEEN Gaming Club</h2><button className="settings-close" onClick={() => setGamingClubOpen(false)} aria-label="Close Gaming Club">×</button></div>
+            <p style={{fontSize:12,opacity:.76,margin:"0 0 12px"}}>One player account · One shared wallet · NO TEEN + Little Chess</p>
+            <button type="button" onClick={() => { setGamingClubOpen(false); openCoinWallet(); }} style={{width:"100%",padding:15,borderRadius:14,border:"1px solid rgba(218,190,130,.5)",background:"linear-gradient(135deg,#d9b86f,#a77b3e)",color:"#172b42",textAlign:"left",fontWeight:850,cursor:"pointer"}}><small style={{display:"block",letterSpacing:".06em"}}>YOUR SHARED COIN WALLET</small><strong style={{display:"block",fontSize:28,marginTop:3}}>🪙 {coinWallet?.total_coins ?? 0} Coins</strong><small>Tap to view daily rewards, shop and wallet history</small></button>
+            <div style={{display:"grid",gridTemplateColumns:"repeat(3,minmax(0,1fr))",gap:8,marginTop:12}}><div style={{padding:11,borderRadius:12,background:"rgba(255,255,255,.06)",textAlign:"center"}}><b style={{display:"block",fontSize:22,color:"#f2d69b"}}>{coinAchievements?.total_wins ?? 0}</b><small>Total wins</small></div><div style={{padding:11,borderRadius:12,background:"rgba(255,255,255,.06)",textAlign:"center"}}><b style={{display:"block",fontSize:22,color:"#f2d69b"}}>{coinAchievements?.current_win_streak ?? 0}</b><small>Win streak</small></div><div style={{padding:11,borderRadius:12,background:"rgba(255,255,255,.06)",textAlign:"center"}}><b style={{display:"block",fontSize:22,color:"#f2d69b"}}>{(coinAchievements?.total_wins ?? 0) >= 100 ? "Legend" : (coinAchievements?.total_wins ?? 0) >= 50 ? "Champion" : (coinAchievements?.total_wins ?? 0) >= 20 ? "Master" : (coinAchievements?.total_wins ?? 0) >= 5 ? "Expert" : "Rookie"}</b><small>Player level</small></div></div>
+            <div style={{marginTop:16}}><h3 style={{color:"#f2d69b",margin:"0 0 8px"}}>🌟 All-time Champions</h3>{clubLeaderboardLoading ? <p style={{fontSize:13,opacity:.75}}>Loading leaderboard…</p> : clubLeaderboard.length ? clubLeaderboard.map((player) => <div key={String(player.player_rank) + "-" + player.player_name} style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,padding:"9px 4px",borderTop:"1px solid rgba(255,255,255,.1)"}}><span style={{minWidth:0}}><b style={{color:player.player_rank <= 3 ? "#f2d69b" : "inherit"}}>{player.player_rank <= 3 ? ["🥇","🥈","🥉"][Number(player.player_rank)-1] : "#" + player.player_rank} {player.player_name}</b><small style={{display:"block",opacity:.65}}>Best streak: {player.best_win_streak}</small></span><strong style={{whiteSpace:"nowrap",color:"#f2d69b"}}>{player.total_wins} wins</strong></div>) : <p style={{fontSize:13,opacity:.75}}>Champions will appear here after verified online wins.</p>}{clubLeaderboardMessage && <p role="status" style={{fontSize:12,color:"#f2c4a7"}}>{clubLeaderboardMessage}</p>}</div>
+            <GamingClubActivities getClient={getOnlineClient} user={googleUser} onlinePlayers={onlineUsers} onChallenge={challengeClubPlayer} onOpenMatch={openTournamentMatch} />
+            <p style={{fontSize:11,opacity:.62,margin:"12px 0 0"}}>Coins are virtual game points only. No cash betting, withdrawals or cash exchange.</p>
+          </section>
+        </div>}
         {googleUser && !guestMode && <section className="mode-list see-online-list">
           <button onClick={() => setSeeOnlineOpen(true)}>
             <span className="mode-icon">●</span>
@@ -2587,7 +2752,7 @@ function App() {
           {renderAccountMenu()}
         </header>
         {sharedAuthReady ? (
-          <iframe key={`${noTeenMode}-${iframeBuildId}`} title="NO TEEN classic game" src={`/no-teen.html?mode=${noTeenMode}&build=${iframeBuildId}${guestMode ? "&guest=1" : ""}${shareInviteCode && shareInviteGame === "no-teen" ? `&invite=${encodeURIComponent(shareInviteCode)}` : ""}${pushInviteGame === "no-teen" && pushInviteId ? `&pushInvite=${encodeURIComponent(pushInviteId)}&pushAction=${encodeURIComponent(pushInviteAction || "open")}` : ""}`} style={{width:"100%",height:"calc(100dvh - 88px)",border:0,borderRadius:16,background:"#101a19"}} />
+          <iframe key={`${noTeenMode}-${iframeBuildId}`} title="NO TEEN classic game" src={`/no-teen.html?mode=${noTeenMode}&build=${iframeBuildId}${guestMode ? "&guest=1" : ""}${shareInviteCode && shareInviteGame === "no-teen" ? `&invite=${encodeURIComponent(shareInviteCode)}` : ""}${noTeenTournamentMatchId ? `&tournamentMatch=${encodeURIComponent(noTeenTournamentMatchId)}` : ""}${pushInviteGame === "no-teen" && pushInviteId ? `&pushInvite=${encodeURIComponent(pushInviteId)}&pushAction=${encodeURIComponent(pushInviteAction || "open")}` : ""}`} style={{width:"100%",height:"calc(100dvh - 88px)",border:0,borderRadius:16,background:"#101a19"}} />
         ) : (
           <div style={{padding:20,color:"#f4ead5",textAlign:"center"}}>Checking shared sign-in…</div>
         )}
@@ -2684,6 +2849,8 @@ function App() {
             <div className={`player-info-bar player-info-top ${state.turn === 1 ? "active" : ""}`}>
               {renderMatchPlayerIdentity(onlineRoom?.host_id, onlineRoom?.host_id === onlineUserRef.current?.id ? getOnlineDisplayName(googleUser) : onlineUsers.find((player) => player.user_id === onlineRoom?.host_id)?.username || "Opponent", "gold")}
               <span className="player-info-piece-count">{state.counts[1]} pieces remaining</span>
+              <small className="player-info-piece-count" style={{color:"#e7cb91"}}>🪙 {onlineCoinBalances?.host_coins ?? "—"}</small>
+              {Number(onlineRoom?.coin_stake)>0 && <small className="player-info-piece-count" style={{color:"#e7cb91"}}>🎯 {onlineRoom.coin_stake} each</small>}
               <small>{state.turn === 1 ? "YOUR TURN" : "PLAYER"}</small>
             </div>
             <Board
@@ -2701,6 +2868,8 @@ function App() {
             <div className={`player-info-bar player-info-bottom ${state.turn === 2 ? "active" : ""}`}>
               {renderMatchPlayerIdentity(onlineRoom?.guest_id, onlineRoom?.guest_id === onlineUserRef.current?.id ? getOnlineDisplayName(googleUser) : onlineUsers.find((player) => player.user_id === onlineRoom?.guest_id)?.username || (onlineRoom?.guest_id ? "Opponent" : "Waiting for player…"), "navy")}
               <span className="player-info-piece-count">{state.counts[2]} pieces remaining</span>
+              <small className="player-info-piece-count" style={{color:"#e7cb91"}}>🪙 {onlineCoinBalances?.guest_coins ?? "—"}</small>
+              {Number(onlineRoom?.coin_stake)>0 && <small className="player-info-piece-count" style={{color:"#e7cb91"}}>🎯 {onlineRoom.coin_stake} each</small>}
               <small>{state.turn === 2 ? "YOUR TURN" : "PLAYER"}</small>
             </div>
             {onlineRoom?.premium_board_id && <PremiumMatchTools client={supabaseRef.current} room={onlineRoom} user={onlineUserRef.current} />}
@@ -2711,11 +2880,19 @@ function App() {
                 <div className="online-turn-timer" aria-label="Turn timer"><span style={{width: Math.min(100, turnElapsed / 30 * 100) + "%"}} /></div>
                 <div className="online-reaction-row">
                   {[{message:"بھائی کیا مسئلہ ہے؟ جلدی چلو!",emoji:"😅",label:"جلدی چلو"},{message:"سو گئے کیا؟ چال چلو یار!",emoji:"😴",label:"سو گئے؟"},{message:"ٹائم نکل رہا ہے! ⏳",emoji:"⏳",label:"ٹائم"},{message:"واہ کیا چال ہے! 👏",emoji:"👏",label:"واہ"},{message:"چیک / خطرناک! 🔥",emoji:"🔥",label:"خطرناک"}].map((sticker) => <button key={sticker.message} className="online-reaction-button" onClick={() => sendLittleChessReaction(sticker.message,sticker.emoji)} disabled={!reactionReady} title={sticker.message}>{sticker.emoji} {sticker.label}</button>)}
+                  <button className="online-reaction-button" onClick={offerLittleChessDraw} disabled={onlineBusy}>🤝 Offer Draw</button>
                   {opponentThinking && turnElapsed >= 10 && <button className="online-nudge-button" onClick={() => sendLittleChessReaction("جلدی چلو! ⏳","⏳")} disabled={!reactionReady}>جلدی چلو</button>}
                 </div>
               </div>;
             })()}
-            {onlineReaction && <div className="online-floating-reaction" key={onlineReaction.id}><span>{onlineReaction.emoji || "💬"}</span><strong>{onlineReaction.message}</strong><small>{onlineReaction.sender || "Player"}</small></div>}
+            {onlineReaction && createPortal(
+              <div className="online-floating-reaction" key={onlineReaction.id} role="status" aria-live="polite">
+                <span>{onlineReaction.emoji || "💬"}</span>
+                <strong>{onlineReaction.message}</strong>
+                <small>{onlineReaction.sender || "Player"}</small>
+              </div>,
+              document.body
+            )}
           </section>
           </>}
           {!["playing", "finished"].includes(onlineRoom?.status) && <aside className="online-side-panel">
@@ -2733,11 +2910,17 @@ function App() {
           )}
           {!premiumPanelOpen && <>
           <div className="online-panel-heading">Online players — invite a player</div>
+          <label style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,margin:"8px 0 12px",padding:10,borderRadius:10,background:"rgba(255,255,255,.05)",fontSize:12}}>
+            <span><strong>Virtual challenge stake</strong><small style={{display:"block",opacity:.7}}>Earned Coins only · each player stakes the same amount; a draw refunds both.</small></span>
+            <select value={coinStakeAmount} onChange={(e)=>setCoinStakeAmount(Number(e.target.value))} style={{maxWidth:112,padding:7,borderRadius:8,background:"#172b42",color:"#f7f0df"}}>
+              <option value={0}>Off</option><option value={10}>10 coins</option><option value={25}>25 coins</option><option value={50}>50 coins</option><option value={100}>100 coins</option>
+            </select>
+          </label>
           {<div className="online-users-panel">
             <strong>Online players</strong>
             {onlineUsers.filter((player) => player.user_id !== googleUser.id).length === 0 ? <p>No other Little Chess players are online right now.</p> : onlineUsers.filter((player) => player.user_id !== googleUser.id).map((player) => <div className="online-user-row" key={player.user_id}><span>● {player.username}</span><button className="online-secondary-button" onClick={() => sendLittleChessInvite(player)} disabled={onlineBusy || onlineRoom?.status === "playing"}>Invite</button></div>)}
           </div>}
-          {onlineInvites.length > 0 && <div className="online-invites-panel"><strong>Game invitations</strong>{onlineInvites.map((invite) => <div className="online-invite-row" key={invite.id}><span>{invite.sender_name || "A player"} invited you to Little Chess · Online match · Room {invite.room_code}</span><div><button className="online-primary-button" onClick={() => respondToLittleChessInvite(invite, true)} disabled={onlineBusy}>Accept</button><button className="online-secondary-button" onClick={() => respondToLittleChessInvite(invite, false)} disabled={onlineBusy}>Decline</button></div></div>)}</div>}
+          {onlineInvites.length > 0 && <div className="online-invites-panel"><strong>Game invitations</strong>{onlineInvites.map((invite) => <div className="online-invite-row" key={invite.id}><span>{invite.sender_name || "A player"} invited you to Little Chess · Room {invite.room_code}{Number(invite.coin_stake) > 0 ? ` · ${invite.coin_stake} coins each (winner takes the virtual pot; draw refunds)` : ""}</span><div><button className="online-primary-button" onClick={() => respondToLittleChessInvite(invite, true)} disabled={onlineBusy}>Accept</button><button className="online-secondary-button" onClick={() => respondToLittleChessInvite(invite, false)} disabled={onlineBusy}>Decline</button></div></div>)}</div>}
           {!onlineRoom ? (
             <div className="online-room-actions">
               <div className="online-status-message">{onlineStatus || "آپ مخالف تلاش کر سکتے ہیں یا روم کوڈ سے شامل ہو سکتے ہیں۔"}</div>
