@@ -317,7 +317,7 @@ begin
   end if;
 
   v_player := nullif(v_room.board_state->'lastAction'->>'player','')::integer;
-  if v_player not in (1,2) then raise exception 'Final winning move could not be verified'; end if;
+  if v_player is null or v_player not in (1,2) then raise exception 'Final winning move could not be verified'; end if;
   if (case when v_player=1 then v_room.host_id else v_room.guest_id end) <> v_room.winner_id then
     raise exception 'Winner does not match the final move';
   end if;
