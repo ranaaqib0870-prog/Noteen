@@ -6,6 +6,7 @@ on:
       - main
       - online-reactions-animations-2026-12-14
       - online-sticker-exit-finish-fix-2026-12-14
+      - premium-board-voice-chat
   pull_request:
     branches:
       - main
