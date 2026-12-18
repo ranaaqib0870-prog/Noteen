@@ -112,7 +112,7 @@ function App() {
   const [noTeenMode, setNoTeenMode] = useState(["cpu", "local", "online"].includes(updateReturn?.noTeenMode) ? updateReturn.noTeenMode : noTeenOnlineReturn ? "online" : isNoTeenMode ? requestedMode : "cpu");
   const savedAudioSettings = (() => { try { return JSON.parse(localStorage.getItem("game-audio-settings") || "null"); } catch { return null; } })();
   const [sharedAuthReady, setSharedAuthReady] = useState(false);
-  const [pushNotificationStatus, setPushNotificationStatus] = useState("Notifications are not enabled on this device.");
+  const [pushNotificationStatus, setPushNotificationStatus] = useState("Daily reward reminders and game invitations are not enabled on this device.");
   const [pushNotificationsEnabled, setPushNotificationsEnabled] = useState(false);
   const [showNotificationPrompt, setShowNotificationPrompt] = useState(() => {
     try { return isStandaloneApp && !localStorage.getItem("no-teen-notification-prompt-choice") && (!("Notification" in window) || Notification.permission === "default"); }
@@ -745,7 +745,7 @@ function App() {
         throw new Error("Notifications are blocked. Allow notifications for NO TEEN in your phone's app settings.");
       }
       const permission = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
-      if (permission !== "granted") throw new Error("Please allow notifications to receive game invitations.");
+      if (permission !== "granted") throw new Error("Please allow notifications to receive daily reward reminders and game invitations.");
       const registration = await navigator.serviceWorker.register("/sw.js", { updateViaCache: "none" });
       const keyResponse = await fetch("/api/push/key", { cache: "no-store" });
       if (!keyResponse.ok) throw new Error("Push notifications are not configured yet. Please try again later.");
@@ -757,7 +757,7 @@ function App() {
         await persistPushSubscription(client, onlineUserRef.current || googleUser, subscription);
       }
       setPushNotificationsEnabled(true);
-      setPushNotificationStatus(googleUser ? "Game invitation notifications are enabled on this device." : "Allowed. Sign in to receive game invitations.");
+      setPushNotificationStatus(googleUser ? "Daily reward reminders and game invitations are enabled on this device." : "Allowed. Sign in to receive daily reward reminders and game invitations.");
       try { localStorage.setItem("no-teen-notification-prompt-choice", "allowed"); } catch {}
       setShowNotificationPrompt(false);
       return true;
@@ -781,7 +781,7 @@ function App() {
         }
       }
       setPushNotificationsEnabled(false);
-      setPushNotificationStatus("Game invitation notifications are disabled on this device.");
+      setPushNotificationStatus("Daily reward reminders and game invitations are disabled on this device.");
       try { localStorage.setItem("no-teen-notification-prompt-choice", "rejected"); } catch {}
     } catch (error) {
       setPushNotificationStatus(error.message || "Could not disable game notifications.");
@@ -1363,7 +1363,8 @@ function App() {
         const subscription = await registration.pushManager.getSubscription();
         if (subscription && active) {
           await persistPushSubscription(client, googleUser, subscription);
-          setPushNotificationStatus("Game invitation notifications are enabled on this device.");
+          setPushNotificationsEnabled(true);
+          setPushNotificationStatus("Daily reward reminders and game invitations are enabled on this device.");
         }
       } catch (error) {
         if (active) setPushNotificationStatus(error.message || "Could not refresh this device's notification registration.");
@@ -1832,7 +1833,7 @@ function App() {
                         {unreadInviteCount > 0 && <span style={{position:"absolute",top:0,right:0,minWidth:17,height:17,padding:"0 4px",borderRadius:99,background:"#c83d42",color:"white",fontSize:10,fontWeight:800,lineHeight:"17px",textAlign:"center"}}>{unreadInviteCount > 9 ? "9+" : unreadInviteCount}</span>}
                       </button>
                       {invitationBellOpen && <section role="dialog" aria-label="Game invitations" style={{position:"fixed",right:"max(12px, env(safe-area-inset-right, 0px))",top:"calc(env(safe-area-inset-top, 0px) + 76px)",zIndex:1000,width:"min(92vw, 360px)",maxHeight:"calc(100dvh - env(safe-area-inset-top, 0px) - 96px)",overflowY:"auto",overscrollBehavior:"contain",boxSizing:"border-box",padding:14,borderRadius:14,border:"1px solid rgba(218,190,130,.45)",background:"#172b2b",boxShadow:"0 12px 32px rgba(0,0,0,.38)",color:"#f7ecd5"}}>
-                        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,marginBottom:10}}><strong>Game Invitations</strong><button className="settings-close" onClick={() => setInvitationBellOpen(false)} aria-label="Close invitations">×</button></div>
+                        <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:8,marginBottom:10}}><strong>Daily Rewards &amp; Game Invitations</strong><button className="settings-close" onClick={() => setInvitationBellOpen(false)} aria-label="Close invitations">×</button></div>
                         {onlineInvites.length === 0 ? <p style={{margin:0,fontSize:13,opacity:.8}}>No pending invitations.</p> : onlineInvites.map((invite) => <div className="online-invite-row" key={invite.id} style={{display:"grid",gap:8,padding:"9px 0",borderTop:"1px solid rgba(255,255,255,.12)"}}><span>{invite.sender_name || "A player"} invited you</span><div style={{display:"flex",gap:8}}><button className="online-primary-button" onClick={() => { setInvitationBellOpen(false); respondToLittleChessInvite(invite, true); }} disabled={onlineBusy}>Accept</button><button className="online-secondary-button" onClick={() => respondToLittleChessInvite(invite, false)} disabled={onlineBusy}>Decline</button></div></div>)}
                       </section>}
                     </div>
@@ -2202,8 +2203,8 @@ function App() {
         </section>
         {showNotificationPrompt && <div className="settings-backdrop" style={{zIndex:11000}} role="presentation">
           <section className="settings-panel" role="dialog" aria-modal="true" aria-labelledby="notificationPromptTitle" style={{maxWidth:380}}>
-            <div className="settings-heading"><h2 id="notificationPromptTitle">Allow Notifications?</h2></div>
-            <p style={{lineHeight:1.55}}>Game invitations will appear on your phone screen, even while you are playing or when the app is closed.</p>
+            <div className="settings-heading"><h2 id="notificationPromptTitle">Enable Daily Reward Reminders?</h2></div>
+            <p style={{lineHeight:1.55}}>Get a morning reminder to open NO TEEN + Little Chess and collect your 10 free daily coins. Game invitations will also appear, even when the app is closed.</p>
             <div style={{display:"flex",gap:10,marginTop:18}}>
               <button className="online-secondary-button" style={{flex:1}} onClick={rejectNotificationPrompt}>Reject</button>
               <button className="signup-google-button" style={{flex:1}} onClick={enableGameNotifications}>Allow</button>
@@ -2242,7 +2243,7 @@ function App() {
             <label className="setting-row"><span><strong>Touch Sounds</strong><small>Button taps and typing-style clicks</small></span><input type="checkbox" checked={touchOn} onChange={(e) => setTouchOn(e.target.checked)} /></label>
             <label className="setting-track"><span><strong>Background Melody</strong><small>Choose the tune for the whole app</small></span><select value={musicStyle} onChange={(e) => setMusicStyle(e.target.value)}><option value="piano">1. Original Piano Melody</option><option value="custom">2. Custom Piano Melody</option></select></label>
              <label className="setting-track"><span><strong>Music Volume</strong><small>{Math.round(musicVolume * 100)}%</small></span><input type="range" min="0" max="100" value={Math.round(musicVolume * 100)} onChange={(e) => setMusicVolume(Number(e.target.value) / 100)} style={{width:"100%"}} /></label>
-            <div className="setting-row"><span><strong>Game Invitations</strong><small>{pushNotificationStatus}</small></span><button className={pushNotificationsEnabled ? "online-secondary-button" : "signup-google-button"} style={{width:"auto",minHeight:38,padding:"8px 14px",flexShrink:0}} onClick={pushNotificationsEnabled ? disableGameNotifications : enableGameNotifications}>{pushNotificationsEnabled ? "Disable" : "Enable"}</button></div>
+            <div className="setting-row"><span><strong>Daily Rewards &amp; Game Invitations</strong><small>{pushNotificationStatus}</small></span><button className={pushNotificationsEnabled ? "online-secondary-button" : "signup-google-button"} style={{width:"auto",minHeight:38,padding:"8px 14px",flexShrink:0}} onClick={pushNotificationsEnabled ? disableGameNotifications : enableGameNotifications}>{pushNotificationsEnabled ? "Disable" : "Enable"}</button></div>
           </section>
         </div>}
         <header className="topbar">
@@ -2429,7 +2430,7 @@ function App() {
             <label className="setting-row"><span><strong>Touch Sounds</strong><small>Button taps and typing-style clicks</small></span><input type="checkbox" checked={touchOn} onChange={(e) => setTouchOn(e.target.checked)} /></label>
             <label className="setting-track"><span><strong>Background Melody</strong><small>Choose the tune for the whole app</small></span><select value={musicStyle} onChange={(e) => setMusicStyle(e.target.value)}><option value="piano">1. Original Piano Melody</option><option value="custom">2. Custom Piano Melody</option></select></label>
              <label className="setting-track"><span><strong>Music Volume</strong><small>{Math.round(musicVolume * 100)}%</small></span><input type="range" min="0" max="100" value={Math.round(musicVolume * 100)} onChange={(e) => setMusicVolume(Number(e.target.value) / 100)} style={{width:"100%"}} /></label>
-            <div className="setting-row"><span><strong>Game Invitations</strong><small>{pushNotificationStatus}</small></span><button className={pushNotificationsEnabled ? "online-secondary-button" : "signup-google-button"} style={{width:"auto",minHeight:38,padding:"8px 14px",flexShrink:0}} onClick={pushNotificationsEnabled ? disableGameNotifications : enableGameNotifications}>{pushNotificationsEnabled ? "Disable" : "Enable"}</button></div>
+            <div className="setting-row"><span><strong>Daily Rewards &amp; Game Invitations</strong><small>{pushNotificationStatus}</small></span><button className={pushNotificationsEnabled ? "online-secondary-button" : "signup-google-button"} style={{width:"auto",minHeight:38,padding:"8px 14px",flexShrink:0}} onClick={pushNotificationsEnabled ? disableGameNotifications : enableGameNotifications}>{pushNotificationsEnabled ? "Disable" : "Enable"}</button></div>
           </section>
         </div>}
         <header className="topbar">
@@ -2487,7 +2488,7 @@ function App() {
             <label className="setting-row"><span><strong>Touch Sounds</strong><small>Button taps and typing-style clicks</small></span><input type="checkbox" checked={touchOn} onChange={(e) => setTouchOn(e.target.checked)} /></label>
             <label className="setting-track"><span><strong>Background Melody</strong><small>Choose the tune for the whole app</small></span><select value={musicStyle} onChange={(e) => setMusicStyle(e.target.value)}><option value="piano">1. Original Piano Melody</option><option value="custom">2. Custom Piano Melody</option></select></label>
              <label className="setting-track"><span><strong>Music Volume</strong><small>{Math.round(musicVolume * 100)}%</small></span><input type="range" min="0" max="100" value={Math.round(musicVolume * 100)} onChange={(e) => setMusicVolume(Number(e.target.value) / 100)} style={{width:"100%"}} /></label>
-            <div className="setting-row"><span><strong>Game Invitations</strong><small>{pushNotificationStatus}</small></span><button className={pushNotificationsEnabled ? "online-secondary-button" : "signup-google-button"} style={{width:"auto",minHeight:38,padding:"8px 14px",flexShrink:0}} onClick={pushNotificationsEnabled ? disableGameNotifications : enableGameNotifications}>{pushNotificationsEnabled ? "Disable" : "Enable"}</button></div>
+            <div className="setting-row"><span><strong>Daily Rewards &amp; Game Invitations</strong><small>{pushNotificationStatus}</small></span><button className={pushNotificationsEnabled ? "online-secondary-button" : "signup-google-button"} style={{width:"auto",minHeight:38,padding:"8px 14px",flexShrink:0}} onClick={pushNotificationsEnabled ? disableGameNotifications : enableGameNotifications}>{pushNotificationsEnabled ? "Disable" : "Enable"}</button></div>
           </section>
         </div>}
         <header className="topbar game-topbar">
@@ -2563,7 +2564,7 @@ function App() {
           <label className="setting-row"><span><strong>Touch Sounds</strong><small>Button taps and typing-style clicks</small></span><input type="checkbox" checked={touchOn} onChange={(e) => setTouchOn(e.target.checked)} /></label>
           <label className="setting-track"><span><strong>Background Melody</strong><small>Choose the tune for the whole app</small></span><select value={musicStyle} onChange={(e) => setMusicStyle(e.target.value)}><option value="piano">1. Original Piano Melody</option><option value="custom">2. Custom Piano Melody</option></select></label>
              <label className="setting-track"><span><strong>Music Volume</strong><small>{Math.round(musicVolume * 100)}%</small></span><input type="range" min="0" max="100" value={Math.round(musicVolume * 100)} onChange={(e) => setMusicVolume(Number(e.target.value) / 100)} style={{width:"100%"}} /></label>
-            <div className="setting-row"><span><strong>Game Invitations</strong><small>{pushNotificationStatus}</small></span><button className={pushNotificationsEnabled ? "online-secondary-button" : "signup-google-button"} style={{width:"auto",minHeight:38,padding:"8px 14px",flexShrink:0}} onClick={pushNotificationsEnabled ? disableGameNotifications : enableGameNotifications}>{pushNotificationsEnabled ? "Disable" : "Enable"}</button></div>
+            <div className="setting-row"><span><strong>Daily Rewards &amp; Game Invitations</strong><small>{pushNotificationStatus}</small></span><button className={pushNotificationsEnabled ? "online-secondary-button" : "signup-google-button"} style={{width:"auto",minHeight:38,padding:"8px 14px",flexShrink:0}} onClick={pushNotificationsEnabled ? disableGameNotifications : enableGameNotifications}>{pushNotificationsEnabled ? "Disable" : "Enable"}</button></div>
         </section>
       </div>}
       {(mode !== "online" || ["playing", "finished"].includes(onlineRoom?.status)) && (state.variant !== "fun" ? (
