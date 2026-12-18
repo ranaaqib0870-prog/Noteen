@@ -7,7 +7,7 @@
 create table if not exists public.premium_payment_destinations (
   payment_method text primary key check (payment_method in ('jazzcash','easypaisa')),
   display_name text not null,
-  account_title text not null,
+  account_title text,
   iban text not null check (char_length(iban) between 15 and 34),
   enabled boolean not null default true,
   updated_at timestamptz not null default now()
