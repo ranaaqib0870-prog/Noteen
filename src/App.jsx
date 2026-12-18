@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import PremiumBoardPanel from "./little-chess/PremiumBoardPanel.jsx";
+import PremiumMatchTools from "./little-chess/PremiumMatchTools.jsx";
 import {
   COLS,
   ROWS,
@@ -2648,6 +2649,7 @@ function App() {
               <span className="player-info-piece-count">{state.counts[2]} pieces remaining</span>
               <small>{state.turn === 2 ? "YOUR TURN" : "PLAYER"}</small>
             </div>
+            {onlineRoom?.premium_board_id && <PremiumMatchTools client={supabaseRef.current} room={onlineRoom} user={onlineUserRef.current} />}
             {onlineRoom?.status === "playing" && (() => {
               const myPlayer = onlineRoom.host_id === onlineUserRef.current?.id ? 1 : 2;
               const opponentThinking = state.turn !== myPlayer;
