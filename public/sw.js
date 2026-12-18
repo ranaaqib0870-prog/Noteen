@@ -96,7 +96,7 @@ self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const data = event.notification.data || {};
   const action = ["accept", "decline"].includes(event.action) ? event.action : "open";
-  const isDailyReward = data.type === "daily-reward";
+  const isDailyReward = data.type === "daily-reward" || data.type === "daily-activity";
   const game = data.game === "little-chess" ? "little-chess" : "no-teen";
   const target = new URL(data.url || "/", self.location.origin);
   if (!isDailyReward) {
