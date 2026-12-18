@@ -2578,7 +2578,7 @@ function App() {
   }
 
   return (
-    <main className={`app-shell game-screen ${mode === "online" && googleUser ? "online-expanded" : ""} ${mode === "online" && ["playing", "finished"].includes(onlineRoom?.status) ? "online-match-active" : ""}`}>
+    <main className={`app-shell game-screen ${mode === "online" && googleUser ? "online-expanded" : ""} ${mode === "online" && ["playing", "finished"].includes(onlineRoom?.status) ? "online-match-active" : ""} ${premiumPanelOpen ? "premium-panel-active" : ""}`}>
       {exitConfirmOpen && <div className="settings-backdrop" style={{zIndex:10000}} onClick={() => { if (!exitConfirmBusy) setExitConfirmOpen(false); }}>
         <section className="settings-panel" role="dialog" aria-modal="true" aria-labelledby="littleChessExitTitle" onClick={(e) => e.stopPropagation()}>
           <div className="settings-heading"><h2 id="littleChessExitTitle">Exit Game?</h2></div>
