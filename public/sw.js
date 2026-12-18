@@ -96,11 +96,14 @@ self.addEventListener("notificationclick", (event) => {
   event.notification.close();
   const data = event.notification.data || {};
   const action = ["accept", "decline"].includes(event.action) ? event.action : "open";
+  const isDailyReward = data.type === "daily-reward";
   const game = data.game === "little-chess" ? "little-chess" : "no-teen";
-  const target = new URL("/", self.location.origin);
-  target.searchParams.set("game", game);
-  target.searchParams.set("mode", "online");
-  if (action !== "open" && data.inviteId) {
+  const target = new URL(data.url || "/", self.location.origin);
+  if (!isDailyReward) {
+    target.searchParams.set("game", game);
+    target.searchParams.set("mode", "online");
+  }
+  if (!isDailyReward && action !== "open" && data.inviteId) {
     target.searchParams.set("pushInvite", data.inviteId);
     target.searchParams.set("pushAction", action);
   }
