@@ -50,16 +50,18 @@ jobs:
           npm install --global @bubblewrap/cli
 
       - name: Generate Android project
-        run: bubblewrap update --skipVersionUpgrade --manifest=android
+        working-directory: android
+        run: bubblewrap update --skipVersionUpgrade
 
       - name: Build signed APK and AAB
+        working-directory: android
         env:
           BUBBLEWRAP_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
           BUBBLEWRAP_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           test -n "$BUBBLEWRAP_KEYSTORE_PASSWORD"
           test -n "$BUBBLEWRAP_KEY_PASSWORD"
-          bubblewrap build --manifest=android --signingKeyPath=android/upload-key.jks --signingKeyAlias="${{ secrets.ANDROID_KEY_ALIAS }}"
+          bubblewrap build --signingKeyPath=upload-key.jks --signingKeyAlias="${{ secrets.ANDROID_KEY_ALIAS }}"
 
       - name: Upload Android build artifacts
         uses: actions/upload-artifact@v4
