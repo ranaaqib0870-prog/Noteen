@@ -10,6 +10,7 @@ export default function GamingClubActivities({ getClient, user, onlinePlayers = 
   const [matches, setMatches] = useState([]);
   const [title, setTitle] = useState("");
   const [capacity, setCapacity] = useState(4);
+  const [stakeAmount, setStakeAmount] = useState(0);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
@@ -98,10 +99,11 @@ export default function GamingClubActivities({ getClient, user, onlinePlayers = 
   return <div>
     <section style={panelStyle}>
       <strong style={{ color: "#f2d69b" }}>🤝 Challenge a friend</strong>
-      <p style={{ fontSize: 12, lineHeight: 1.5, opacity: .78, margin: "6px 0 10px" }}>Send a normal online game invitation. Your friend accepts it to open the shared match.</p>
+      <p style={{ fontSize: 12, lineHeight: 1.5, opacity: .78, margin: "6px 0 10px" }}>Send a Little Chess invitation. Challenge stakes are optional virtual coins only.</p>
+      <label style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,marginBottom:8,fontSize:12}}><span>Stake per player</span><select value={stakeAmount} onChange={(e)=>setStakeAmount(Number(e.target.value))} style={{padding:7,borderRadius:8,background:"#172b42",color:"#f7f0df",border:"1px solid rgba(218,190,130,.3)"}}><option value={0}>No stake</option><option value={10}>10 coins</option><option value={25}>25 coins</option><option value={50}>50 coins</option><option value={100}>100 coins</option></select></label>
       {onlineFriends.length ? onlineFriends.map((friend) => <div key={friend.user_id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, padding: "7px 0", borderTop: "1px solid rgba(255,255,255,.08)" }}>
         <span style={{ minWidth: 0, overflow: "hidden", textOverflow: "ellipsis" }}>🟢 {friend.username || "Online player"}</span>
-        <button type="button" style={secondaryStyle} disabled={busy} onClick={() => onChallenge?.(friend)}>Challenge</button>
+        <button type="button" style={secondaryStyle} disabled={busy} onClick={() => onChallenge?.(friend, stakeAmount)}>Challenge</button>
       </div>) : <p style={{ fontSize: 12, opacity: .7, margin: 0 }}>No friends online right now. Open See Online when your friends sign in.</p>}
     </section>
 
