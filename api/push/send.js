@@ -84,7 +84,7 @@ function encryptPushPayload(subscription, payload) {
   return Buffer.concat([salt, recordSize, Buffer.from([serverPublicKey.length]), serverPublicKey, ciphertext]);
 }
 
-async function sendWebPush(subscription, payload) {
+export async function sendWebPush(subscription, payload) {
   const endpoint = new URL(subscription.endpoint);
   const jwt = makeVapidToken(endpoint.origin);
   const body = encryptPushPayload(subscription, payload);
