@@ -1,40 +1,68 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 
 const ADMIN_EMAIL = "rana.aqib.0870@gmail.com";
 
 export default function PremiumBoardPanel({ client, user, room, busy, onCreatePremiumRoom }) {
   const [boards, setBoards] = useState([]);
   const [requests, setRequests] = useState([]);
+  const [destinations, setDestinations] = useState([]);
   const [method, setMethod] = useState("jazzcash");
   const [reference, setReference] = useState("");
   const [status, setStatus] = useState("");
   const [loading, setLoading] = useState(false);
   const isAdmin = user?.email?.toLowerCase() === ADMIN_EMAIL;
+  const selectedDestination = useMemo(
+    () => destinations.find((item) => item.payment_method === method),
+    [destinations, method]
+  );
 
   const refresh = useCallback(async () => {
     if (!client || !user?.id) return;
     setLoading(true);
     try {
-      const [boardResult, requestResult] = await Promise.all([
+      const [boardResult, requestResult, destinationResult] = await Promise.all([
         client.from("premium_boards").select("id,owner_id,matches_used,match_limit,status,created_at").eq("owner_id", user.id).order("created_at", { ascending: false }),
-        client.from("premium_payment_requests").select("id,user_id,payment_method,transaction_reference,amount_pkr,status,created_at").eq("status", "pending").order("created_at", { ascending: true })
+        client.from("premium_payment_requests").select("id,user_id,payment_method,transaction_reference,amount_pkr,status,created_at").eq("status", "pending").order("created_at", { ascending: true }),
+        client.from("premium_payment_destinations").select("payment_method,display_name,account_title,iban").eq("enabled", true).order("payment_method")
       ]);
       if (boardResult.error) throw boardResult.error;
       if (requestResult.error && isAdmin) throw requestResult.error;
+      if (destinationResult.error) throw destinationResult.error;
+      const availableDestinations = destinationResult.data || [];
       setBoards(boardResult.data || []);
       setRequests(isAdmin ? (requestResult.data || []) : []);
+      setDestinations(availableDestinations);
+      if (!availableDestinations.some((item) => item.payment_method === method) && availableDestinations.length) {
+        setMethod(availableDestinations[0].payment_method);
+      }
     } catch (error) {
       setStatus(error.message || "Premium service is not enabled yet.");
     } finally {
       setLoading(false);
     }
-  }, [client, user?.id, isAdmin]);
+  }, [client, user?.id, isAdmin, method]);
 
   useEffect(() => { refresh(); }, [refresh]);
 
   const submitPayment = async (event) => {
     event.preventDefault();
-    setStatus("Payment collection is not open yet. The JazzCash/Easypaisa receiving details must be configured first.");
+    if (!selectedDestination || !reference.trim()) return;
+    setLoading(true);
+    setStatus("");
+    try {
+      const { error } = await client.rpc("submit_premium_board_payment", {
+        p_payment_method: method,
+        p_transaction_reference: reference.trim()
+      });
+      if (error) throw error;
+      setReference("");
+      setStatus("Payment reference submitted. Your Premium Board will activate after admin verification.");
+      await refresh();
+    } catch (error) {
+      setStatus(error.message || "Could not submit the payment reference.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   const review = async (id, approve) => {
@@ -80,15 +108,31 @@ export default function PremiumBoardPanel({ client, user, room, busy, onCreatePr
 
       <form className="premium-payment-form" onSubmit={submitPayment}>
         <strong>Buy a Premium Board · Rs. 10</strong>
-        <p>JazzCash / Easypaisa payment instructions are not configured yet, so payment submission is temporarily disabled. No payment should be sent until the official receiving details appear here.</p>
-        <div className="premium-payment-fields">
-          <select value={method} onChange={(event) => setMethod(event.target.value)} aria-label="Payment method" disabled>
-            <option value="jazzcash">JazzCash</option>
-            <option value="easypaisa">Easypaisa</option>
-          </select>
-          <input value={reference} onChange={(event) => setReference(event.target.value)} placeholder="Transaction reference (after payment)" disabled aria-label="Transaction reference" />
-        </div>
-        <button className="online-secondary-button" type="submit" disabled>Payment setup pending</button>
+        {selectedDestination ? (
+          <>
+            <p>Send exactly Rs. 10 using the selected method. These receiving details are shown only inside the Premium Board payment section.</p>
+            <div className="premium-payment-destination">
+              <strong>{selectedDestination.display_name}</strong>
+              <small>Account title: {selectedDestination.account_title}</small>
+              <code>{selectedDestination.iban}</code>
+            </div>
+            <div className="premium-payment-fields">
+              <select value={method} onChange={(event) => setMethod(event.target.value)} aria-label="Payment method" disabled={loading}>
+                {destinations.map((item) => <option key={item.payment_method} value={item.payment_method}>{item.display_name}</option>)}
+              </select>
+              <input value={reference} onChange={(event) => setReference(event.target.value)} placeholder="Transaction reference after payment" aria-label="Transaction reference" maxLength={100} disabled={loading} />
+            </div>
+            <button className="online-primary-button" type="submit" disabled={loading || !reference.trim()}>
+              {loading ? "Please wait…" : "Submit payment reference"}
+            </button>
+            <small>Board activates only after the administrator verifies the payment. Do not share your wallet PIN or OTP.</small>
+          </>
+        ) : (
+          <>
+            <p>Payment details are not configured in the secure Premium Board settings yet. Do not send money until account details appear here.</p>
+            <button className="online-secondary-button" type="button" disabled>Payment setup pending</button>
+          </>
+        )}
       </form>
 
       {isAdmin && (
