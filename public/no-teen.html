@@ -109,10 +109,10 @@ body.nt-game-active .nt-player-bar{display:flex;width:100%;min-height:35px;margi
 .nt-reaction-buttons .nt-nudge-button{background:linear-gradient(135deg,#f1d58e,#bd9250);color:#17243b;font-weight:900}
 .nt-nudge-button.pulse{animation:nt-nudge-pulse .9s ease-in-out infinite alternate}
 .boardbox{position:relative}
-.nt-reaction-float{position:absolute;z-index:30;left:50%;top:50%;transform:translate(-50%,-50%);width:max-content;max-width:86%;height:auto;max-height:30%;padding:4px 7px;border:0;border-radius:0;background:transparent;color:#fff4d9;box-shadow:none;text-align:left;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:5px;overflow:hidden;pointer-events:none;text-shadow:0 1px 4px #000,0 0 8px #000;box-sizing:border-box}
+.nt-reaction-float{position:absolute;z-index:30;left:50%;top:50%;transform:translate(-50%,-50%);width:90%;max-width:90%;height:auto;max-height:28%;min-height:48px;padding:5px 9px;border:0;border-radius:0;background:transparent;color:#fff4d9;box-shadow:none;text-align:left;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:9px;overflow:hidden;pointer-events:none;text-shadow:0 1px 4px #000,0 0 8px #000;box-sizing:border-box}
 .nt-reaction-float[hidden]{display:none!important}
 .nt-reaction-float.show{animation:nt-reaction-pop .45s cubic-bezier(.2,.8,.2,1)}
-.nt-reaction-float span{display:inline-block!important;flex:0 0 auto;font-size:clamp(15px,3.5vw,22px);line-height:1;margin:0}.nt-reaction-float small{display:none!important}.nt-reaction-float strong{display:inline!important;min-width:0;font-size:clamp(8px,1.8vw,12px);font-weight:800;line-height:1.25;white-space:normal;overflow-wrap:anywhere;max-width:100%}
+.nt-reaction-float span{display:inline-block!important;flex:0 0 auto;font-size:clamp(34px,7vw,46px);line-height:1;margin:0}.nt-reaction-float small{display:none!important}.nt-reaction-float strong{display:inline!important;min-width:0;font-size:clamp(12px,2.8vw,16px);font-weight:850;line-height:1.25;white-space:normal;overflow-wrap:anywhere;max-width:100%}
 @keyframes nt-nudge-pulse{to{box-shadow:0 0 0 6px rgba(230,200,135,.22)}}
 @keyframes nt-reaction-pop{0%{opacity:0;transform:translate(-50%,-45%) scale(.8)}70%{opacity:1;transform:translate(-50%,-52%) scale(1.04)}100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
 </style>
