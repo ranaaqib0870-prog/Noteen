@@ -1124,6 +1124,29 @@ function App() {
     } finally { setOnlineBusy(false); }
   };
 
+  const createPremiumOnlineRoom = async (premiumBoardId) => {
+    setOnlineBusy(true);
+    setOnlineStatus("");
+    try {
+      const client = await getOnlineClient();
+      const { data: room, error: createError } = await client.rpc("create_little_chess_room", { p_variant: gameVariant });
+      if (createError) throw createError;
+      const { data: attached, error: attachError } = await client.rpc("attach_premium_board_to_room", {
+        p_room_id: room.id,
+        p_premium_board_id: premiumBoardId
+      });
+      if (attachError) {
+        await client.rpc("cancel_waiting_little_chess_room", { p_room_id: room.id }).catch(() => {});
+        throw attachError;
+      }
+      applyOnlineRoom(attached || room);
+      await watchOnlineRoom(attached || room);
+      setOnlineStatus("Premium room ready. Share the room invitation with your opponent.");
+    } catch (error) {
+      setOnlineStatus(error.message || "Could not start a Premium room.");
+    } finally { setOnlineBusy(false); }
+  };
+
   const joinOnlineRoom = async () => {
     const code = roomCodeInput.trim().toUpperCase();
     if (!/^[A-F0-9]{6}$/.test(code)) { setOnlineStatus("Enter the 6-character room code."); return; }
@@ -2634,7 +2657,7 @@ function App() {
                   {mode === "online" && googleUser && !["playing", "finished"].includes(onlineRoom?.status) && (
         <section className="online-room-panel online-lobby-panel">
           <div className="online-panel-heading">Play Online</div>
-          <div className="online-account-line">Signed in: {googleUser.email || googleUser.user_metadata?.full_name || "Google account"}</div>
+          <div className="online-account-line">Signed in: {googleUser.email || googleUser.user_metadata?.full_name || "Google account"}}\n          <PremiumBoardPanel client={supabaseRef.current} user={googleUser} room={onlineRoom} busy={onlineBusy} onCreatePremiumRoom={createPremiumOnlineRoom} />\n          {</div>
           <div className="online-panel-heading">Online players — invite a player</div>
           {<div className="online-users-panel">
             <strong>Online players</strong>
