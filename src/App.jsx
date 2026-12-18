@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import PremiumBoardPanel from "./little-chess/PremiumBoardPanel.jsx";
+import PremiumMatchTools from "./little-chess/PremiumMatchTools.jsx";
 import {
   COLS,
   ROWS,
@@ -1124,6 +1126,29 @@ function App() {
     } finally { setOnlineBusy(false); }
   };
 
+  const createPremiumOnlineRoom = async (premiumBoardId) => {
+    setOnlineBusy(true);
+    setOnlineStatus("");
+    try {
+      const client = await getOnlineClient();
+      const { data: room, error: createError } = await client.rpc("create_little_chess_room", { p_variant: gameVariant });
+      if (createError) throw createError;
+      const { data: attached, error: attachError } = await client.rpc("attach_premium_board_to_room", {
+        p_room_id: room.id,
+        p_premium_board_id: premiumBoardId
+      });
+      if (attachError) {
+        await client.rpc("cancel_waiting_little_chess_room", { p_room_id: room.id }).catch(() => {});
+        throw attachError;
+      }
+      applyOnlineRoom(attached || room);
+      await watchOnlineRoom(attached || room);
+      setOnlineStatus("Premium room ready. Share the room invitation with your opponent.");
+    } catch (error) {
+      setOnlineStatus(error.message || "Could not start a Premium room.");
+    } finally { setOnlineBusy(false); }
+  };
+
   const joinOnlineRoom = async () => {
     const code = roomCodeInput.trim().toUpperCase();
     if (!/^[A-F0-9]{6}$/.test(code)) { setOnlineStatus("Enter the 6-character room code."); return; }
@@ -1263,6 +1288,10 @@ function App() {
         const winnerId = winningPlayer === 1 ? onlineRoom.host_id : onlineRoom.guest_id;
         const { data: finished, error: finishError } = await client.rpc("finish_game_room", { p_room_id: onlineRoom.id, p_winner_id: winnerId, p_natural_finish: true });
         if (finishError) throw finishError;
+        if (onlineRoom.premium_board_id) {
+          const { error: usageError } = await client.rpc("record_premium_board_match", { p_room_id: onlineRoom.id });
+          if (usageError) throw usageError;
+        }
         applyOnlineRoom(finished);
       }
       setKingKillArmed(false);
@@ -1331,6 +1360,10 @@ function App() {
         const winnerId = winningPlayer === 1 ? onlineRoom.host_id : onlineRoom.guest_id;
         const { data: finished, error: finishError } = await client.rpc("finish_game_room", { p_room_id: onlineRoom.id, p_winner_id: winnerId, p_natural_finish: true });
         if (finishError) throw finishError;
+        if (onlineRoom.premium_board_id) {
+          const { error: usageError } = await client.rpc("record_premium_board_match", { p_room_id: onlineRoom.id });
+          if (usageError) throw usageError;
+        }
         applyOnlineRoom(finished);
       }
     } catch (error) {
@@ -2616,6 +2649,7 @@ function App() {
               <span className="player-info-piece-count">{state.counts[2]} pieces remaining</span>
               <small>{state.turn === 2 ? "YOUR TURN" : "PLAYER"}</small>
             </div>
+            {onlineRoom?.premium_board_id && <PremiumMatchTools client={supabaseRef.current} room={onlineRoom} user={onlineUserRef.current} />}
             {onlineRoom?.status === "playing" && (() => {
               const myPlayer = onlineRoom.host_id === onlineUserRef.current?.id ? 1 : 2;
               const opponentThinking = state.turn !== myPlayer;
@@ -2635,6 +2669,7 @@ function App() {
         <section className="online-room-panel online-lobby-panel">
           <div className="online-panel-heading">Play Online</div>
           <div className="online-account-line">Signed in: {googleUser.email || googleUser.user_metadata?.full_name || "Google account"}</div>
+          <PremiumBoardPanel client={supabaseRef.current} user={googleUser} room={onlineRoom} busy={onlineBusy} onCreatePremiumRoom={createPremiumOnlineRoom} />
           <div className="online-panel-heading">Online players — invite a player</div>
           {<div className="online-users-panel">
             <strong>Online players</strong>

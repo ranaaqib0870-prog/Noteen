@@ -1179,3 +1179,62 @@ body:has(.game-screen) {
 .match-player-avatar .mini-piece{width:17px;height:17px}
 .match-champion-badge{display:inline-block;margin-left:3px;color:#f2d69b;filter:drop-shadow(0 1px 3px rgba(0,0,0,.35))}
 .player-info-piece-count{font-size:12px;opacity:.78;white-space:nowrap}
+
+
+/* Premium Board lobby panel — additive only; approved board styles are untouched. */
+.premium-board-panel{display:grid;gap:10px;margin:12px 0;padding:13px;border:1px solid rgba(230,200,135,.48);border-radius:16px;background:linear-gradient(145deg,rgba(22,47,76,.96),rgba(10,26,47,.98));color:#f7ecd5;box-shadow:0 8px 20px rgba(0,0,0,.2)}
+.premium-board-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.premium-board-heading strong{font-size:16px;color:#f3d99d}
+.premium-board-heading span,.premium-board-note,.premium-payment-form p,.premium-board-empty,.premium-admin-review p{font-size:12px;line-height:1.5;opacity:.82}
+.premium-board-note,.premium-payment-form p{margin:0}
+.premium-board-list{display:grid;gap:8px}
+.premium-board-item,.premium-request-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px;border:1px solid rgba(230,200,135,.25);border-radius:11px;background:rgba(255,255,255,.045)}
+.premium-board-item div,.premium-request-row>div:first-child{display:grid;gap:3px;min-width:0}
+.premium-board-item small,.premium-request-row small{font-size:11px;opacity:.72;overflow-wrap:anywhere}
+.premium-board-count{font-size:18px;font-weight:900;color:#f2d69b}
+.premium-payment-form,.premium-admin-review{display:grid;gap:8px;padding-top:10px;border-top:1px solid rgba(230,200,135,.2)}
+.premium-payment-form>strong,.premium-admin-title{font-size:13px;color:#f2d69b;font-weight:850}
+.premium-payment-fields{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:7px}
+.premium-payment-destination{display:grid;gap:4px;padding:10px;border:1px solid rgba(230,200,135,.3);border-radius:10px;background:rgba(255,255,255,.05)}
+.premium-payment-destination small{font-size:11px;opacity:.78}
+.premium-payment-destination code{font-size:12px;overflow-wrap:anywhere;color:#f2d69b}
+.premium-payment-fields input,.premium-payment-fields select{min-width:0;width:100%;box-sizing:border-box;padding:10px;border:1px solid rgba(230,200,135,.35);border-radius:9px;background:#102541;color:#f7ecd5;font:inherit;font-size:12px}
+.premium-payment-fields :disabled{opacity:.6}
+.premium-request-row{align-items:flex-start}
+.premium-request-actions{display:flex;gap:5px;flex-wrap:wrap}
+.premium-request-actions button{padding:7px 9px;font-size:11px}
+.premium-board-status{margin:0;padding:8px;border-radius:9px;background:rgba(255,255,255,.07);font-size:12px;overflow-wrap:anywhere}
+.premium-refresh-button{justify-self:start;border:0;background:transparent;color:#e8cc8f;text-decoration:underline;font:inherit;font-size:12px;padding:4px}
+@media(max-width:420px){.premium-payment-fields{grid-template-columns:1fr}.premium-board-heading span{font-size:11px}}
+
+
+/* Premium chat/voice controls float over the match without resizing the board. */
+.premium-match-tools{position:fixed;z-index:120;right:10px;bottom:max(74px,calc(env(safe-area-inset-bottom) + 68px));width:min(94vw,360px);display:grid;justify-items:end;gap:7px;pointer-events:none}
+.premium-tools-toggle,.premium-tools-popover{pointer-events:auto}
+.premium-tools-toggle{border:1px solid #e6c887;border-radius:999px;padding:9px 14px;background:linear-gradient(135deg,#f0d99e,#bd9250);color:#172b42;font:inherit;font-size:12px;font-weight:900;box-shadow:0 5px 16px rgba(0,0,0,.3)}
+.premium-tools-popover{width:100%;max-height:min(62dvh,500px);box-sizing:border-box;display:grid;gap:8px;padding:11px;border:1px solid rgba(230,200,135,.65);border-radius:15px;background:rgba(8,22,40,.98);color:#f7ecd5;box-shadow:0 12px 32px rgba(0,0,0,.42)}
+.premium-tools-title,.premium-voice-row,.premium-chat-form{display:flex;align-items:center;gap:7px}
+.premium-tools-title{justify-content:space-between}
+.premium-tools-title button{border:0;background:transparent;color:#f7ecd5;font-size:23px}
+.premium-voice-row{flex-wrap:wrap}
+.premium-voice-row button,.premium-chat-form button{font-size:11px;padding:7px 10px}
+.premium-tools-popover audio{width:100%;height:32px}
+.premium-chat-list{min-height:70px;max-height:190px;overflow:auto;display:flex;flex-direction:column;gap:6px;padding:7px;border-radius:9px;background:rgba(255,255,255,.045)}
+.premium-chat-list>small{opacity:.7}
+.premium-chat-message{align-self:flex-start;max-width:86%;display:grid;gap:2px;padding:7px 9px;border-radius:10px;background:#1d385a;font-size:12px;overflow-wrap:anywhere}
+.premium-chat-message.mine{align-self:flex-end;background:#235d4e}
+.premium-chat-message small{font-size:9px;opacity:.7}
+.premium-chat-form input{min-width:0;flex:1;padding:9px;border:1px solid rgba(230,200,135,.4);border-radius:9px;background:#102541;color:#fff;font:inherit;font-size:12px}
+.premium-chat-form button{border:0;border-radius:9px;background:#e8ca83;color:#14213a;font-weight:900}
+.premium-voice-disclaimer{font-size:10px;line-height:1.35;opacity:.65}
+@media(max-width:430px){.premium-match-tools{right:6px;bottom:max(68px,calc(env(safe-area-inset-bottom) + 62px));width:min(96vw,340px)}}
+
+
+/* Premium payment details: copy control stays inside the Premium Board section. */
+.premium-copy-iban {
+  align-self: flex-start;
+  margin-top: 8px;
+}
+
+
+.premium-board-balance{display:block;padding:6px 8px;border-radius:8px;background:rgba(230,200,135,.1);color:#f2d99f;font-size:11px;line-height:1.4}

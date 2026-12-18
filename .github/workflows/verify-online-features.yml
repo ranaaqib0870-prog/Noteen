@@ -6,6 +6,7 @@ on:
       - main
       - online-reactions-animations-2026-12-14
       - online-sticker-exit-finish-fix-2026-12-14
+      - premium-board-voice-chat
   pull_request:
     branches:
       - main
@@ -26,3 +27,34 @@ jobs:
           node -e 'const fs=require("fs");const html=fs.readFileSync("public/no-teen.html","utf8");const match=html.match(/<script type="module">([\s\S]*?)<\/script>/);if(!match)throw new Error("NO TEEN module script not found");fs.writeFileSync("/tmp/no-teen-inline.mjs",match[1]);'
           node --check /tmp/no-teen-inline.mjs
       - run: npm test
+  premium-migration-test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: noteen_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d noteen_test"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install PostgreSQL client
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+      - name: Create minimal Supabase-compatible test schema
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/noteen_test
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/premium-migration-test-setup.sql
+      - name: Apply Premium Board migration to disposable PostgreSQL
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/noteen_test
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f supabase/migrations/20261218120000_premium_little_chess_foundation.sql
+      - name: Verify payment approval and four-match expiry
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/noteen_test
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f scripts/premium-migration-test-assertions.sql
