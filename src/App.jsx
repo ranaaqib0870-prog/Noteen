@@ -2870,7 +2870,7 @@ function App() {
           {!premiumPanelOpen && <>
           <div className="online-panel-heading">Online players — invite a player</div>
           <label style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,margin:"8px 0 12px",padding:10,borderRadius:10,background:"rgba(255,255,255,.05)",fontSize:12}}>
-            <span><strong>Virtual challenge stake</strong><small style={{display:"block",opacity:.7}}>Each player contributes the same amount; a draw returns both stakes.</small></span>
+            <span><strong>Virtual challenge stake</strong><small style={{display:"block",opacity:.7}}>Earned Coins only · each player stakes the same amount; a draw refunds both.</small></span>
             <select value={coinStakeAmount} onChange={(e)=>setCoinStakeAmount(Number(e.target.value))} style={{maxWidth:112,padding:7,borderRadius:8,background:"#172b42",color:"#f7f0df"}}>
               <option value={0}>Off</option><option value={10}>10 coins</option><option value={25}>25 coins</option><option value={50}>50 coins</option><option value={100}>100 coins</option>
             </select>
