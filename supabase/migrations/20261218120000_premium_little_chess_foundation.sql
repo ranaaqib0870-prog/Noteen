@@ -13,6 +13,15 @@ create table if not exists public.premium_payment_destinations (
   updated_at timestamptz not null default now()
 );
 
+-- Owner-authorized personal receiving details are scoped to the Premium Board
+-- payment panel only; no wallet PIN, OTP or password is stored.
+insert into public.premium_payment_destinations
+  (payment_method,display_name,account_title,iban,enabled)
+values
+  ('jazzcash','JazzCash',null,'PK98JCMA0205923326830870',true),
+  ('easypaisa','Easypaisa',null,'PK93TMFB0000000066664435',true)
+on conflict (payment_method) do nothing;
+
 create table if not exists public.premium_payment_requests (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
