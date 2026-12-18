@@ -21,6 +21,22 @@ begin
   perform set_config('request.jwt.claims',jsonb_build_object('sub',v_user,'email','player@example.test')::text,true);
   select (public.submit_premium_board_payment('jazzcash','TEST-TXN-1001')).id into v_request;
 
+  -- A duplicate transaction reference must be rejected.
+  begin
+    perform public.submit_premium_board_payment('jazzcash','TEST-TXN-1001');
+    raise exception 'Duplicate transaction reference was accepted';
+  exception when others then
+    if sqlerrm = 'Duplicate transaction reference was accepted' then raise; end if;
+  end;
+
+  -- A normal player must not be able to approve their own payment.
+  begin
+    perform public.review_premium_board_payment(v_request,true,'unauthorized');
+    raise exception 'Non-admin approval was accepted';
+  exception when others then
+    if sqlerrm = 'Non-admin approval was accepted' then raise; end if;
+  end;
+
   perform set_config('request.jwt.claim.sub',v_admin::text,true);
   perform set_config('request.jwt.claims',jsonb_build_object('sub',v_admin,'email','rana.aqib.0870@gmail.com')::text,true);
   perform public.review_premium_board_payment(v_request,true,'CI test approval');
@@ -52,6 +68,9 @@ begin
     insert into public.game_moves(room_id,player_id) values(v_room,v_user);
     select * into v_state from public.record_premium_board_match(v_room);
     if v_state.matches_used <> i then raise exception 'Expected % used matches, got %',i,v_state.matches_used; end if;
+    -- Repeated completion callbacks for the same room must not double-count.
+    select * into v_state from public.record_premium_board_match(v_room);
+    if v_state.matches_used <> i then raise exception 'Repeated completion callback double-counted a match'; end if;
   end loop;
 
   if v_state.status <> 'expired' then raise exception 'Board did not expire after four matches'; end if;
