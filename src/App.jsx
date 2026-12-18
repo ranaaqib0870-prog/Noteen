@@ -1286,6 +1286,10 @@ function App() {
         const winnerId = winningPlayer === 1 ? onlineRoom.host_id : onlineRoom.guest_id;
         const { data: finished, error: finishError } = await client.rpc("finish_game_room", { p_room_id: onlineRoom.id, p_winner_id: winnerId, p_natural_finish: true });
         if (finishError) throw finishError;
+        if (onlineRoom.premium_board_id) {
+          const { error: usageError } = await client.rpc("record_premium_board_match", { p_room_id: onlineRoom.id });
+          if (usageError) throw usageError;
+        }
         applyOnlineRoom(finished);
       }
       setKingKillArmed(false);
@@ -1354,6 +1358,10 @@ function App() {
         const winnerId = winningPlayer === 1 ? onlineRoom.host_id : onlineRoom.guest_id;
         const { data: finished, error: finishError } = await client.rpc("finish_game_room", { p_room_id: onlineRoom.id, p_winner_id: winnerId, p_natural_finish: true });
         if (finishError) throw finishError;
+        if (onlineRoom.premium_board_id) {
+          const { error: usageError } = await client.rpc("record_premium_board_match", { p_room_id: onlineRoom.id });
+          if (usageError) throw usageError;
+        }
         applyOnlineRoom(finished);
       }
     } catch (error) {
