@@ -44,6 +44,16 @@ export default function PremiumBoardPanel({ client, user, room, busy, onCreatePr
 
   useEffect(() => { refresh(); }, [refresh]);
 
+  const copyIban = async () => {
+    if (!selectedDestination?.iban) return;
+    try {
+      await navigator.clipboard.writeText(selectedDestination.iban);
+      setStatus(`${selectedDestination.display_name} IBAN copied.`);
+    } catch {
+      setStatus("Copy is unavailable on this device. Please select and copy the IBAN manually.");
+    }
+  };
+
   const submitPayment = async (event) => {
     event.preventDefault();
     if (!selectedDestination || !reference.trim()) return;
