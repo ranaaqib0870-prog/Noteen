@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import PremiumBoardPanel from "./little-chess/PremiumBoardPanel.jsx";
 import {
   COLS,
   ROWS,
