@@ -1132,6 +1132,32 @@ function App() {
     setOnlineStatus("");
     try {
       const client = await getOnlineClient();
+
+      // Reuse this board's existing waiting room after a reload or an interrupted
+      // screen transition. This prevents duplicate rooms and restores the invite.
+      const { data: existingRooms, error: existingRoomError } = await client
+        .from("game_rooms")
+        .select("*")
+        .eq("host_id", onlineUserRef.current?.id)
+        .eq("premium_board_id", premiumBoardId)
+        .in("status", ["waiting", "playing"])
+        .order("created_at", { ascending: false })
+        .limit(1);
+      if (existingRoomError) throw existingRoomError;
+      const existingPremiumRoom = existingRooms?.[0] || null;
+      if (existingPremiumRoom?.status === "playing") {
+        throw new Error("اس Premium Board کا میچ پہلے سے جاری ہے۔ پہلے وہ میچ مکمل کریں۔");
+      }
+      if (existingPremiumRoom?.status === "waiting") {
+        applyOnlineRoom(existingPremiumRoom);
+        await watchOnlineRoom(existingPremiumRoom);
+        setMode("online");
+        setScreen("game");
+        setPremiumPanelOpen(false);
+        setOnlineStatus("آپ کا Premium روم تیار ہے۔ نیچے دیا گیا روم کوڈ اپنے دوست کو بھیجیں۔");
+        return;
+      }
+
       // A waiting free room left open in the lobby must not block Premium room creation.
       if (onlineRoom?.status === "waiting") {
         if (onlineRoom.host_id !== onlineUserRef.current?.id || onlineRoom.guest_id) {
@@ -1168,7 +1194,10 @@ function App() {
       }
       applyOnlineRoom(attached || room);
       await watchOnlineRoom(attached || room);
-      setOnlineStatus("Premium room ready. Share the room invitation with your opponent.");
+      setMode("online");
+      setScreen("game");
+      setPremiumPanelOpen(false);
+      setOnlineStatus("آپ کا Premium روم تیار ہے۔ نیچے دیا گیا روم کوڈ اپنے دوست کو بھیجیں۔");
     } catch (error) {
       setOnlineStatus(error.message || "Could not start a Premium room.");
     } finally { setOnlineBusy(false); }
