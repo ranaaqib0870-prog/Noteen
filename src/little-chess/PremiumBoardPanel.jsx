@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 
 const ADMIN_EMAIL = "rana.aqib.0870@gmail.com";
 
-export default function PremiumBoardPanel({ client, user, room, busy, onCreatePremiumRoom }) {
+export default function PremiumBoardPanel({ client, user, room, busy, onCreatePremiumRoom, onCreateNormalRoom }) {
   const [boards, setBoards] = useState([]);
   const [requests, setRequests] = useState([]);
   const [destinations, setDestinations] = useState([]);
@@ -100,7 +100,7 @@ export default function PremiumBoardPanel({ client, user, room, busy, onCreatePr
         <strong>♛ Premium Board</strong>
         <span>Rs. 10 · 4 completed matches</span>
       </div>
-      <p className="premium-board-note">A purchased board gives the owner and opponent four shared completed matches. Exiting or abandoning a match does not use a credit.</p>
+      <p className="premium-board-note">A purchased board gives the owner and opponent four shared completed matches. Exiting or abandoning a match does not use a credit.</p>\n\n      <div className="premium-normal-play">\n        <strong>Normal Play Online · Free</strong>\n        <p>Play a regular online match without buying a Premium Board.</p>\n        <button className="online-primary-button" type="button" onClick={onCreateNormalRoom} disabled={busy || loading || Boolean(room)}>\n          {busy ? "Connecting…" : room ? "Room already open" : "Play Normal Online"}\n        </button>\n      </div>
 
       {activeBoards.length > 0 ? (
         <div className="premium-board-list">
