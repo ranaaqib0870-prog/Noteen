@@ -2668,8 +2668,8 @@ function App() {
           {!["playing", "finished"].includes(onlineRoom?.status) && <aside className="online-side-panel">
                   {mode === "online" && googleUser && !["playing", "finished"].includes(onlineRoom?.status) && (
         <section className="online-room-panel online-lobby-panel">
-          <div className="online-panel-heading">Play Online</div>
-          <div className="online-account-line">Signed in: {googleUser.email || googleUser.user_metadata?.full_name || "Google account"}</div>
+          {!premiumPanelOpen && <><div className="online-panel-heading">Play Online</div>
+          <div className="online-account-line">Signed in: {googleUser.email || googleUser.user_metadata?.full_name || "Google account"}</div></>}
           {premiumPanelOpen ? (
             <div className="premium-page-view">
               <button className="online-secondary-button" type="button" onClick={() => setPremiumPanelOpen(false)}>← Back to Online</button>
@@ -2678,6 +2678,7 @@ function App() {
           ) : (
             <button className="online-secondary-button premium-open-button" type="button" onClick={() => setPremiumPanelOpen(true)}>♛ Premium Board · Rs. 10</button>
           )}
+          {!premiumPanelOpen && <>
           <div className="online-panel-heading">Online players — invite a player</div>
           {<div className="online-users-panel">
             <strong>Online players</strong>
@@ -2700,6 +2701,7 @@ function App() {
           )}
           {onlineRoom?.status === "playing" && <div className="online-status-message">{canPlayOnline ? "Your move" : "Waiting for opponent…"}</div>}
           {onlineStatus && <div role="status" className="online-status-message">{onlineStatus}</div>}
+          </>}
         </section>
       )}
 
