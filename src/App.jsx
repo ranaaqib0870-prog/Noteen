@@ -242,6 +242,7 @@ function App() {
   const [lastMove, setLastMove] = useState(null);
   const captureTimer = useRef(null);
   const aiTimer = useRef(null);
+  const [premiumPanelOpen, setPremiumPanelOpen] = useState(false);
   const [onlineRoom, setOnlineRoom] = useState(null);
   const [onlineReaction, setOnlineReaction] = useState(null);
   const [turnElapsed, setTurnElapsed] = useState(0);
@@ -2669,7 +2670,14 @@ function App() {
         <section className="online-room-panel online-lobby-panel">
           <div className="online-panel-heading">Play Online</div>
           <div className="online-account-line">Signed in: {googleUser.email || googleUser.user_metadata?.full_name || "Google account"}</div>
-          <PremiumBoardPanel client={supabaseRef.current} user={googleUser} room={onlineRoom} busy={onlineBusy} onCreatePremiumRoom={createPremiumOnlineRoom} onCreateNormalRoom={createOnlineRoom} />
+          {premiumPanelOpen ? (
+            <div className="premium-page-view">
+              <button className="online-secondary-button" type="button" onClick={() => setPremiumPanelOpen(false)}>← Back to Online</button>
+              <PremiumBoardPanel client={supabaseRef.current} user={googleUser} room={onlineRoom} busy={onlineBusy} onCreatePremiumRoom={createPremiumOnlineRoom} onCreateNormalRoom={createOnlineRoom} />
+            </div>
+          ) : (
+            <button className="online-secondary-button premium-open-button" type="button" onClick={() => setPremiumPanelOpen(true)}>♛ Premium Board · Rs. 10</button>
+          )}
           <div className="online-panel-heading">Online players — invite a player</div>
           {<div className="online-users-panel">
             <strong>Online players</strong>
