@@ -2816,6 +2816,7 @@ function App() {
               {renderMatchPlayerIdentity(onlineRoom?.host_id, onlineRoom?.host_id === onlineUserRef.current?.id ? getOnlineDisplayName(googleUser) : onlineUsers.find((player) => player.user_id === onlineRoom?.host_id)?.username || "Opponent", "gold")}
               <span className="player-info-piece-count">{state.counts[1]} pieces remaining</span>
               <small className="player-info-piece-count" style={{color:"#e7cb91"}}>🪙 {onlineCoinBalances?.host_coins ?? "—"}</small>
+              {Number(onlineRoom?.coin_stake)>0 && <small className="player-info-piece-count" style={{color:"#e7cb91"}}>🎯 {onlineRoom.coin_stake} each</small>}
               <small>{state.turn === 1 ? "YOUR TURN" : "PLAYER"}</small>
             </div>
             <Board
@@ -2834,6 +2835,7 @@ function App() {
               {renderMatchPlayerIdentity(onlineRoom?.guest_id, onlineRoom?.guest_id === onlineUserRef.current?.id ? getOnlineDisplayName(googleUser) : onlineUsers.find((player) => player.user_id === onlineRoom?.guest_id)?.username || (onlineRoom?.guest_id ? "Opponent" : "Waiting for player…"), "navy")}
               <span className="player-info-piece-count">{state.counts[2]} pieces remaining</span>
               <small className="player-info-piece-count" style={{color:"#e7cb91"}}>🪙 {onlineCoinBalances?.guest_coins ?? "—"}</small>
+              {Number(onlineRoom?.coin_stake)>0 && <small className="player-info-piece-count" style={{color:"#e7cb91"}}>🎯 {onlineRoom.coin_stake} each</small>}
               <small>{state.turn === 2 ? "YOUR TURN" : "PLAYER"}</small>
             </div>
             {onlineRoom?.premium_board_id && <PremiumMatchTools client={supabaseRef.current} room={onlineRoom} user={onlineUserRef.current} />}
