@@ -125,6 +125,7 @@ export default function PremiumBoardPanel({ client, user, room, busy, onCreatePr
               <strong>{selectedDestination.display_name}</strong>
               <small>Account title: {selectedDestination.account_title}</small>
               <code>{selectedDestination.iban}</code>
+              <button className="premium-copy-iban" type="button" onClick={copyIban} disabled={loading}>Copy IBAN</button>
             </div>
             <div className="premium-payment-fields">
               <select value={method} onChange={(event) => setMethod(event.target.value)} aria-label="Payment method" disabled={loading}>
