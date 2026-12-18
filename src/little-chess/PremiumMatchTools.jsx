@@ -10,6 +10,7 @@ export default function PremiumMatchTools({ client, room, user }) {
   const [callStatus, setCallStatus] = useState("idle");
   const [messageNotice, setMessageNotice] = useState("");
   const lastMessageIdRef = useRef(0);
+  const messageHistoryLoadedRef = useRef(false);
   const remoteAudioRef = useRef(null);
   const peerRef = useRef(null);
   const localStreamRef = useRef(null);
@@ -26,7 +27,7 @@ export default function PremiumMatchTools({ client, room, user }) {
       .eq("room_id", room.id).order("id", { ascending: false }).limit(40);
     if (error) { setStatus(error.message || "Chat is not enabled yet."); return; }
     const ordered = (data || []).reverse();
-    const incoming = ordered.filter((item) => item.sender_id !== user?.id && Number(item.id) > lastMessageIdRef.current);
+    const incoming = messageHistoryLoadedRef.current ? ordered.filter((item) => item.sender_id !== user?.id && Number(item.id) > lastMessageIdRef.current) : [];
     const newestIncoming = incoming.length ? incoming[incoming.length - 1] : null;
     if (newestIncoming) {
       setMessageNotice(newestIncoming.message);
