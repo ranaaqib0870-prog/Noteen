@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 const panelStyle = { marginTop: 14, padding: 13, borderRadius: 12, background: "rgba(255,255,255,.05)", border: "1px solid rgba(218,190,130,.22)" };
 const actionStyle = { border: "1px solid rgba(218,190,130,.55)", borderRadius: 10, padding: "9px 12px", minHeight: 38, background: "linear-gradient(135deg,#d9b86f,#a77b3e)", color: "#172b42", fontWeight: 800, cursor: "pointer" };
@@ -13,6 +13,8 @@ export default function GamingClubActivities({ getClient, user, onlinePlayers = 
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
+  const getClientRef = useRef(getClient);
+  getClientRef.current = getClient;
 
   const displayName = useMemo(() => {
     const meta = user?.user_metadata || {};
@@ -23,7 +25,7 @@ export default function GamingClubActivities({ getClient, user, onlinePlayers = 
     if (!user?.id) return;
     setLoading(true);
     try {
-      const client = await getClient();
+      const client = await getClientRef.current();
       const { data: eventRows, error: eventError } = await client.from("gaming_tournaments")
         .select("id,title,capacity,status,created_by,created_at,started_at,completed_at")
         .in("status", ["open", "active"])
@@ -50,7 +52,7 @@ export default function GamingClubActivities({ getClient, user, onlinePlayers = 
     } finally {
       setLoading(false);
     }
-  }, [getClient, user?.id]);
+  }, [user?.id]);
 
   useEffect(() => { refresh(); }, [refresh]);
 
