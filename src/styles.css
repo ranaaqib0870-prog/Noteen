@@ -1235,3 +1235,6 @@ body:has(.game-screen) {
   align-self: flex-start;
   margin-top: 8px;
 }
+
+
+.premium-board-balance{display:block;padding:6px 8px;border-radius:8px;background:rgba(230,200,135,.1);color:#f2d99f;font-size:11px;line-height:1.4}
