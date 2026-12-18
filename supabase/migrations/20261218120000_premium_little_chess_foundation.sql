@@ -87,6 +87,14 @@ alter table public.premium_chat_messages enable row level security;
 alter table public.premium_voice_signals enable row level security;
 
 grant select on public.premium_payment_destinations to authenticated;
+-- Explicit Data API privileges are required in addition to RLS policies.
+-- Keep writes limited to chat/signalling inserts; payment and entitlement writes
+-- remain available only through the SECURITY DEFINER RPCs below.
+grant select on public.premium_payment_requests to authenticated;
+grant select on public.premium_boards to authenticated;
+grant select on public.premium_board_match_usage to authenticated;
+grant select, insert on public.premium_chat_messages to authenticated;
+grant select, insert on public.premium_voice_signals to authenticated;
 drop policy if exists premium_payment_destinations_read_enabled on public.premium_payment_destinations;
 create policy premium_payment_destinations_read_enabled
   on public.premium_payment_destinations for select to authenticated
