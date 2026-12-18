@@ -10,6 +10,7 @@ export default function GamingClubActivities({ getClient, user, onlinePlayers = 
   const [matches, setMatches] = useState([]);
   const [title, setTitle] = useState("");
   const [capacity, setCapacity] = useState(4);
+  const [game, setGame] = useState("no-teen");
   const [stakeAmount, setStakeAmount] = useState(0);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -28,7 +29,7 @@ export default function GamingClubActivities({ getClient, user, onlinePlayers = 
     try {
       const client = await getClientRef.current();
       const { data: eventRows, error: eventError } = await client.from("gaming_tournaments")
-        .select("id,title,capacity,status,created_by,created_at,started_at,completed_at")
+        .select("id,title,game,capacity,status,created_by,created_at,started_at,completed_at")
         .in("status", ["open", "active", "completed"])
         .order("created_at", { ascending: false }).limit(20);
       if (eventError) throw eventError;
@@ -65,7 +66,8 @@ export default function GamingClubActivities({ getClient, user, onlinePlayers = 
       const { error } = await client.rpc("create_gaming_tournament", {
         p_title: title.trim(),
         p_capacity: Number(capacity),
-        p_display_name: displayName
+        p_display_name: displayName,
+        p_game: game
       });
       if (error) throw error;
       setTitle("");
@@ -109,8 +111,11 @@ export default function GamingClubActivities({ getClient, user, onlinePlayers = 
 
     <section style={panelStyle}>
       <strong style={{ color: "#f2d69b" }}>🏆 Create a tournament</strong>
-      <p style={{ fontSize: 12, lineHeight: 1.5, opacity: .78, margin: "6px 0 10px" }}>Little Chess knockout bracket · no entry fee · no coin betting.</p>
+      <p style={{ fontSize: 12, lineHeight: 1.5, opacity: .78, margin: "6px 0 10px" }}>NO TEEN or Little Chess knockout bracket · no entry fee or tournament stakes.</p>
       <input aria-label="Tournament name" value={title} onChange={(e) => setTitle(e.target.value.slice(0, 48))} placeholder="Tournament name" maxLength={48} style={{ width: "100%", boxSizing: "border-box", minHeight: 40, padding: "9px 11px", borderRadius: 9, border: "1px solid rgba(218,190,130,.3)", background: "rgba(0,0,0,.18)", color: "inherit", marginBottom: 8 }} />
+      <div style={{ display: "flex", gap: 8, marginBottom: 8 }}>
+        <select aria-label="Tournament game" value={game} onChange={(e)=>setGame(e.target.value)} style={{ flex: 1, minHeight: 40, padding: 8, borderRadius: 9, border: "1px solid rgba(218,190,130,.3)", background: "#172b42", color: "#f7f0df" }}><option value="no-teen">NO TEEN</option><option value="little-chess">Little Chess</option></select>
+      </div>
       <div style={{ display: "flex", gap: 8 }}>
         <select aria-label="Tournament size" value={capacity} onChange={(e) => setCapacity(Number(e.target.value))} style={{ flex: 1, minHeight: 40, padding: 8, borderRadius: 9, border: "1px solid rgba(218,190,130,.3)", background: "#172b42", color: "#f7f0df" }}>
           <option value={4}>4 players</option><option value={8}>8 players</option><option value={16}>16 players</option>
@@ -131,7 +136,7 @@ export default function GamingClubActivities({ getClient, user, onlinePlayers = 
         const myMatches = eventMatches.filter((m) => m.player1_id === user?.id || m.player2_id === user?.id);
         return <div key={event.id} style={{ borderTop: "1px solid rgba(255,255,255,.1)", padding: "11px 0 3px", marginTop: 9 }}>
           <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "start" }}>
-            <div><b>{event.title}</b><small style={{ display: "block", opacity: .68, marginTop: 3 }}>{event.capacity}-player bracket · {event.status === "open" ? "Registration open" : event.status === "completed" ? "Completed" : "Tournament running"}</small></div>
+            <div><b>{event.title}</b><small style={{ display: "block", opacity: .68, marginTop: 3 }}>{event.capacity}-player {event.game === "no-teen" ? "NO TEEN" : "Little Chess"} bracket · {event.status === "open" ? "Registration open" : event.status === "completed" ? "Completed" : "Tournament running"}</small></div>
             <b style={{ color: "#f2d69b", whiteSpace: "nowrap" }}>{eventPlayers.length}/{event.capacity}</b>
           </div>
           <div style={{ height: 6, borderRadius: 9, background: "rgba(255,255,255,.1)", overflow: "hidden", margin: "8px 0" }}><div style={{ height: "100%", width: Math.min(100, eventPlayers.length / event.capacity * 100) + "%", background: "#d9b86f" }} /></div>
@@ -142,7 +147,7 @@ export default function GamingClubActivities({ getClient, user, onlinePlayers = 
             {myMatches.map((match) => <div key={match.id} style={{ padding: 9, borderRadius: 9, background: "rgba(0,0,0,.14)" }}>
               <small style={{ opacity: .7 }}>Round {match.round_number} · Match {match.match_number}</small>
               <div style={{ fontSize: 12, margin: "4px 0 7px" }}>{nameFor(match.player1_id)} vs {nameFor(match.player2_id)}</div>
-              {match.status === "completed" ? <b style={{ color: "#e7cb91", fontSize: 12 }}>Winner: {nameFor(match.winner_id)}</b> : match.status === "ready" || match.status === "playing" ? <button type="button" style={secondaryStyle} onClick={() => onOpenMatch?.(match.id)} disabled={busy}>Open Match</button> : <small style={{ opacity: .7 }}>Waiting for previous round…</small>}
+              {match.status === "completed" ? <b style={{ color: "#e7cb91", fontSize: 12 }}>Winner: {nameFor(match.winner_id)}</b> : match.status === "ready" || match.status === "playing" ? <button type="button" style={secondaryStyle} onClick={() => onOpenMatch?.(match.id, event.game)} disabled={busy}>Open Match</button> : <small style={{ opacity: .7 }}>Waiting for previous round…</small>}
             </div>)}
             {!myMatches.length && <small style={{ opacity: .72 }}>Your next opponent will appear here when the previous round is complete.</small>}
           </div>}
