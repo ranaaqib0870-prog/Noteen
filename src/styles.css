@@ -1238,3 +1238,13 @@ body:has(.game-screen) {
 
 
 .premium-board-balance{display:block;padding:6px 8px;border-radius:8px;background:rgba(230,200,135,.1);color:#f2d99f;font-size:11px;line-height:1.4}
+
+
+/* Premium page is a focused screen; keep the existing game board styles unchanged. */
+.premium-page-view{width:100%;max-width:680px;margin:0 auto}
+.premium-page-view>.premium-board-panel{margin-top:10px}
+.premium-account-warning{color:#ffd28a;line-height:1.45}
+.premium-payment-history{display:grid;gap:7px;padding-top:10px;border-top:1px solid rgba(230,200,135,.2)}
+.premium-payment-history>strong{font-size:13px;color:#f2d69b}
+.premium-history-row{display:grid;gap:3px;padding:9px;border:1px solid rgba(230,200,135,.25);border-radius:10px;background:rgba(255,255,255,.045);font-size:12px}
+.premium-history-row small{font-size:11px;opacity:.78;overflow-wrap:anywhere}
