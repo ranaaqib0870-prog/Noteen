@@ -109,7 +109,6 @@ function App() {
   const [googleUser, setGoogleUser] = useState(null);
   const [guestMode, setGuestMode] = useState(() => { try { return window.sessionStorage.getItem("no-teen-guest-mode") === "1"; } catch { return false; } });
   const [onlineListOpen, setOnlineListOpen] = useState(true);
-  const [premiumBoardOpen, setPremiumBoardOpen] = useState(false);
   const [authBusy, setAuthBusy] = useState(false);
   const [authError, setAuthError] = useState("");
   const [noTeenMode, setNoTeenMode] = useState(["cpu", "local", "online"].includes(updateReturn?.noTeenMode) ? updateReturn.noTeenMode : noTeenOnlineReturn ? "online" : isNoTeenMode ? requestedMode : "cpu");
@@ -2674,18 +2673,7 @@ function App() {
           {premiumPanelOpen ? (
             <div className="premium-page-view">
               <button className="online-secondary-button" type="button" onClick={() => setPremiumPanelOpen(false)}>← Back to Online</button>
-              {!premiumBoardOpen ? (
-            <button className="online-secondary-button premium-entry-button" type="button" onClick={() => setPremiumBoardOpen(true)}>
-              ♛ Premium Board · Rs. 10
-            </button>
-          ) : (
-            <>
-              <button className="online-secondary-button" type="button" onClick={() => setPremiumBoardOpen(false)}>
-                ← Back to Online
-              </button>
               <PremiumBoardPanel client={supabaseRef.current} user={googleUser} room={onlineRoom} busy={onlineBusy} onCreatePremiumRoom={createPremiumOnlineRoom} onCreateNormalRoom={createOnlineRoom} />
-            </>
-          )}
             </div>
           ) : (
             <button className="online-secondary-button premium-open-button" type="button" onClick={() => setPremiumPanelOpen(true)}>♛ Premium Board · Rs. 10</button>
