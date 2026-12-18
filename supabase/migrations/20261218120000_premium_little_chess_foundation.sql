@@ -324,7 +324,9 @@ begin
   if auth.uid() is null then raise exception 'Sign in required'; end if;
   select * into v_room from public.game_rooms where id=p_room_id for update;
   if not found then raise exception 'Room not found'; end if;
-  if auth.uid() not in (v_room.host_id,v_room.guest_id) then raise exception 'Not a player in this room'; end if;
+  if auth.uid() is distinct from v_room.host_id and auth.uid() is distinct from v_room.guest_id then
+    raise exception 'Not a player in this room';
+  end if;
   if v_room.premium_board_id is null then raise exception 'This is not a premium room'; end if;
   if v_room.status <> 'finished' or v_room.winner_id is null then
     raise exception 'Only a completed match can use a premium board credit';
