@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 export default function PremiumMatchTools({ client, room, user }) {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState([]);
+  const [boardBalance, setBoardBalance] = useState(null);
   const [draft, setDraft] = useState("");
   const [status, setStatus] = useState("");
   const [incomingOffer, setIncomingOffer] = useState(null);
@@ -24,6 +25,15 @@ export default function PremiumMatchTools({ client, room, user }) {
     if (error) { setStatus(error.message || "Chat is not enabled yet."); return; }
     setMessages((data || []).reverse());
   }, [active, client, room?.id]);
+
+  const loadBoardBalance = useCallback(async () => {
+    if (!active) return;
+    const { data, error } = await client.from("premium_boards")
+      .select("matches_used,match_limit,status")
+      .eq("id", room.premium_board_id)
+      .maybeSingle();
+    if (!error) setBoardBalance(data || null);
+  }, [active, client, room?.premium_board_id]);
 
   const sendSignal = useCallback(async (signal) => {
     if (!active || !opponentId) return;
@@ -119,6 +129,14 @@ export default function PremiumMatchTools({ client, room, user }) {
   }, [active, loadMessages]);
 
   useEffect(() => {
+    if (!active) { setBoardBalance(null); return; }
+    loadBoardBalance();
+    const timer = window.setInterval(loadBoardBalance, 5000);
+    return () => window.clearInterval(timer);
+  }, [active, loadBoardBalance]);
+
+
+  useEffect(() => {
     if (!active) { cleanupCall(); return; }
     let stopped = false;
     const poll = async () => {
@@ -166,6 +184,7 @@ export default function PremiumMatchTools({ client, room, user }) {
       <button className="premium-tools-toggle" onClick={() => setOpen((value) => !value)}>💬 Chat & Voice</button>
       {open && <section className="premium-tools-popover">
         <div className="premium-tools-title"><strong>Premium match</strong><button onClick={() => setOpen(false)} aria-label="Close">×</button></div>
+        {boardBalance && <small className="premium-board-balance">{Math.max(0, boardBalance.match_limit - boardBalance.matches_used)} of {boardBalance.match_limit} shared matches remaining on this board.</small>}
         <div className="premium-voice-row">
           {callStatus === "incoming" ? <button className="online-primary-button" onClick={acceptCall}>Answer voice call</button> : null}
           {callStatus === "idle" ? <button className="online-primary-button" onClick={startCall}>📞 Call opponent</button> : null}
