@@ -2657,7 +2657,8 @@ function App() {
                   {mode === "online" && googleUser && !["playing", "finished"].includes(onlineRoom?.status) && (
         <section className="online-room-panel online-lobby-panel">
           <div className="online-panel-heading">Play Online</div>
-          <div className="online-account-line">Signed in: {googleUser.email || googleUser.user_metadata?.full_name || "Google account"}}\n          <PremiumBoardPanel client={supabaseRef.current} user={googleUser} room={onlineRoom} busy={onlineBusy} onCreatePremiumRoom={createPremiumOnlineRoom} />\n          {</div>
+          <div className="online-account-line">Signed in: {googleUser.email || googleUser.user_metadata?.full_name || "Google account"}</div>
+          <PremiumBoardPanel client={supabaseRef.current} user={googleUser} room={onlineRoom} busy={onlineBusy} onCreatePremiumRoom={createPremiumOnlineRoom} />
           <div className="online-panel-heading">Online players — invite a player</div>
           {<div className="online-users-panel">
             <strong>Online players</strong>
