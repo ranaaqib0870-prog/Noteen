@@ -33,6 +33,8 @@ export default function PremiumMatchTools({ client, room, user }) {
     if (error) throw error;
   }, [active, client, room?.id, user?.id, opponentId]);
 
+  useEffect(() => { lastSignalIdRef.current = 0; pendingCandidatesRef.current = []; cleanupCall(); }, [room?.id, cleanupCall]);
+
   const cleanupCall = useCallback(() => {
     if (peerRef.current) { peerRef.current.onicecandidate = null; peerRef.current.ontrack = null; peerRef.current.close(); peerRef.current = null; }
     if (localStreamRef.current) { localStreamRef.current.getTracks().forEach((track) => track.stop()); localStreamRef.current = null; }
