@@ -117,8 +117,8 @@ export default function PremiumBoardPanel({ client, user, room, busy, onCreatePr
           </div>
         )) : <div className="premium-board-empty">You do not have an active Premium Board yet.</div>}
         {activeBoards.length > 0 && (
-          <button className="online-primary-button" onClick={() => onCreatePremiumRoom(activeBoards[0].id)} disabled={busy || loading || Boolean(room)}>
-            {room ? "Room already open" : "Start Premium Match"}
+          <button className="online-primary-button" onClick={() => onCreatePremiumRoom(activeBoards[0].id)} disabled={busy || loading}>
+            {busy ? "Opening Premium Room…" : "Start Premium Match"}
           </button>
         )}
       </div>
