@@ -14,7 +14,8 @@
 - The SQL migration in this branch has **not** been applied to the live Supabase project.
 - No production rows, auth users, wallets, room records, or live game settings were changed.
 - No new Supabase project/branch or paid service was created.
-- Do not merge this branch or apply the migration until the migration has been reviewed and tested against a disposable database snapshot.
+- A disposable PostgreSQL CI test harness now applies the migration and exercises payment approval and four-match accounting. This is a schema/function test harness, not a full production-data clone.
+- Do not merge this branch or apply the migration until the latest CI run and production-specific checks are reviewed.
 
 ## Database foundation in this branch
 `supabase/migrations/20261218120000_premium_little_chess_foundation.sql` adds:
@@ -28,17 +29,16 @@
 Admin approval is restricted to the Google-authenticated email `rana.aqib.0870@gmail.com`. Never put wallet PINs, OTPs, passwords, or secret keys in the app or database.
 
 ## Wired in the feature branch
-1. The owner authorized display of JazzCash and Easypaisa IBANs only inside the Premium Board payment section. The actual IBAN values are intentionally NOT committed to this public GitHub repository.
+1. The owner authorized display of JazzCash and Easypaisa IBANs only inside the Premium Board payment section. Both receiving IBANs are seeded by the migration into the Premium Board destination table; they are not displayed elsewhere. No QR code is fabricated.
 2. The Premium Board panel is wired to read the secure payment-destination table, submit transaction references, and let the configured admin approve/reject requests.
 3. Premium-room creation is wired through the existing Little Chess room RPC plus the board-attachment RPC; the panel shows the shared four-match balance.
 4. A participant-only text chat panel is wired to the premium chat table using lightweight polling.
 5. Voice controls use WebRTC offer/answer/ICE signalling and the browser microphone. They use a free STUN server only; some mobile networks may block calls without a TURN relay. No paid relay service is configured, and universal call connectivity is not promised.
-6. The UI reads enabled payment destinations from `premium_payment_destinations` and submits references through the server RPC. Payment remains unavailable until the migration is safely validated/applied and the owner-configured destination rows are entered in Supabase. Populate the two rows manually in the Supabase SQL editor after migration; never put the IBAN values in source code.
-7. The migration has not been run against a disposable test database, so it is not production-ready.
+6. The UI reads enabled payment destinations from `premium_payment_destinations` and submits references through the server RPC. The migration seeds the two owner-authorized IBAN destinations. Payment will appear only after the migration is applied; admin verification is still required before a board is issued.
+7. The CI harness applies the migration to disposable PostgreSQL and tests destination seeding, payment submission/approval, abandoned-match protection, and four-match expiration. It does not replace a full Supabase staging test of RLS, Realtime, and the existing live room RPCs.
 
 ## Not yet enabled / rollout checklist
-- Validate the migration against a disposable database, not the live project.
-- Test payment-reference duplication, non-admin approval denial, approval idempotency, ownership checks, one-active-room-per-board, and four-match expiration.
-- Test that exits/forfeits do not consume a match and repeated finish callbacks cannot double-count.
-- Test that a nonparticipant cannot read or write chat/signalling.
+- Confirm the latest disposable PostgreSQL CI run passes with the seeded destinations.
+- Complete a Supabase staging test of RLS, existing room RPC compatibility, Realtime, and voice signalling.
+- Verify payment-reference duplication, non-admin approval denial, ownership checks, one-active-room-per-board, and idempotent match counting.
 - Only after those checks, request explicit approval before applying the migration to production.
