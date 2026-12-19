@@ -104,6 +104,7 @@ function App() {
   const pushInviteAction = initialParams.get("pushAction");
   const pushInviteGame = initialParams.get("game");
   const shareInviteCode = (initialParams.get("invite") || "").trim().toUpperCase();
+  const referralCodeFromUrl = (initialParams.get("ref") || "").trim().toUpperCase();
   const shareInviteHost = (initialParams.get("host") || "Your friend").trim();
   const shareInviteVariant = (initialParams.get("variant") || initialParams.get("difficulty") || "standard").trim();
   const shareInviteGame = pushInviteGame === "no-teen" ? "no-teen" : "little-chess";
@@ -178,6 +179,12 @@ function App() {
     }
   };
   useEffect(() => {
+    if (referralCodeFromUrl) {
+      try { window.localStorage.setItem("no-teen-pending-referral-code", referralCodeFromUrl); } catch {}
+    }
+  }, [referralCodeFromUrl]);
+
+  useEffect(() => {
     if (!updateReturn) return;
     try { window.sessionStorage.removeItem("no-teen-update-return"); } catch {}
   }, []);
@@ -244,6 +251,8 @@ function App() {
   const [coinWalletBusy, setCoinWalletBusy] = useState(false);
   const [coinWalletMessage, setCoinWalletMessage] = useState("");
   const [dailyRewardClaimed, setDailyRewardClaimed] = useState(false);
+  const [referralInfo, setReferralInfo] = useState(null);
+  const referralAttemptedRef = useRef(false);
   const dailyRewardAttemptedRef = useRef(new Set());
   const [legalPage, setLegalPage] = useState(null);
   const [musicStyle, setMusicStyle] = useState(savedAudioSettings?.musicStyle === "custom" ? "custom" : "piano");
@@ -559,6 +568,31 @@ function App() {
     clearTimeout(captureTimer.current);
     captureTimer.current = setTimeout(() => setCaptureFlash([]), Math.max(2200, (move.path?.length || 1) * 850 + 650));
   };
+
+  useEffect(() => {
+    if (!sharedAuthReady || !googleUser?.id || guestMode || referralAttemptedRef.current) return;
+    let pendingCode = "";
+    try { pendingCode = window.localStorage.getItem("no-teen-pending-referral-code") || ""; } catch {}
+    if (!pendingCode) return;
+    referralAttemptedRef.current = true;
+    let active = true;
+    (async () => {
+      try {
+        const client = await getOnlineClient();
+        const { data, error } = await client.rpc("apply_referral_code", { p_code: pendingCode });
+        if (error) throw error;
+        try { window.localStorage.removeItem("no-teen-pending-referral-code"); } catch {}
+        if (active && data?.applied) {
+          setCoinWalletMessage("Referral link accepted. Your friend will receive 100 Coins.");
+          if (coinWalletOpen) await loadCoinWallet();
+        }
+      } catch (error) {
+        referralAttemptedRef.current = false;
+        if (active) setCoinWalletMessage(error.message || "Referral link could not be processed. Please try again.");
+      }
+    })();
+    return () => { active = false; };
+  }, [sharedAuthReady, googleUser?.id, guestMode]);
 
   useEffect(() => {
     if (!sharedAuthReady || !googleUser?.id || guestMode || dailyRewardAttemptedRef.current.has(googleUser.id)) return;
@@ -2039,14 +2073,15 @@ function App() {
     try {
       const client = await getOnlineClient();
       const pakistanDay = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Karachi", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
-      const [walletResult, transactionResult, itemResult, inventoryResult, dailyClaimResult, equippedResult, achievementResult] = await Promise.all([
+      const [walletResult, transactionResult, itemResult, inventoryResult, dailyClaimResult, equippedResult, achievementResult, referralResult] = await Promise.all([
         client.rpc("get_coin_wallet"),
         client.from("coin_transactions").select("id,amount,balance_type,source,description,created_at").order("created_at", { ascending: false }).limit(12),
         client.from("coin_shop_items").select("id,title,description,category,coin_price").eq("active", true).order("coin_price"),
         client.from("player_inventory").select("item_id"),
         client.from("coin_reward_claims").select("id").eq("reward_type", "daily_login").eq("claim_key", pakistanDay).limit(1),
         client.from("player_equipped_items").select("category,item_id"),
-        client.from("player_achievements").select("total_wins,current_win_streak,best_win_streak").maybeSingle()
+        client.from("player_achievements").select("total_wins,current_win_streak,best_win_streak").maybeSingle(),
+        client.rpc("get_my_referral_info")
       ]);
       if (walletResult.error) throw walletResult.error;
       if (transactionResult.error) throw transactionResult.error;
@@ -2055,6 +2090,8 @@ function App() {
       if (dailyClaimResult.error) throw dailyClaimResult.error;
       if (equippedResult.error) throw equippedResult.error;
       if (achievementResult.error) throw achievementResult.error;
+      if (referralResult.error) throw referralResult.error;
+      setReferralInfo(referralResult.data || null);
       setCoinWallet(walletResult.data);
       setCoinTransactions(transactionResult.data || []);
       setCoinShopItems(itemResult.data || []);
@@ -2075,6 +2112,23 @@ function App() {
     setCoinWalletOpen(true);
     setCoinWalletMessage("");
     await loadCoinWallet();
+  };
+
+  const shareReferralLink = async () => {
+    const code = referralInfo?.referral_code;
+    if (!code) { setCoinWalletMessage("Your referral code is still loading. Please try again."); return; }
+    const link = `${window.location.origin}/?ref=${encodeURIComponent(code)}`;
+    const shareData = { title: "Join NO TEEN + Little Chess", text: "Play NO TEEN and Little Chess with me. Join using my referral link:", url: link };
+    try {
+      if (navigator.share) await navigator.share(shareData);
+      else if (navigator.clipboard?.writeText) { await navigator.clipboard.writeText(link); setCoinWalletMessage("Referral link copied. Share it with your friends!"); }
+      else { window.prompt("Copy your referral link:", link); }
+    } catch (error) {
+      if (error?.name !== "AbortError") {
+        try { await navigator.clipboard.writeText(link); setCoinWalletMessage("Referral link copied. Share it with your friends!"); }
+        catch { setCoinWalletMessage("Could not share automatically. Please copy your referral link from the prompt."); }
+      }
+    }
   };
 
   const openTournamentMatch = async (matchId, game = "little-chess") => {
@@ -2335,6 +2389,15 @@ function App() {
               <strong style={{color:"#f2d69b"}}>🎁 Daily login reward</strong>
               <p style={{fontSize:13,opacity:.82,margin:"5px 0 10px"}}>Collect 10 free coins once per day. Win an online match to earn 25 coins; reach 3 wins for +50 coins and 10 wins for +100 coins.</p>
               <button className="coin-wallet-action" style={{width:"100%",minHeight:46,borderRadius:11,border:"1px solid #f3d99d",background:dailyRewardClaimed?"rgba(115,190,139,.18)":"linear-gradient(135deg,#f2d99d,#c59b55)",color:dailyRewardClaimed?"#9ce0ae":"#14243b",fontWeight:900,fontSize:15,boxShadow:dailyRewardClaimed?"none":"0 5px 16px rgba(0,0,0,.22)",cursor:dailyRewardClaimed?"default":"pointer",opacity:coinWalletBusy?0.75:1}} onClick={claimDailyCoinBonus} disabled={dailyRewardClaimed || coinWalletBusy || coinWalletLoading}>{coinWalletBusy ? "Please wait…" : dailyRewardClaimed ? "✓ Collected Today" : "🎁 Collect 10 Daily Coins"}</button>
+            </div>
+            <div style={{marginTop:12,padding:13,border:"1px solid rgba(218,190,130,.3)",borderRadius:14,background:"rgba(255,255,255,.05)"}}>
+              <strong style={{color:"#f2d69b"}}>👥 Invite Friends · Earn 100 Coins</strong>
+              <p style={{fontSize:13,opacity:.82,margin:"6px 0 10px"}}>Share your personal referral link. When a new player joins NO TEEN or Little Chess through your link, you receive 100 Coins. The new player receives the normal 500 first-login Coins; referral bonus goes only to you.</p>
+              <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexWrap:"wrap",marginBottom:10}}>
+                <span style={{fontSize:13}}>Your code: <strong style={{color:"#f2d69b",letterSpacing:".12em"}}>{referralInfo?.referral_code || "Loading…"}</strong></span>
+                <span style={{fontSize:12,opacity:.8}}>Successful referrals: {referralInfo?.referral_count ?? 0}</span>
+              </div>
+              <button className="coin-wallet-action" style={{width:"100%",minHeight:44,borderRadius:11,border:"1px solid #f3d99d",background:"linear-gradient(135deg,#f2d99d,#c59b55)",color:"#14243b",fontWeight:900,fontSize:14}} onClick={shareReferralLink} disabled={!referralInfo?.referral_code || coinWalletLoading}>🔗 Share My Referral Link</button>
             </div>
             <div style={{marginTop:12,padding:13,border:"1px solid rgba(218,190,130,.3)",borderRadius:14,background:"rgba(255,255,255,.05)"}}>
               <strong style={{color:"#f2d69b"}}>🏆 Match Achievements</strong>
