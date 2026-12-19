@@ -583,7 +583,7 @@ function App() {
         if (error) throw error;
         try { window.localStorage.removeItem("no-teen-pending-referral-code"); } catch {}
         if (active && data?.applied) {
-          setCoinWalletMessage("Referral link accepted. Your friend will receive 100 Coins.");
+          setCoinWalletMessage("Referral accepted. Your friend must complete one online match before your Rs.100 reward is credited.");
           if (coinWalletOpen) await loadCoinWallet();
         }
       } catch (error) {
@@ -2131,6 +2131,24 @@ function App() {
     }
   };
 
+  const convertReferralCashToCoins = async () => {
+    if (coinWalletBusy) return;
+    const available = Number(referralInfo?.referral_cash_pkr) || 0;
+    const amount = Math.floor(available / 100) * 100;
+    if (amount < 100) { setCoinWalletMessage("You need at least Rs.100 referral credit to convert."); return; }
+    setCoinWalletBusy(true);
+    setCoinWalletMessage("");
+    try {
+      const client = await getOnlineClient();
+      const { data, error } = await client.rpc("convert_referral_cash_to_coins", { p_amount_pkr: amount });
+      if (error) throw error;
+      setCoinWalletMessage(`Converted Rs.${data.converted_pkr} into ${data.coins_added} coins successfully!`);
+      await loadCoinWallet();
+    } catch (error) {
+      setCoinWalletMessage(error.message || "Referral credit could not be converted.");
+    } finally { setCoinWalletBusy(false); }
+  };
+
   const openTournamentMatch = async (matchId, game = "little-chess") => {
     if (!googleUser) { setScreen("auth"); return; }
     if (game === "no-teen") {
@@ -2391,11 +2409,19 @@ function App() {
               <button className="coin-wallet-action" style={{width:"100%",minHeight:46,borderRadius:11,border:"1px solid #f3d99d",background:dailyRewardClaimed?"rgba(115,190,139,.18)":"linear-gradient(135deg,#f2d99d,#c59b55)",color:dailyRewardClaimed?"#9ce0ae":"#14243b",fontWeight:900,fontSize:15,boxShadow:dailyRewardClaimed?"none":"0 5px 16px rgba(0,0,0,.22)",cursor:dailyRewardClaimed?"default":"pointer",opacity:coinWalletBusy?0.75:1}} onClick={claimDailyCoinBonus} disabled={dailyRewardClaimed || coinWalletBusy || coinWalletLoading}>{coinWalletBusy ? "Please wait…" : dailyRewardClaimed ? "✓ Collected Today" : "🎁 Collect 10 Daily Coins"}</button>
             </div>
             <div style={{marginTop:12,padding:13,border:"1px solid rgba(218,190,130,.3)",borderRadius:14,background:"rgba(255,255,255,.05)"}}>
-              <strong style={{color:"#f2d69b"}}>👥 Invite Friends · Earn 100 Coins</strong>
-              <p style={{fontSize:13,opacity:.82,margin:"6px 0 10px"}}>Share your personal referral link. When a new player joins NO TEEN or Little Chess through your link, you receive 100 Coins. The new player receives the normal 500 first-login Coins; referral bonus goes only to you.</p>
+              <strong style={{color:"#f2d69b"}}>👥 Invite Friends · Earn Rs.100</strong>
+              <p style={{fontSize:13,opacity:.82,margin:"6px 0 10px"}}>Share your personal referral link. When a new player joins through your link and completes their first online match, you receive Rs.100 Referral Cash. The new player receives the normal 500 starter coins. Referral credit is for in-game coin conversion only; it is not withdrawable cash.</p>
               <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",gap:10,flexWrap:"wrap",marginBottom:10}}>
                 <span style={{fontSize:13}}>Your code: <strong style={{color:"#f2d69b",letterSpacing:".12em"}}>{referralInfo?.referral_code || "Loading…"}</strong></span>
-                <span style={{fontSize:12,opacity:.8}}>Successful referrals: {referralInfo?.referral_count ?? 0}</span>
+                <span style={{fontSize:12,opacity:.8}}>Successful: {referralInfo?.referral_count ?? 0} · Pending: {referralInfo?.pending_referrals ?? 0}</span>
+              </div>
+              <div style={{padding:12,borderRadius:12,background:"rgba(218,190,130,.12)",border:"1px solid rgba(218,190,130,.35)",marginBottom:10}}>
+                <div style={{display:"flex",justifyContent:"space-between",gap:8,alignItems:"center"}}>
+                  <strong style={{color:"#f2d69b"}}>💵 Referral Cash Wallet</strong>
+                  <strong style={{fontSize:20,color:"#f2d69b"}}>Rs.{referralInfo?.referral_cash_pkr ?? 0}</strong>
+                </div>
+                <small style={{display:"block",opacity:.8,marginTop:4}}>Conversion rate: Rs.100 = 1,000 coins · shared by both games.</small>
+                <button className="coin-wallet-action" style={{width:"100%",minHeight:44,marginTop:10,borderRadius:11,border:"1px solid #f3d99d",background:"linear-gradient(135deg,#f2d99d,#c59b55)",color:"#14243b",fontWeight:900,fontSize:14,opacity:(Number(referralInfo?.referral_cash_pkr)||0)>=100?1:.55}} onClick={convertReferralCashToCoins} disabled={(Number(referralInfo?.referral_cash_pkr)||0)<100 || coinWalletBusy || coinWalletLoading}>🪙 Convert to Coins</button>
               </div>
               <button className="coin-wallet-action" style={{width:"100%",minHeight:44,borderRadius:11,border:"1px solid #f3d99d",background:"linear-gradient(135deg,#f2d99d,#c59b55)",color:"#14243b",fontWeight:900,fontSize:14}} onClick={shareReferralLink} disabled={!referralInfo?.referral_code || coinWalletLoading}>🔗 Share My Referral Link</button>
             </div>
