@@ -832,6 +832,10 @@ function App() {
   useEffect(() => {
     if (!sharedAuthReady) return;
     trackAnalyticsEvent("app_open", { standalone: isStandaloneApp });
+  }, [sharedAuthReady]);
+
+  useEffect(() => {
+    if (!sharedAuthReady) return;
     trackAnalyticsEvent("screen_view", { screen });
   }, [sharedAuthReady, screen]);
 
