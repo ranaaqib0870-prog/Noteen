@@ -127,6 +127,10 @@ function App() {
   // Browser visitors see the install landing first; the installed PWA opens the normal app.
   const initialScreen = shareInviteCode ? "install" : isStandaloneApp ? normalInitialScreen : "install";
   const [screen, setScreen] = useState(initialScreen);
+  const [analyticsData, setAnalyticsData] = useState(null);
+  const [analyticsLoading, setAnalyticsLoading] = useState(false);
+  const [analyticsError, setAnalyticsError] = useState("");
+
   const [mode, setMode] = useState(["local", "ai", "online"].includes(updateReturn?.mode) ? updateReturn.mode : onlineReturn ? "online" : isLittleChessMode ? requestedMode : "local");
   const [gameVariant, setGameVariant] = useState(updateReturn?.gameVariant === "fun" ? "fun" : "hard");
   const [googleUser, setGoogleUser] = useState(null);
@@ -796,6 +800,52 @@ function App() {
       setOnlineBusy(false);
     }
   };
+
+
+  const trackAnalyticsEvent = async (eventName, metadata = {}) => {
+    try {
+      const client = await getOnlineClientWithoutAuth();
+      let sessionId = window.sessionStorage.getItem("nt-analytics-session");
+      if (!sessionId) {
+        sessionId = window.crypto?.randomUUID?.() || `nt-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+        window.sessionStorage.setItem("nt-analytics-session", sessionId);
+      }
+      await client.rpc("track_app_event", { p_event_name: eventName, p_session_id: sessionId, p_metadata: metadata });
+    } catch (error) { console.warn("Analytics event could not be recorded", error); }
+  };
+
+  const openAdminAnalytics = async () => {
+    setAccountMenuOpen(false);
+    setAnalyticsError("");
+    setAnalyticsLoading(true);
+    setScreen("admin-analytics");
+    try {
+      const client = await getOnlineClientWithoutAuth();
+      const { data, error } = await client.rpc("get_admin_analytics", { p_days: 30 });
+      if (error) throw error;
+      setAnalyticsData(data);
+    } catch (error) {
+      setAnalyticsError(error.message || "Analytics could not be loaded.");
+    } finally { setAnalyticsLoading(false); }
+  };
+
+  useEffect(() => {
+    if (!sharedAuthReady) return;
+    trackAnalyticsEvent("app_open", { standalone: isStandaloneApp });
+    trackAnalyticsEvent("screen_view", { screen });
+  }, [sharedAuthReady, screen]);
+
+  useEffect(() => {
+    const onInstalled = () => trackAnalyticsEvent("pwa_install", { source: "browser_install_prompt" });
+    window.addEventListener("appinstalled", onInstalled);
+    return () => window.removeEventListener("appinstalled", onInstalled);
+  }, []);
+
+  useEffect(() => {
+    if (!onlineRoom?.id) return;
+    if (onlineRoom.status === "playing") trackAnalyticsEvent("online_match_start", { game: screen === "no-teen-game" ? "no-teen" : "little-chess" });
+    if (onlineRoom.status === "finished") trackAnalyticsEvent("online_match_finish", { game: screen === "no-teen-game" ? "no-teen" : "little-chess" });
+  }, [onlineRoom?.id, onlineRoom?.status]);
 
   const getOnlineClientWithoutAuth = async () => {
     if (!supabaseRef.current) {
@@ -2574,6 +2624,36 @@ function App() {
         </section>
       </main>
     );
+  }
+
+
+  if (screen === "admin-analytics") {
+    if (googleUser?.app_metadata?.is_admin !== true) return <main className="app-shell menu-screen"><section style={{padding:24,color:"white"}}><h2>Access denied</h2><button className="online-secondary-button" onClick={() => setScreen("games")}>Back</button></section></main>;
+    const metrics = [
+      ["Visitors", analyticsData?.visitors, "Unique sessions"],
+      ["App opens", analyticsData?.app_opens, "App launch events"],
+      ["PWA installs", analyticsData?.installs, "Install events recorded on supported browsers"],
+      ["Active players", analyticsData?.active_players, "Signed-in players in last 24 hours"],
+      ["Online matches", analyticsData?.online_matches, "Completed online matches"],
+      ["Referrals", analyticsData?.referrals, "Referral records in last 30 days"],
+      ["Referral rewards", analyticsData?.referral_rewards_pkr == null ? null : `Rs. ${analyticsData.referral_rewards_pkr}`, "Rewarded referral cash"]
+    ];
+    return <main className="app-shell menu-screen">
+      <header className="topbar"><button className="icon-button" onClick={() => setScreen("games")} aria-label="Back">←</button><div><h1>Admin Analytics</h1><p>Private dashboard · Last 30 days</p></div></header>
+      <section style={{width:"min(100% - 28px,720px)",margin:"18px auto",color:"#f7ecd5"}}>
+        {analyticsLoading && <p>Loading live analytics…</p>}
+        {analyticsError && <p role="alert" style={{color:"#ffb6a8"}}>{analyticsError}</p>}
+        <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(145px,1fr))",gap:12}}>
+          {metrics.map(([label,value,note]) => <article key={label} style={{padding:16,borderRadius:14,border:"1px solid rgba(218,190,130,.35)",background:"rgba(255,255,255,.06)"}}><small style={{opacity:.76}}>{label}</small><div style={{fontSize:26,fontWeight:900,color:"#f2d69b",margin:"5px 0"}}>{value ?? "—"}</div><small style={{opacity:.65}}>{note}</small></article>)}
+        </div>
+        <h3 style={{marginTop:24}}>Daily activity</h3>
+        <div style={{overflowX:"auto",border:"1px solid rgba(218,190,130,.25)",borderRadius:12}}>
+          <table style={{width:"100%",borderCollapse:"collapse",fontSize:13,minWidth:420}}><thead><tr>{["Date","Visitors","App opens","Installs"].map(x=><th key={x} style={{padding:10,textAlign:"left",borderBottom:"1px solid rgba(255,255,255,.16)"}}>{x}</th>)}</tr></thead><tbody>{(analyticsData?.daily || []).map(day=><tr key={day.day}>{[day.day,day.visitors,day.opens,day.installs].map((x,i)=><td key={i} style={{padding:10,borderBottom:"1px solid rgba(255,255,255,.08)"}}>{x}</td>)}</tr>)}</tbody></table>
+        </div>
+        <p style={{fontSize:12,opacity:.68,lineHeight:1.5,marginTop:14}}>Google search impressions and clicks are available separately in Google Search Console. Browser PWA install events are best-effort; exact Play Store downloads and uninstalls require Google Play Console.</p>
+        <button className="online-secondary-button" style={{marginTop:10}} onClick={openAdminAnalytics}>↻ Refresh data</button>
+      </section>
+    </main>;
   }
 
   if (screen === "games") {
