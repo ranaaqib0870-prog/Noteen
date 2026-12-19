@@ -22,19 +22,24 @@ function playReactionTone() {
     const AudioContextClass = window.AudioContext || window.webkitAudioContext;
     if (!AudioContextClass) return;
     const context = new AudioContextClass();
-    const oscillator = context.createOscillator();
-    const gain = context.createGain();
-    oscillator.type = "sine";
-    oscillator.frequency.setValueAtTime(740, context.currentTime);
-    oscillator.frequency.setValueAtTime(988, context.currentTime + 0.11);
-    gain.gain.setValueAtTime(0.0001, context.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.12, context.currentTime + 0.025);
-    gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + 0.28);
-    oscillator.connect(gain);
-    gain.connect(context.destination);
-    oscillator.start();
-    oscillator.stop(context.currentTime + 0.3);
-    oscillator.onended = () => context.close().catch(() => {});
+    const now = context.currentTime;
+    // Two resonant bell strikes: a bright "ding" followed by a lower "dong".
+    [[880, 0, 0.42], [659.25, 0.29, 0.58]].forEach(([fundamental, delay, decay]) => {
+      [[1, 0.72], [2.01, 0.22], [2.76, 0.10]].forEach(([partial, level]) => {
+        const oscillator = context.createOscillator();
+        const gain = context.createGain();
+        oscillator.type = "sine";
+        oscillator.frequency.setValueAtTime(fundamental * partial, now + delay);
+        gain.gain.setValueAtTime(0.0001, now + delay);
+        gain.gain.exponentialRampToValueAtTime(0.105 * level, now + delay + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + delay + decay);
+        oscillator.connect(gain);
+        gain.connect(context.destination);
+        oscillator.start(now + delay);
+        oscillator.stop(now + delay + decay + 0.02);
+      });
+    });
+    window.setTimeout(() => context.close().catch(() => {}), 1050);
   } catch {}
 }
 const icons = {
