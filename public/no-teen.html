@@ -433,7 +433,7 @@ function updateOnlineAuthUI(){
  document.body.classList.toggle('online-auth-pending',mode.value==='online'&&!signedIn);
  document.getElementById('authRequired').style.display=signedIn?'none':'block';
  document.getElementById('roomControls').style.display=signedIn?'block':'none';
- if(signedIn){document.getElementById('onlineUsersBox').style.display='block';onlineMessage('آپ رجسٹر ہیں۔ آن لائن مخالف تلاش کیا جا رہا ہے…');}
+ if(signedIn){document.getElementById('onlineUsersBox').style.display='block';onlineMessage('آپ رجسٹر ہیں۔ آن لائن کھلاڑی لوڈ ہو رہے ہیں…');}
 }
 async function initializeOnlineAuth(){
  await ensureSupabase();
@@ -447,12 +447,12 @@ async function initializeOnlineAuth(){
  updateOnlineAuthUI();if(onlineUser){
   onlineUsers=[{user_id:onlineUser.id,username:displayName(onlineUser)}];
   renderOnlineUsers();
-  await startOnlinePresence();startInviteListener();const sharedInviteHandled=await joinSharedInviteRoom();if(!sharedInviteHandled)await prepareOnlineRoom();await processPushInviteAction();
+  startOnlinePresence().catch(()=>{});startInviteListener();await joinSharedInviteRoom();await processPushInviteAction();
  }
  if(!authSubscription){
   const {data:listener}=supabase.auth.onAuthStateChange((_event,session)=>{
    onlineUser=session?.user&&['google','facebook'].includes(session.user.app_metadata?.provider)?session.user:null;
-   updateOnlineAuthUI();if(onlineUser){startOnlinePresence().catch(()=>{});startInviteListener();const params=new URLSearchParams(location.search);if(params.has('invite')||params.has('tournamentMatch'))joinSharedInviteRoom();else prepareOnlineRoom().catch(e=>onlineMessage('روم تیار نہیں ہو سکا: '+(e.message||'دوبارہ کوشش کریں۔')));}
+   updateOnlineAuthUI();if(onlineUser){startOnlinePresence().catch(()=>{});startInviteListener();const params=new URLSearchParams(location.search);if(params.has('invite')||params.has('tournamentMatch'))joinSharedInviteRoom().catch(e=>onlineMessage('دعوتی روم نہیں کھل سکا: '+(e.message||'دوبارہ کوشش کریں۔')));}
   });
   authSubscription=listener.subscription;
  }
