@@ -1199,7 +1199,7 @@ function App() {
       .on("broadcast", { event: "game-reaction" }, ({ payload }) => {
         if (!payload || payload.userId === onlineUserRef.current?.id) return;
         playReactionTone();
-        setOnlineReaction({ ...payload, receivedAt: Date.now() });
+        setOnlineReaction({ ...payload, emoji: payload.kind === "buzz" ? "🥰🔔" : payload.emoji, message: payload.kind === "buzz" ? "BUZZ!" : payload.message, receivedAt: Date.now() });
       })
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "game_rooms", filter: "id=eq." + room.id }, (payload) => {
         if (payload.new?.board_state?.game === "little-chess" && onlineRoomIdRef.current === room.id) applyOnlineRoom(payload.new);
@@ -1537,14 +1537,14 @@ function App() {
     } finally { setOnlineBusy(false); }
   };
 
-  const sendLittleChessReaction = async (message, emoji = "💬") => {
+  const sendLittleChessReaction = async (message, emoji = "💬", kind = "emoji") => {
     if (!onlineRoom || onlineRoom.status !== "playing" || !roomChannelRef.current || !googleUser) return;
     const now = Date.now();
     if (now - reactionCooldownRef.current < 3000) return;
     reactionCooldownRef.current = now;
     setReactionReady(false);
     window.setTimeout(() => setReactionReady(true), 3000);
-    const payload = { message, emoji, sender: getOnlineDisplayName(googleUser), userId: onlineUserRef.current?.id, id: now };
+    const payload = { message, emoji, kind, sender: getOnlineDisplayName(googleUser), userId: onlineUserRef.current?.id, id: now };
     playReactionTone();
     setOnlineReaction({ ...payload, receivedAt: now });
     try { await roomChannelRef.current.send({ type: "broadcast", event: "game-reaction", payload }); }
@@ -3093,7 +3093,8 @@ function App() {
               return <div className="online-reaction-tools">
                 <div className="online-turn-timer" aria-label="Turn timer"><span style={{width: Math.min(100, turnElapsed / 30 * 100) + "%"}} /></div>
                 <div className="online-reaction-row">
-                  {[{message:"بھائی کیا مسئلہ ہے؟ جلدی چلو!",emoji:"😅",label:"جلدی چلو"},{message:"سو گئے کیا؟ چال چلو یار!",emoji:"😴",label:"سو گئے؟"},{message:"ٹائم نکل رہا ہے! ⏳",emoji:"⏳",label:"ٹائم"},{message:"واہ کیا چال ہے! 👏",emoji:"👏",label:"واہ"},{message:"چیک / خطرناک! 🔥",emoji:"🔥",label:"خطرناک"}].map((sticker) => <button key={sticker.message} className="online-reaction-button" onClick={() => sendLittleChessReaction(sticker.message,sticker.emoji)} disabled={!reactionReady} title={sticker.message}>{sticker.emoji} {sticker.label}</button>)}
+                  {[{message:"جلدی چلو!",emoji:"😅",label:"جلدی"},{message:"سو گئے؟",emoji:"😴",label:"سو گئے؟"},{message:"واہ!",emoji:"👏",label:"واہ"},{message:"خطرناک!",emoji:"🔥",label:"خطرناک"},{message:"کیا دیکھ رہے ہو؟",emoji:"🧐",label:"🧐"},{message:"سوچ رہے ہو؟",emoji:"🤔",label:"🤔"},{message:"سلام!",emoji:"🫡",label:"🫡"},{message:"گرمی ہو گئی!",emoji:"🥵",label:"🥵"}].map((sticker) => <button key={sticker.emoji} className="online-reaction-button" onClick={() => sendLittleChessReaction(sticker.message,sticker.emoji)} disabled={!reactionReady} title={sticker.message}>{sticker.emoji}</button>)}
+                  <button className="online-reaction-button buzz-reaction-button" onClick={() => sendLittleChessReaction("BUZZ!", "😎🔔", "buzz")} disabled={!reactionReady} title="Send Buzz">😎🔔 Buzz</button>
                   <button className="online-reaction-button" onClick={offerLittleChessDraw} disabled={onlineBusy}>🤝 Offer Draw</button>
                   {opponentThinking && turnElapsed >= 10 && <button className="online-nudge-button" onClick={() => sendLittleChessReaction("جلدی چلو! ⏳","⏳")} disabled={!reactionReady}>جلدی چلو</button>}
                 </div>
