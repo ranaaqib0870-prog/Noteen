@@ -1341,3 +1341,13 @@ body:has(.game-screen) {
 .admin-analytics-refresh-icon { display: inline-block; font-size: 20px; line-height: 1; }
 .admin-analytics-refresh-icon.is-spinning { animation: admin-analytics-spin .8s linear infinite; }
 @keyframes admin-analytics-spin { to { transform: rotate(360deg); } }
+
+
+/* Emoji reactions: playful bounce; Buzz gets a distinct bell pulse. */
+.online-reaction-button { transition: transform .16s ease, filter .16s ease; }
+.online-reaction-button:active { transform: scale(.88); }
+.online-floating-reaction span { display:inline-block; animation: reaction-bounce .72s ease-in-out infinite alternate; transform-origin:center; }
+.online-floating-reaction:has(span) { animation: online-reaction-pop .35s ease-out, reaction-wiggle .5s ease-in-out .35s 2; }
+.buzz-reaction-button { border-color:#f4c542 !important; background:linear-gradient(135deg,#ffe27a,#e5a90c) !important; color:#382609 !important; font-weight:900 !important; }
+@keyframes reaction-bounce { from { transform:translateY(3px) rotate(-7deg) scale(.96); } to { transform:translateY(-9px) rotate(7deg) scale(1.12); } }
+@keyframes reaction-wiggle { 0%,100% { transform:translateX(0) rotate(0); } 20% { transform:translateX(-4px) rotate(-2deg); } 40% { transform:translateX(4px) rotate(2deg); } 60% { transform:translateX(-3px) rotate(-1deg); } 80% { transform:translateX(3px) rotate(1deg); } }
