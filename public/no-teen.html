@@ -151,6 +151,11 @@ body.nt-game-active .nt-player-bar{display:flex;width:100%;min-height:35px;margi
     <button type="button" data-nt-reaction="واہ کیا چال ہے! 👏" data-emoji="👏">👏 واہ</button>
     <button type="button" id="ntOfferDrawButton">🤝 ڈرا کی پیشکش</button>
     <button type="button" data-nt-reaction="چیک / خطرناک! 🔥" data-emoji="🔥">🔥 خطرناک</button>
+    <button type="button" data-nt-reaction="کیا دیکھ رہے ہو؟" data-emoji="🧐">🧐</button>
+    <button type="button" data-nt-reaction="سوچ رہے ہو؟" data-emoji="🤔">🤔</button>
+    <button type="button" data-nt-reaction="سلام!" data-emoji="🫡">🫡</button>
+    <button type="button" data-nt-reaction="گرمی ہو گئی!" data-emoji="🥵">🥵</button>
+    <button type="button" data-nt-reaction="BUZZ!" data-emoji="😎🔔" data-kind="buzz">😎🔔 Buzz</button>
     <button type="button" id="ntNudgeButton" class="nt-nudge-button" aria-label="Opponent turn reminder" hidden>جلدی چلو!</button>
   </div>
   
@@ -1052,8 +1057,8 @@ function finishTurn(){selected=null;let prev=turn;turn=other(turn);turnStartedAt
 function showNoTeenReaction(payload){
  const box=document.getElementById('ntReactionFloat');if(!box)return;
  if(effectsEnabled)playNotificationTone();
- document.getElementById('ntReactionEmoji').textContent=payload.emoji||'💬';
- document.getElementById('ntReactionMessage').textContent=payload.message||'';
+ document.getElementById('ntReactionEmoji').textContent=payload.kind==='buzz'?'🥰🔔':(payload.emoji||'💬');
+ document.getElementById('ntReactionMessage').textContent=payload.kind==='buzz'?'BUZZ!':(payload.message||'');
  document.getElementById('ntReactionSender').textContent=payload.sender||'Player';
  box.hidden=false;box.classList.remove('show');void box.offsetWidth;box.classList.add('show');
  window.clearTimeout(box._hideTimer);box._hideTimer=window.setTimeout(()=>{box.hidden=true;box.classList.remove('show');},4200);
@@ -1069,13 +1074,13 @@ async function offerNoTeenDraw(){
  finally{if(button)button.disabled=false;}
 }
 document.getElementById('ntOfferDrawButton')?.addEventListener('click',offerNoTeenDraw);
-async function sendNoTeenReaction(message,emoji='💬'){
+async function sendNoTeenReaction(message,emoji='💬',kind='emoji'){
  if(mode.value!=='online'||!onlineRoom||onlineRoom.status!=='playing'||!roomChannel||!onlineUser)return;
  const now=Date.now();if(now<reactionCooldownUntil)return;
  reactionCooldownUntil=now+3000;
  document.querySelectorAll('[data-nt-reaction],#ntNudgeButton').forEach(button=>button.disabled=true);
  clearTimeout(reactionCooldownTimer);reactionCooldownTimer=setTimeout(()=>document.querySelectorAll('[data-nt-reaction],#ntNudgeButton').forEach(button=>button.disabled=false),3000);
- const payload={message,emoji,sender:displayName(onlineUser),userId:onlineUser.id,id:now};
+ const payload={message,emoji,kind,sender:displayName(onlineUser),userId:onlineUser.id,id:now};
  showNoTeenReaction(payload);
  try{await roomChannel.send({type:'broadcast',event:'game-reaction',payload});}catch(e){onlineMessage('ری ایکشن نہیں بھیجا جا سکا۔');}
 }
