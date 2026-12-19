@@ -845,7 +845,7 @@ function playNotificationTone(){
  try{
   const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
   const ctx=musicContext&&musicContext.state!=='closed'?musicContext:new C();musicContext=ctx;
-  const play=()=>{const now=ctx.currentTime;[[784,0,.12],[1046.5,.13,.2]].forEach(([hz,delay,duration])=>{const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='sine';osc.frequency.setValueAtTime(hz,now+delay);gain.gain.setValueAtTime(.0001,now+delay);gain.gain.exponentialRampToValueAtTime(.12,now+delay+.012);gain.gain.exponentialRampToValueAtTime(.0001,now+delay+duration);osc.connect(gain);gain.connect(ctx.destination);osc.start(now+delay);osc.stop(now+delay+duration+.02);});};
+  const play=()=>{const now=ctx.currentTime;[[880,0,.42],[659.25,.29,.58]].forEach(([fundamental,delay,decay])=>{[[1,.72],[2.01,.22],[2.76,.10]].forEach(([partial,level])=>{const osc=ctx.createOscillator(),gain=ctx.createGain();osc.type='sine';osc.frequency.setValueAtTime(fundamental*partial,now+delay);gain.gain.setValueAtTime(.0001,now+delay);gain.gain.exponentialRampToValueAtTime(.105*level,now+delay+.012);gain.gain.exponentialRampToValueAtTime(.0001,now+delay+decay);osc.connect(gain);gain.connect(ctx.destination);osc.start(now+delay);osc.stop(now+delay+decay+.02);});});};
   if(ctx.state==='suspended')ctx.resume().then(play).catch(()=>{});else play();
  }catch(e){}
 }
