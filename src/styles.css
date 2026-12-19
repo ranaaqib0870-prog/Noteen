@@ -1312,3 +1312,32 @@ body:has(.game-screen) {
   margin: 0 !important;
   pointer-events: none !important;
 }
+
+
+/* Admin analytics refresh control */
+.admin-analytics-refresh {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 46px;
+  margin-top: 14px;
+  padding: 0 22px;
+  border: 1px solid rgba(246, 218, 163, .9);
+  border-radius: 13px;
+  background: linear-gradient(135deg, #183653 0%, #0b2038 100%);
+  color: #ffe6b2;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: .02em;
+  box-shadow: 0 5px 16px rgba(0, 0, 0, .24), inset 0 1px 0 rgba(255,255,255,.12);
+  cursor: pointer;
+  transition: transform .16s ease, box-shadow .16s ease, opacity .16s ease;
+}
+.admin-analytics-refresh:not(:disabled):active { transform: translateY(1px) scale(.98); }
+.admin-analytics-refresh:focus-visible { outline: 3px solid rgba(246, 218, 163, .55); outline-offset: 3px; }
+.admin-analytics-refresh:disabled { opacity: .72; cursor: wait; }
+.admin-analytics-refresh-icon { display: inline-block; font-size: 20px; line-height: 1; }
+.admin-analytics-refresh-icon.is-spinning { animation: admin-analytics-spin .8s linear infinite; }
+@keyframes admin-analytics-spin { to { transform: rotate(360deg); } }
