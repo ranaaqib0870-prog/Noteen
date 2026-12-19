@@ -814,19 +814,26 @@ function App() {
     } catch (error) { console.warn("Analytics event could not be recorded", error); }
   };
 
-  const openAdminAnalytics = async () => {
-    setAccountMenuOpen(false);
-    setAnalyticsError("");
+  const refreshAdminAnalytics = async () => {
+    if (analyticsLoading) return;
     setAnalyticsLoading(true);
-    setScreen("admin-analytics");
+    setAnalyticsError("");
     try {
       const client = await getOnlineClientWithoutAuth();
       const { data, error } = await client.rpc("get_admin_analytics", { p_days: 30 });
       if (error) throw error;
       setAnalyticsData(data);
     } catch (error) {
-      setAnalyticsError(error.message || "Analytics could not be loaded.");
-    } finally { setAnalyticsLoading(false); }
+      setAnalyticsError(error?.message || "Analytics could not be loaded. Please try again.");
+    } finally {
+      setAnalyticsLoading(false);
+    }
+  };
+
+  const openAdminAnalytics = async () => {
+    setAccountMenuOpen(false);
+    setScreen("admin-analytics");
+    await refreshAdminAnalytics();
   };
 
   useEffect(() => {
@@ -2656,7 +2663,16 @@ function App() {
           <table style={{width:"100%",borderCollapse:"collapse",fontSize:13,minWidth:420}}><thead><tr>{["Date","Visitors","App opens","Installs"].map(x=><th key={x} style={{padding:10,textAlign:"left",borderBottom:"1px solid rgba(255,255,255,.16)"}}>{x}</th>)}</tr></thead><tbody>{(analyticsData?.daily || []).map(day=><tr key={day.day}>{[day.day,day.visitors,day.opens,day.installs].map((x,i)=><td key={i} style={{padding:10,borderBottom:"1px solid rgba(255,255,255,.08)"}}>{x}</td>)}</tr>)}</tbody></table>
         </div>
         <p style={{fontSize:12,opacity:.68,lineHeight:1.5,marginTop:14}}>Google search impressions and clicks are available separately in Google Search Console. Browser PWA install events are best-effort; exact Play Store downloads and uninstalls require Google Play Console.</p>
-        <button className="online-secondary-button" style={{marginTop:10}} onClick={openAdminAnalytics}>↻ Refresh data</button>
+        <button
+          type="button"
+          className="admin-analytics-refresh"
+          onClick={refreshAdminAnalytics}
+          disabled={analyticsLoading}
+          aria-busy={analyticsLoading}
+        >
+          <span className={analyticsLoading ? "admin-analytics-refresh-icon is-spinning" : "admin-analytics-refresh-icon"} aria-hidden="true">↻</span>
+          {analyticsLoading ? "Refreshing data…" : "Refresh data"}
+        </button>
       </section>
     </main>;
   }
