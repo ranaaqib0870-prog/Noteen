@@ -1099,29 +1099,112 @@ document.getElementById('ntNudgeButton')?.addEventListener('click',()=>sendNoTee
 document.getElementById('copyInviteLinkBtn')?.addEventListener('click',copyNoTeenInvite);
 window.setInterval(updateNoTeenTurnTimer,1000);
 function hasMove(c){if(count(c)<=3)return board.includes(null);return board.some((v,i)=>v===c&&adj[i].some(n=>board[n]===null))}
+function aiCount(b,side){return b.reduce((n,v)=>n+(v===side?1:0),0);}
+function aiInMill(b,index,side){return mills.some(line=>line.includes(index)&&line.every(point=>b[point]===side));}
+function aiCanRemove(b,side){
+ const outside=b.map((value,index)=>value===side&&!aiInMill(b,index,side)?index:-1).filter(index=>index>=0);
+ return outside.length?outside:b.map((value,index)=>value===side?index:-1).filter(index=>index>=0);
+}
+function aiMoves(b,p,side){
+ const moves=[];
+ if(p[side]<9){for(let to=0;to<24;to++)if(b[to]===null)moves.push({from:null,to});return moves;}
+ const flying=aiCount(b,side)===3;
+ for(let from=0;from<24;from++)if(b[from]===side)
+  for(let to=0;to<24;to++)if(b[to]===null&&(flying||adj[from].includes(to)))moves.push({from,to});
+ return moves;
+}
+function aiEvaluate(b,p){
+ let score=(aiCount(b,'B')-aiCount(b,'W'))*115;
+ for(const line of mills){
+  const black=line.filter(i=>b[i]==='B').length,white=line.filter(i=>b[i]==='W').length,empty=line.filter(i=>b[i]===null).length;
+  if(black===3)score+=34;else if(black===2&&empty===1)score+=13;
+  if(white===3)score-=38;else if(white===2&&empty===1)score-=15;
+ }
+ for(const side of ['B','W']){
+  const sign=side==='B'?1:-1,pieces=aiCount(b,side);let mobility=0,blocked=0;
+  for(let i=0;i<24;i++)if(b[i]===side){
+   const options=pieces===3?b.filter(v=>v===null).length:adj[i].filter(n=>b[n]===null).length;
+   mobility+=options;if(options===0)blocked++;
+  }
+  score+=sign*(Math.min(mobility,24)*1.5-blocked*5);
+  if(p[side]<9)score+=sign*p[side]*1.5;
+ }
+ for(let i=0;i<24;i++)if(b[i])score+=(b[i]==='B'?1:-1)*([1,3,5,7,9,11,13,15,17,19,21,23].includes(i)?1.8:0.5);
+ return score;
+}
+function aiTurnOptions(b,p,side){
+ const options=[],enemy=side==='B'?'W':'B';
+ for(const move of aiMoves(b,p,side)){
+  const next=b.slice(),nextPlaced={...p};
+  if(move.from!==null)next[move.from]=null;
+  next[move.to]=side;
+  if(move.from===null)nextPlaced[side]=Math.min(9,nextPlaced[side]+1);
+  if(aiInMill(next,move.to,side)){
+   const captures=aiCanRemove(next,enemy);
+   if(captures.length){for(const capture of captures){const after=next.slice();after[capture]=null;options.push({move,capture,board:after,placed:nextPlaced});}}
+   else options.push({move,capture:null,board:next,placed:nextPlaced});
+  }else options.push({move,capture:null,board:next,placed:nextPlaced});
+ }
+ return options;
+}
+function aiTerminal(b,p,side){
+ if(p.W<9||p.B<9)return null;
+ if(aiCount(b,side)<3||!aiMoves(b,p,side).length)return side==='B'?-100000:100000;
+ return null;
+}
+function aiSearch(b,p,side,depth,alpha,beta,budget){
+ budget.nodes++;
+ const terminal=aiTerminal(b,p,side);
+ if(terminal!==null)return terminal;
+ if(depth<=0||budget.nodes>=budget.maxNodes)return aiEvaluate(b,p);
+ let options=aiTurnOptions(b,p,side);
+ if(!options.length)return side==='B'?-100000:100000;
+ const maximizing=side==='B';
+ options.sort((a,c)=>{const av=aiEvaluate(a.board,a.placed),cv=aiEvaluate(c.board,c.placed);return maximizing?cv-av:av-cv;});
+ if(options.length>budget.branchLimit)options=options.slice(0,budget.branchLimit);
+ let best=maximizing?-Infinity:Infinity;
+ for(const option of options){
+  const value=aiSearch(option.board,option.placed,side==='B'?'W':'B',depth-1,alpha,beta,budget);
+  if(maximizing){if(value>best)best=value;alpha=Math.max(alpha,best);}
+  else{if(value<best)best=value;beta=Math.min(beta,best);}
+  if(beta<=alpha||budget.nodes>=budget.maxNodes)break;
+ }
+ return best;
+}
+function chooseStrategicComputerTurn(){
+ const options=aiTurnOptions(board.slice(),{...placed},'B');
+ if(!options.length)return null;
+ if(cpuDifficulty==='easy')return options[Math.floor(Math.random()*options.length)];
+ const hard=cpuDifficulty==='hard',budget={nodes:0,maxNodes:hard?8500:1600,branchLimit:hard?13:9};
+ const depth=hard?4:2;
+ options.sort((a,c)=>aiEvaluate(c.board,c.placed)-aiEvaluate(a.board,a.placed));
+ if(options.length>28)options.length=28;
+ let chosen=options[0],best=-Infinity,alpha=-Infinity;
+ for(const option of options){
+  const value=aiSearch(option.board,option.placed,'W',depth-1,alpha,Infinity,budget);
+  if(value>best){best=value;chosen=option;}
+  alpha=Math.max(alpha,best);
+  if(budget.nodes>=budget.maxNodes)break;
+ }
+ return chosen;
+}
 function cpu(){
  if(over||turn!=='B'||removeMode)return;
- let moves=[];
- if(placed.B<9){for(let i=0;i<24;i++)if(board[i]===null)moves.push({from:null,to:i});}
- else{for(let i=0;i<24;i++)if(board[i]==='B')for(let j=0;j<24;j++)if(board[j]===null&&(count('B')===3||adj[i].includes(j)))moves.push({from:i,to:j});}
- if(!moves.length){over=true;say('سفید جیت گیا! کمپیوٹر کی کوئی چال نہیں۔');reportPracticeWin('W');showWinner('W');return;}
- // Prefer a move that makes a mill, otherwise block an immediate white mill, else random.
- let chosen=null;
- if(cpuDifficulty!=='easy'){
-  chosen=moves.find(m=>{board[m.to]='B';let yes=inMill(m.to,'B');board[m.to]=null;return yes;});
-  if(!chosen)chosen=moves.find(m=>{board[m.to]='W';let yes=inMill(m.to,'W');board[m.to]=null;return yes;});
- }
- if(!chosen&&cpuDifficulty==='hard'){
-  chosen=moves.find(m=>{if(m.from!==null)board[m.from]=null;board[m.to]='B';const createsTwo= mills.some(line=>line.includes(m.to)&&line.filter(p=>board[p]==='B').length===2&&line.filter(p=>board[p]===null).length===1);if(m.from!==null)board[m.from]='B';board[m.to]=null;return createsTwo;});
- }
- if(!chosen)chosen=moves[Math.floor(Math.random()*moves.length)];
- selected=chosen.from;draw();
+ const chosen=chooseStrategicComputerTurn();
+ if(!chosen){over=true;say('سفید جیت گیا! کمپیوٹر کی کوئی چال نہیں۔');reportPracticeWin('W');showWinner('W');return;}
+ selected=chosen.move.from;draw();
+ if(cpuDifficulty==='hard')say('کمپیوٹر کئی ممکنہ چالوں کا جائزہ لے رہا ہے…');
  window.setTimeout(()=>{
   if(over||turn!=='B')return;
-  if(chosen.from!==null)board[chosen.from]=null;board[chosen.to]='B';placed.B=Math.max(placed.B,Math.min(9,placed.B+ (chosen.from===null?1:0)));
+  const {from,to}=chosen.move;
+  if(from!==null)board[from]=null;
+  board[to]='B';
+  if(from===null)placed.B=Math.min(9,placed.B+1);
   selected=null;
-  if(chosen.from!==null)showMoveEffect(chosen.from,chosen.to,'B');
-  if(inMill(chosen.to,'B')){let rem=canRemove('W');if(rem.length){const captured=rem[0];board[captured]=null;showCaptureEffect(captured,'W');}}
+  if(from!==null)showMoveEffect(from,to,'B');
+  if(chosen.capture!==null&&chosen.capture!==undefined){
+   const captured=chosen.capture;board[captured]=null;showCaptureEffect(captured,'W');
+  }
   finishTurn();
  },420);
 }
