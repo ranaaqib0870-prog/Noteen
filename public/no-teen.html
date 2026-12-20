@@ -67,7 +67,7 @@ body.online-auth-pending #roomControls{display:none!important}
 /* Center the complete player-board-player stack; player panels stay outside the board frame. */
 html.nt-game-active,html.nt-game-active body{height:100%;min-height:100%;overflow:hidden!important;overscroll-behavior:none}
 body.nt-game-active .wrap{position:fixed;inset:0;width:100%;height:100dvh;min-height:0;max-width:none;margin:0;padding:max(4px,env(safe-area-inset-top)) 4px max(4px,env(safe-area-inset-bottom));display:grid;place-items:center;overflow:hidden}
-body.nt-game-active .head,body.nt-game-active #cpuDifficulty,body.nt-game-active .side{display:none!important}
+body.nt-game-active .head,body.nt-game-active .side{display:none!important}
 body.nt-game-active .layout{display:grid;place-items:center;width:100%;height:100%;min-height:0;min-width:0}
 body.nt-game-active .game-stack{width:min(calc(100vw - 8px),calc(100dvh - 104px),600px);max-width:600px;display:flex;flex-direction:column;align-items:stretch;justify-content:center;gap:5px;margin:auto;min-width:0}
 body.nt-game-active .status,body.nt-game-active .actions,body.nt-game-active .rules,body.nt-game-active .tiny{display:none!important}
@@ -123,12 +123,20 @@ body.nt-game-active .nt-player-bar{display:flex;width:100%;min-height:35px;margi
  body.nt-game-active .nt-reaction-buttons button{white-space:normal}
 }
 .nt-reaction-bar{position:fixed;z-index:90;left:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%);width:auto;max-width:96vw;margin:0;padding:0;box-sizing:border-box;background:transparent;border:0;border-radius:0;box-shadow:none}
+
+#cpuDifficulty{display:none;position:fixed;inset:0;z-index:13000;place-items:center;padding:20px;background:rgba(2,8,20,.86);backdrop-filter:blur(6px)}
+#cpuDifficulty.open{display:grid!important}
+.nt-difficulty-card{width:min(100%,390px);padding:22px 18px;border:1px solid rgba(230,200,135,.55);border-radius:20px;background:linear-gradient(155deg,#20395d,#09172d);box-shadow:0 24px 70px #000b;text-align:center}
+.nt-difficulty-title{margin-bottom:16px;color:var(--gold);font-size:20px;font-weight:900}
+.nt-difficulty-options{display:flex;gap:8px}
+.nt-difficulty-options button{flex:1;min-width:0;padding:10px 5px}
+.nt-difficulty-start{width:100%;margin-top:14px}
 </style></head>
 <body>
 <div class="wrap">
 <header class="head"><div class="sub">نو ترین — روایتی نو مہروں کا کھیل</div><div class="head-tools"><button type="button" id="ntSettingsOpen" class="head-tool secondary">⚙ Settings</button></div></header>
 
-<div id="cpuDifficulty" style="display:none;max-width:520px;margin:0 auto 14px;padding:10px;border:1px solid rgba(230,200,135,.35);border-radius:14px;background:#142746;text-align:center"><div style="color:var(--gold);font-weight:800;margin-bottom:8px">Computer Difficulty</div><div style="display:flex;gap:8px"><button type="button" class="secondary" data-difficulty="easy" style="flex:1">Easy</button><button type="button" class="secondary" data-difficulty="medium" style="flex:1">Medium</button><button type="button" class="secondary" data-difficulty="hard" style="flex:1">Hard</button></div></div>
+<div id="cpuDifficulty" aria-label="Choose computer difficulty" role="dialog" aria-modal="true"><section class="nt-difficulty-card"><div class="nt-difficulty-title">Choose Computer Difficulty</div><div class="nt-difficulty-options"><button type="button" class="secondary" data-difficulty="easy">Easy</button><button type="button" class="secondary" data-difficulty="medium">Medium</button><button type="button" class="secondary" data-difficulty="hard">Hard</button></div><button type="button" id="cpuStartButton" class="nt-difficulty-start">Start Game</button></section></div>
 <div class="layout">
 <div class="game-stack">
 <div class="nt-player-bar active" id="pB"><span class="dot black"></span><span class="nt-player-name" id="bname">کالا</span><strong id="bcount">9 مہرے باقی</strong><small id="bcoins" style="font-size:11px;color:#f2d69b">🪙 —</small><small id="bstake" style="font-size:10px;color:#f2d69b"></small><small>PLAYER 2</small></div>
@@ -224,6 +232,8 @@ function hideWinner(){const overlay=document.getElementById('winnerResult');if(o
 const cpuDifficultyBox=document.getElementById('cpuDifficulty');
 function setCpuDifficulty(level){cpuDifficulty=['easy','medium','hard'].includes(level)?level:'medium';document.querySelectorAll('[data-difficulty]').forEach(btn=>{const active=btn.dataset.difficulty===cpuDifficulty;btn.classList.toggle('active',active);btn.style.background=active?'linear-gradient(135deg,#f1d58e,#bd9250)':'#20395d';btn.style.color=active?'#1a211b':'var(--cream)';});}
 document.querySelectorAll('[data-difficulty]').forEach(btn=>btn.addEventListener('click',()=>setCpuDifficulty(btn.dataset.difficulty)));
+function showCpuDifficultyPrompt(){if(mode.value==='cpu')cpuDifficultyBox.classList.add('open');}
+function startCpuGame(){cpuDifficultyBox.classList.remove('open');setup();}
 const guestMode=new URLSearchParams(location.search).get('guest')==='1';
 if(guestMode){document.querySelector('#mode option[value="online"]')?.remove();}
 mode.value=['cpu','local','online'].includes(requestedMode)?requestedMode:'cpu';
@@ -1208,16 +1218,18 @@ function cpu(){
   finishTurn();
  },420);
 }
-document.getElementById('new').addEventListener('click',setup);
+document.getElementById('new').addEventListener('click',()=>{if(mode.value==='cpu')showCpuDifficultyPrompt();else setup();});
+document.getElementById('cpuStartButton').addEventListener('click',startCpuGame);
 document.getElementById('winnerClose').addEventListener('click',()=>{window.parent.location.href='/';});
-document.getElementById('winnerPlayAgain').addEventListener('click',()=>{hideWinner();if(mode.value==='online'){createOnlineRoom();}else{setup();}});
+document.getElementById('winnerPlayAgain').addEventListener('click',()=>{hideWinner();if(mode.value==='online'){createOnlineRoom();}else if(mode.value==='cpu'){showCpuDifficultyPrompt();}else{setup();}});
 document.getElementById('undo').addEventListener('click',restore);
-mode.addEventListener('change',()=>{if(mode.value==='online'&&!navigator.onLine){mode.value='cpu';say('آن لائن کھیلنے کے لیے انٹرنیٹ ضروری ہے۔ Computer اور Two Players آف لائن چلتے ہیں۔');}setup();onlinePanel.style.display=mode.value==='online'?'block':'none';cpuDifficultyBox.style.display=mode.value==='cpu'?'block':'none';seeOnlineBtn.style.display=mode.value==='online'?'block':'none';document.body.classList.toggle('online-auth-pending',mode.value==='online'&&!onlineUser);if(mode.value==='online'){say('آن لائن کھیل کے لیے Google سے لاگ اِن کریں۔');initializeOnlineAuth().catch(e=>onlineMessage(e.message||'لاگ اِن چیک نہیں ہو سکا۔'));}else{onlineRoom=null;stopRoomChannel();}});
+mode.addEventListener('change',()=>{if(mode.value==='online'&&!navigator.onLine){mode.value='cpu';say('آن لائن کھیلنے کے لیے انٹرنیٹ ضروری ہے۔ Computer اور Two Players آف لائن چلتے ہیں۔');}cpuDifficultyBox.classList.remove('open');setup();if(mode.value==='cpu')showCpuDifficultyPrompt();onlinePanel.style.display=mode.value==='online'?'block':'none';cpuDifficultyBox.style.display='none';seeOnlineBtn.style.display=mode.value==='online'?'block':'none';document.body.classList.toggle('online-auth-pending',mode.value==='online'&&!onlineUser);if(mode.value==='online'){say('آن لائن کھیل کے لیے Google سے لاگ اِن کریں۔');initializeOnlineAuth().catch(e=>onlineMessage(e.message||'لاگ اِن چیک نہیں ہو سکا۔'));}else{onlineRoom=null;stopRoomChannel();}});
 document.getElementById('findOpponent').addEventListener('click',findOpponentOnlineRoom);
 document.getElementById('joinRoom').addEventListener('click',joinOnlineRoom);
 document.getElementById('shareInviteBtn').addEventListener('click',shareCurrentGameInvitation);
 if(mode.value==='online'&&!navigator.onLine){mode.value='cpu';onlinePanel.style.display='none';cpuDifficultyBox.style.display='block';seeOnlineBtn.style.display='none';say('آن لائن کھیلنے کے لیے انٹرنیٹ ضروری ہے۔ Computer اور Two Players آف لائن چلتے ہیں۔');}
 setup();
+if(mode.value==='cpu')showCpuDifficultyPrompt();
 if(mode.value==='online'){
  document.body.classList.toggle('online-auth-pending',!onlineUser);
  say('آن لائن کھیل کے لیے Google سے لاگ اِن کریں۔');
