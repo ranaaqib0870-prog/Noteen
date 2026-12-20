@@ -15,6 +15,10 @@ svg{display:block;width:100%;max-width:430px;min-width:0;margin:auto;touch-actio
 .node{fill:#65472f;stroke:#c7a77c;stroke-width:2.1;cursor:pointer}
 .node:focus{outline:none;stroke:#fff;stroke-width:5}.node.selected{fill:var(--gold);stroke:#fff;stroke-width:4}
 .pieceW{fill:url(#pieceBlackGradient);stroke:#51432f;stroke-width:3}.pieceB{fill:url(#pieceGoldGradient);stroke:#b58a2b;stroke-width:3}
+.mill-glow-line{fill:none;stroke-width:9;stroke-linecap:round;opacity:.86;pointer-events:none;vector-effect:non-scaling-stroke;animation:nt-mill-line-pulse 1.15s ease-in-out infinite alternate}
+.mill-glow-line-gold{stroke:#f4c542;filter:drop-shadow(0 0 3px #fff2a8) drop-shadow(0 0 7px rgba(231,168,24,.95))}
+.mill-glow-line-black{stroke:#171717;stroke-width:8;filter:drop-shadow(0 0 2px rgba(255,255,255,.9)) drop-shadow(0 0 6px rgba(10,10,10,.9))}
+@keyframes nt-mill-line-pulse{from{opacity:.58}to{opacity:1}}
 .hint{fill:#7aa6a0;stroke:#e8f1df;stroke-width:3;stroke-dasharray:3 3}
 .move-effect{pointer-events:none;filter:drop-shadow(0 2px 4px #51351e88)}
 .last-move-trace{stroke:#f4c65e;stroke-width:4;stroke-linecap:round;stroke-dasharray:8 6;opacity:.72;pointer-events:none;filter:drop-shadow(0 1px 3px #24180f)}
@@ -972,6 +976,17 @@ function save(){history.push({board:[...board],turn,placed:{...placed},selected,
 function restore(){if(mode.value==='online')return;let s=history.pop();if(!s)return;({board,turn,placed,selected,removeMode,over}=s);draw();say('پچھلی چال واپس کر دی گئی۔');document.getElementById('undo').disabled=!history.length}
 function draw(){
  points.innerHTML='';
+ // Highlight every completed Mill beneath the pieces, without changing board geometry or rules.
+ mills.forEach(line=>{
+  const side=board[line[0]];
+  if(!side||board[line[1]]!==side||board[line[2]]!==side)return;
+  const [x1,y1]=coords[line[0]],[x2,y2]=coords[line[2]];
+  const highlight=document.createElementNS('http://www.w3.org/2000/svg','line');
+  highlight.setAttribute('x1',x1);highlight.setAttribute('y1',y1);
+  highlight.setAttribute('x2',x2);highlight.setAttribute('y2',y2);
+  highlight.setAttribute('class','mill-glow-line '+(side==='B'?'mill-glow-line-gold':'mill-glow-line-black'));
+  points.appendChild(highlight);
+ });
  coords.forEach(([x,y],i)=>{
   let c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('cx',x);c.setAttribute('cy',y);c.setAttribute('r',board[i]?22:8);c.setAttribute('class',board[i]?(board[i]==='W'?'pieceW':'pieceB'):'node');
   if(moveEffect&&i===moveEffect.to){c.setAttribute('opacity','0');}
