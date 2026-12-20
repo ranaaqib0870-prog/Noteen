@@ -232,14 +232,14 @@ function hideWinner(){const overlay=document.getElementById('winnerResult');if(o
 const cpuDifficultyBox=document.getElementById('cpuDifficulty');
 function setCpuDifficulty(level){cpuDifficulty=['easy','medium','hard'].includes(level)?level:'medium';document.querySelectorAll('[data-difficulty]').forEach(btn=>{const active=btn.dataset.difficulty===cpuDifficulty;btn.classList.toggle('active',active);btn.style.background=active?'linear-gradient(135deg,#f1d58e,#bd9250)':'#20395d';btn.style.color=active?'#1a211b':'var(--cream)';});}
 document.querySelectorAll('[data-difficulty]').forEach(btn=>btn.addEventListener('click',()=>setCpuDifficulty(btn.dataset.difficulty)));
-function showCpuDifficultyPrompt(){if(mode.value==='cpu')cpuDifficultyBox.classList.add('open');}
-function startCpuGame(){cpuDifficultyBox.classList.remove('open');setup();}
+function showCpuDifficultyPrompt(){if(mode.value==='cpu'){cpuDifficultyBox.style.display='grid';cpuDifficultyBox.classList.add('open');}}
+function startCpuGame(){if(mode.value!=='cpu')return;cpuDifficultyBox.classList.remove('open');cpuDifficultyBox.style.display='none';setup();}
 const guestMode=new URLSearchParams(location.search).get('guest')==='1';
 if(guestMode){document.querySelector('#mode option[value="online"]')?.remove();}
 mode.value=['cpu','local','online'].includes(requestedMode)?requestedMode:'cpu';
 if(guestMode&&mode.value==='online')mode.value='cpu';
 onlinePanel.style.display=mode.value==='online'?'flex':'none';
-cpuDifficultyBox.style.display=mode.value==='cpu'?'block':'none';
+cpuDifficultyBox.style.display='none';
 setCpuDifficulty(new URLSearchParams(location.search).get('difficulty')||'medium');
 const seeOnlineBtn=document.getElementById('seeOnlineBtn');
 seeOnlineBtn.style.display=mode.value==='online'?'block':'none';
