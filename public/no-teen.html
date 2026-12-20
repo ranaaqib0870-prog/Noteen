@@ -1221,7 +1221,7 @@ function cpu(){
 document.getElementById('new').addEventListener('click',()=>{if(mode.value==='cpu')showCpuDifficultyPrompt();else setup();});
 document.getElementById('cpuStartButton').addEventListener('click',startCpuGame);
 document.getElementById('winnerClose').addEventListener('click',()=>{window.parent.location.href='/';});
-document.getElementById('winnerPlayAgain').addEventListener('click',()=>{hideWinner();if(mode.value==='online'){createOnlineRoom();}else{setup();}});
+document.getElementById('winnerPlayAgain').addEventListener('click',()=>{hideWinner();if(mode.value==='online'){createOnlineRoom();}else if(mode.value==='cpu'){showCpuDifficultyPrompt();}else{setup();}});
 document.getElementById('undo').addEventListener('click',restore);
 mode.addEventListener('change',()=>{if(mode.value==='online'&&!navigator.onLine){mode.value='cpu';say('آن لائن کھیلنے کے لیے انٹرنیٹ ضروری ہے۔ Computer اور Two Players آف لائن چلتے ہیں۔');}cpuDifficultyBox.classList.remove('open');setup();if(mode.value==='cpu')showCpuDifficultyPrompt();onlinePanel.style.display=mode.value==='online'?'block':'none';cpuDifficultyBox.style.display='none';seeOnlineBtn.style.display=mode.value==='online'?'block':'none';document.body.classList.toggle('online-auth-pending',mode.value==='online'&&!onlineUser);if(mode.value==='online'){say('آن لائن کھیل کے لیے Google سے لاگ اِن کریں۔');initializeOnlineAuth().catch(e=>onlineMessage(e.message||'لاگ اِن چیک نہیں ہو سکا۔'));}else{onlineRoom=null;stopRoomChannel();}});
 document.getElementById('findOpponent').addEventListener('click',findOpponentOnlineRoom);
